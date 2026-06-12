@@ -2481,12 +2481,11 @@ class VyapariBill(Child):
         for qty, wg, rate, amt in table_rows:
             lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
         lines.append(SEP)
-        # summary — label left (weight decimal-aligned), value right within W
+        # summary
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
-        lines.append(trow(f"Total Qty: {total_qty:<{CW}}", cl_amt))
-        vd_label = f"Given Bags:{given_bags}  Vardana({total_qty}):"
-        lines.append(trow(vd_label, vardana))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}", vardana))
+        lines.append(f"Given Bags: {given_bags}")
         if mandi_tax:
             lines.append(trow("Mandi Tax :", mandi_tax))
         if other_chg:
@@ -2496,7 +2495,10 @@ class VyapariBill(Child):
         if jaali_amt:
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
-        lines.append(trow("Net Amount :", net_amt))
+        lines.append(trow("Amount    :", amount))
+        lines.append(trow("CC + CL   :", cc_cl))
+        lines.append(SEP)
+        lines.append(trow("Net Amount:", net_amt))
         lines.append(SEP2)
         bill_text = "\n".join(lines)
 
