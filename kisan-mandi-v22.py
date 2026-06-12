@@ -997,9 +997,9 @@ class KisanBill(Child):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
-            ("Edit",self._search),
+            ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
-        self._refs(); self._build(); self.current_id=None
+        self._refs(); self._build(); self.current_id=None; self._input_widgets=[]
 
     def _refs(self):
         conn=get_db()
@@ -1397,7 +1397,40 @@ class KisanBill(Child):
         lbl(rf,"NET AMT.",font=FN_B,anchor="w").grid(row=7,column=0,sticky="w",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=1,sticky="w",padx=4,pady=4)
+
+        # Collect all user-editable input widgets for view/edit mode toggling
+        self._input_widgets=[
+            self.item_cb, self.kisan_cb, self.vyapari_cb,
+            self.rate_entry, self.wt_entry, self.bag_cb, self.br_entry,
+            e_lw, e_kr, e_fr,
+        ]
+        for key in ["less_wg","net_fact","cc_pct","cl_rate","old_bal","advance","kiraya_rate","freight"]:
+            for w in self.children.values():
+                pass  # handled via e_* references above
+        self._edit_mode=True
         self._new()
+
+    def _set_view_mode(self):
+        """Lock all input fields after loading a bill — read-only view."""
+        self._edit_mode=False
+        for w in self._input_widgets:
+            try:
+                if isinstance(w,ttk.Combobox): w.config(state="disabled")
+                else: w.config(state="readonly")
+            except: pass
+        self.wt_entry.config(state="readonly"); self.bag_cb.config(state="disabled")
+
+    def _enter_edit_mode(self):
+        """Unlock all input fields for editing."""
+        if not self.current_id:
+            messagebox.showinfo("","Load a bill first via Search.",parent=self); return
+        self._edit_mode=True
+        for w in self._input_widgets:
+            try:
+                if isinstance(w,ttk.Combobox): w.config(state="normal")
+                else: w.config(state="normal")
+            except: pass
+        self.rate_entry.focus()
 
     def _bag_sel(self,e=None):
         name=self.v["bag"].get()
@@ -1508,6 +1541,14 @@ class KisanBill(Child):
         self.cl_by_net.set(0); self.bags_lbl.config(text="-"); self.weight_lbl.config(text="-")
         self.sr_lbl.config(text="01")
         self.current_id=None
+        # Unlock all fields for new entry
+        if hasattr(self,'_input_widgets'):
+            for w in self._input_widgets:
+                try:
+                    if isinstance(w,ttk.Combobox): w.config(state="normal")
+                    else: w.config(state="normal")
+                except: pass
+        self._edit_mode=True
         # Default item to "." and focus item field
         if "." in self.item_list:
             self.v["item"].set(".")
@@ -1612,6 +1653,7 @@ class KisanBill(Child):
         self._refresh_bag_table()
         self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
         self._calc()
+        self._set_view_mode()
 
     def _get_bill_data(self):
         comp=get_company()
