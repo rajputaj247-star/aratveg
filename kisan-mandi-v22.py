@@ -3061,16 +3061,16 @@ class MainWindow(tk.Tk):
                 if item is None: mn.add_separator()
                 else: mn.add_command(label=item[0],command=item[1])
         m(mb,"Master",[
-            ("Company Master",          lambda:CompanyForm(self)),
+            ("Company Master",            lambda:CompanyForm(self)),
             None,
-            ("Party Master (Farmer)",   lambda:PartyMaster(self,"Farmer")),
-            ("Party Master (Merchant)", lambda:PartyMaster(self,"Merchant")),
+            ("Party Master",              lambda:PartyForm(self,None,"Farmer",lambda:None)),
+            ("Party Master - Search",     lambda:PartyMaster(self)),
             None,
-            ("Item Master",             lambda:ItemMaster(self)),
-            ("Bag Type Master",         lambda:BagTypeMaster(self)),
-            ("Village Master",          lambda:VillageMaster(self)),
+            ("Item Master",               lambda:ItemMaster(self)),
+            ("Bag Type Master",           lambda:BagTypeMaster(self)),
+            ("Village Master",            lambda:VillageMaster(self)),
             None,
-            ("User Master",             lambda:UserMaster(self)),
+            ("User Master",               lambda:UserMaster(self)),
         ])
         m(mb,"Transactions",[
             ("Kisan Bill",      lambda:KisanBill(self)),
