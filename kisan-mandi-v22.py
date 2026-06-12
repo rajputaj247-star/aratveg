@@ -189,6 +189,7 @@ def init_db():
     c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'CC\',\'CC\',20)")
     c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'PLASTIC\',\'PLASTIC\',15)")
     c.execute("INSERT OR IGNORE INTO villages VALUES (\'V001\',\'Local\',\'Etah\',\'\',\'\',0)")
+    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V000\',\'.\',\'\',\'\',\'\',0)")
     for entry in PARTY_DATA:
         code, name = entry.split("|",1)
         ptype = "Merchant" if code.startswith("M") else "Farmer"
@@ -578,6 +579,13 @@ class QuickPartyDialog(tk.Toplevel):
         conn.close()
         self.grp_map={r["name"]:r["code"] for r in grps}
         self.vill_map={r["name"]:r["code"] for r in vills}
+
+        # Set defaults based on party type
+        default_grp="Farmers Group" if ptype=="Farmer" else "Merchant Group"
+        if default_grp in self.grp_map:
+            self.grp_var.set(default_grp)
+        if "." in self.vill_map:
+            self.vill_var.set(".")
 
         f=tk.Frame(self,bg=BG,padx=15,pady=10); f.pack(fill="both",expand=True)
         lbl(f,"Party Name *:").grid(row=0,column=0,sticky="e",padx=4,pady=6)
