@@ -2514,17 +2514,85 @@ class VyapariBill(Child):
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
 
-        def do_print():
-            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
-                      encoding='utf-8', prefix=f"VB_{bill_no}_")
-            tmp.write(bill_text); tmp.close()
-            try:
-                if sys.platform == "win32": os.startfile(tmp.name, "print")
-                else: subprocess.Popen(["lp", tmp.name])
-                messagebox.showinfo("Print", "Sent to printer!", parent=win)
-            except Exception as e:
-                messagebox.showerror("Print Error",
-                    f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
+        # ── Build ESC/POS byte payload ────────────────────────────────
+        def _build_escpos():
+            ESC, GS = b'\x1b', b'\x1d'
+            d  = ESC + b'\x40'          # initialize printer
+            d += ESC + b'\x61\x00'      # left align
+            d += ESC + b'\x21\x00'      # normal size
+            for line in bill_text.split('\n'):
+                d += line.encode('ascii', errors='replace') + b'\n'
+            d += b'\n\n\n'
+            d += GS + b'\x56\x41\x05'  # partial cut + 5mm feed
+            return d
+
+        def do_escpos():
+            """Show printer picker then send ESC/POS bytes directly."""
+            import json
+            cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "printer_cfg.json")
+            def load_cfg():
+                try:
+                    with open(cfg_path) as f: return json.load(f)
+                except: return {}
+            def save_cfg(c):
+                with open(cfg_path, 'w') as f: json.dump(c, f)
+
+            cfg = load_cfg()
+            dlg = tk.Toplevel(win); dlg.title("Thermal Print"); dlg.configure(bg=BG)
+            dlg.grab_set(); dlg.resizable(False, False)
+            tk.Label(dlg, text="Select Thermal Printer:", bg=BG, font=FN).pack(padx=14, pady=(10,2), anchor='w')
+
+            pvar = tk.StringVar(value=cfg.get("printer",""))
+            if sys.platform == 'win32':
+                try:
+                    import win32print
+                    plist = [p[2] for p in win32print.EnumPrinters(
+                        win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS)]
+                except ImportError:
+                    plist = []
+                    tk.Label(dlg, text="⚠ pywin32 not installed.\npip install pywin32",
+                             bg=BG, fg="red", font=FN, justify="left").pack(padx=14)
+            else:
+                plist = ["/dev/usb/lp0", "/dev/usb/lp1", "/dev/ttyUSB0", "/dev/ttyS0"]
+
+            pcb = ttk.Combobox(dlg, textvariable=pvar, values=plist, width=38, font=FN)
+            pcb.pack(padx=14, pady=4)
+            if plist and not pvar.get(): pvar.set(plist[0])
+
+            def send():
+                pname = pvar.get().strip()
+                if not pname:
+                    messagebox.showwarning("","Select a printer.", parent=dlg); return
+                save_cfg({"printer": pname})
+                data = _build_escpos()
+                try:
+                    if sys.platform == 'win32':
+                        import win32print
+                        h = win32print.OpenPrinter(pname)
+                        try:
+                            win32print.StartDocPrinter(h, 1, ("Vyapari Bill", None, "RAW"))
+                            win32print.StartPagePrinter(h)
+                            win32print.WritePrinter(h, data)
+                            win32print.EndPagePrinter(h)
+                            win32print.EndDocPrinter(h)
+                        finally:
+                            win32print.ClosePrinter(h)
+                    else:
+                        with open(pname, 'wb') as f: f.write(data)
+                    messagebox.showinfo("Done", "Bill sent to printer!", parent=dlg)
+                    dlg.destroy()
+                except Exception as e:
+                    messagebox.showerror("Print Error", str(e), parent=dlg)
+
+            bf2 = tk.Frame(dlg, bg=BG); bf2.pack(pady=8)
+            tk.Button(bf2, text="Print", command=send,
+                      bg=BLUE, fg=WHITE, font=FN_B, padx=10, cursor="hand2").pack(side='left', padx=6)
+            tk.Button(bf2, text="Cancel", command=dlg.destroy,
+                      bg=BTN, font=FN_B, padx=8).pack(side='left', padx=4)
+            dlg.update_idletasks()
+            x=(dlg.winfo_screenwidth()-dlg.winfo_width())//2
+            y=(dlg.winfo_screenheight()-dlg.winfo_height())//2
+            dlg.geometry(f"+{x}+{y}")
 
         def do_save():
             from tkinter import filedialog
@@ -2537,8 +2605,8 @@ class VyapariBill(Child):
 
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
-        tk.Button(bf, text="Print", command=do_print,
-                  bg=BLUE, fg=WHITE, font=FN_B, relief="raised", bd=2,
+        tk.Button(bf, text="Direct Print", command=do_escpos,
+                  bg="#e65100", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=6)
         tk.Button(bf, text="Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
