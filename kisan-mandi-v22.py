@@ -2496,7 +2496,7 @@ class VyapariBill(Child):
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
         lines.append(trow("Amount    :", amount))
-        lines.append(trow("CC + CL   :", cc_cl))
+        lines.append(trow("          ", cc_cl))
         lines.append(SEP)
         lines.append(trow("Net Amount:", net_amt))
         lines.append(SEP2)
