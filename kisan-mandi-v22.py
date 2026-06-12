@@ -3213,32 +3213,18 @@ class MainWindow(tk.Tk):
 class LoginWindow(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Arat Vegitable")
-        self.configure(bg="#808080")
-        self.geometry("1100x700")
-        try: self.state("zoomed")
-        except: self.attributes("-zoomed",True)
-        # Menu bar (greyed out like original)
-        mb=tk.Menu(self,bg=BG,fg="black",font=FN)
-        self.config(menu=mb)
-        for label in ["Master","Transactions","Report","Utility","Log Off","Exit"]:
-            mb.add_cascade(label=label,menu=tk.Menu(mb,tearoff=0))
-        # Toolbar (cream strip)
-        tk.Frame(self,bg=CREAM,bd=1,relief="sunken",height=28).pack(fill="x",side="top")
-        # Status bar
-        sb=tk.Frame(self,bg=CREAM,bd=1,relief="sunken"); sb.pack(fill="x",side="bottom")
-        tk.Label(sb,text="Login By :  ",bg=CREAM,fg="black",font=FN,padx=10).pack(side="left")
-        tk.Label(sb,text=f"Developed By : {DEV_NAME}",bg=CREAM,fg="#555555",font=FN,padx=10).pack(side="right")
+        self.withdraw()  # hide root — only the login dialog should appear
         self._show_login()
 
     def _show_login(self):
         dlg=tk.Toplevel(self); dlg.title("Login"); dlg.configure(bg=BG)
         dlg.geometry("370x195"); dlg.resizable(False,False)
         dlg.protocol("WM_DELETE_WINDOW",self.destroy)
-        self.update_idletasks()
-        x=self.winfo_x()+(self.winfo_width()-370)//2
-        y=self.winfo_y()+(self.winfo_height()-195)//2
-        dlg.geometry(f"+{x}+{y}"); dlg.grab_set()
+        dlg.update_idletasks()
+        sw=dlg.winfo_screenwidth(); sh=dlg.winfo_screenheight()
+        x=(sw-370)//2; y=(sh-195)//2
+        dlg.geometry(f"+{x}+{y}")
+        dlg.lift(); dlg.focus_force(); dlg.grab_set()
         # Left blue panel
         lp=tk.Frame(dlg,bg="#1565C0",width=115); lp.pack(side="left",fill="y"); lp.pack_propagate(False)
         tk.Label(lp,text="BHARAT\nMANDI",bg="#1565C0",fg=WHITE,
