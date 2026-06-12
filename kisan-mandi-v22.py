@@ -1962,9 +1962,9 @@ class VyapariBill(Child):
             if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
 
         lbl(bf,"NARRATION").grid(row=3,column=0,sticky="e",padx=4,pady=2)
-        fld(bf,self.v["narration"],w=16).grid(row=3,column=1,sticky="w",padx=2)
-        lbl(bf,"JAALI AMT.").grid(row=3,column=2,sticky="e",padx=(8,4),pady=2)
-        e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=3,column=3,sticky="w",padx=2)
+        fld(bf,self.v["narration"],w=20).grid(row=3,column=1,sticky="w",padx=2)
+        lbl(bf,"JAALI AMT.").grid(row=3,column=3,sticky="e",padx=4,pady=2)
+        e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=3,column=4,sticky="w",padx=2)
         e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
 
         # Amounts block (right side of left column)
