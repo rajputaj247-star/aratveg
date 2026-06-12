@@ -2856,7 +2856,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyapari,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
-        self.configure(bg=BG); self.geometry("1000,580"); self.geometry("1000x580")
+        self.configure(bg=BG); self.geometry("1000x580")
         self._rows=[]
 
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
