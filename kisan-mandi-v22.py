@@ -999,7 +999,7 @@ class KisanBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
-        self._refs(); self._build(); self.current_id=None; self._input_widgets=[]
+        self._refs(); self._build(); self.current_id=None
 
     def _refs(self):
         conn=get_db()
@@ -1342,10 +1342,10 @@ class KisanBill(Child):
         self.br_entry.bind("<Return>",lambda e:self._add_bag())
 
         # A and R buttons
-        tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
-                  bg="#4CAF50",fg=WHITE,cursor="hand2").grid(row=1,column=4,padx=4)
-        tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
-                  bg="#f44336",fg=WHITE,cursor="hand2").grid(row=1,column=5,padx=2)
+        self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
+                  bg="#4CAF50",fg=WHITE,cursor="hand2"); self._btn_add.grid(row=1,column=4,padx=4)
+        self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
+                  bg="#f44336",fg=WHITE,cursor="hand2"); self._btn_rem.grid(row=1,column=5,padx=2)
 
         # Split pane
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
@@ -1370,17 +1370,23 @@ class KisanBill(Child):
         self.weight_lbl=tk.Label(bot,text="-",bg=BG,fg=RED,font=FN_B); self.weight_lbl.grid(row=1,column=1,sticky="w")
 
         bot2=tk.Frame(left,bg=BG); bot2.pack(fill="x",pady=2)
+        self._bot2_entries={}
         for i,(label,key,ro) in enumerate([("NET FACT.","net_fact",False),("NET WG.","net_wg",True),("C-C%","cc_pct",False),("C-L","cl_rate",False)]):
             lbl(bot2,label).grid(row=0,column=i*2,sticky="w",padx=3)
             e=fld(bot2,self.v[key],w=8,readonly=ro); e.grid(row=1,column=i*2,sticky="w",padx=3)
-            if not ro: e.bind("<FocusOut>",lambda ev:self._calc())
+            if not ro:
+                e.bind("<FocusOut>",lambda ev:self._calc())
+                self._bot2_entries[key]=e
 
         # Right amounts
         rf=tk.Frame(right,bg=BG,padx=8,pady=4); rf.pack(fill="both",expand=True)
+        self._rf_entries={}
         for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True),("OLD BAL.","old_bal",False),("ADVANCE","advance",False)]):
             lbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
             e=fld(rf,self.v[key],w=12,readonly=ro); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
-            if not ro: e.bind("<FocusOut>",lambda ev:self._calc())
+            if not ro:
+                e.bind("<FocusOut>",lambda ev:self._calc())
+                self._rf_entries[key]=e
         tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=BG,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
 
         # KIRAYA: two columns — col1 = result (auto), col2 = @ input
@@ -1398,15 +1404,12 @@ class KisanBill(Child):
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=1,sticky="w",padx=4,pady=4)
 
-        # Collect all user-editable input widgets for view/edit mode toggling
+        # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
             self.item_cb, self.kisan_cb, self.vyapari_cb,
             self.rate_entry, self.wt_entry, self.bag_cb, self.br_entry,
             e_lw, e_kr, e_fr,
-        ]
-        for key in ["less_wg","net_fact","cc_pct","cl_rate","old_bal","advance","kiraya_rate","freight"]:
-            for w in self.children.values():
-                pass  # handled via e_* references above
+        ] + list(self._bot2_entries.values()) + list(self._rf_entries.values())
         self._edit_mode=True
         self._new()
 
@@ -1418,7 +1421,8 @@ class KisanBill(Child):
                 if isinstance(w,ttk.Combobox): w.config(state="disabled")
                 else: w.config(state="readonly")
             except: pass
-        self.wt_entry.config(state="readonly"); self.bag_cb.config(state="disabled")
+        self._btn_add.config(state="disabled")
+        self._btn_rem.config(state="disabled")
 
     def _enter_edit_mode(self):
         """Unlock all input fields for editing."""
@@ -1430,6 +1434,8 @@ class KisanBill(Child):
                 if isinstance(w,ttk.Combobox): w.config(state="normal")
                 else: w.config(state="normal")
             except: pass
+        self._btn_add.config(state="normal")
+        self._btn_rem.config(state="normal")
         self.rate_entry.focus()
 
     def _bag_sel(self,e=None):
@@ -1548,6 +1554,8 @@ class KisanBill(Child):
                     if isinstance(w,ttk.Combobox): w.config(state="normal")
                     else: w.config(state="normal")
                 except: pass
+        if hasattr(self,'_btn_add'):
+            self._btn_add.config(state="normal"); self._btn_rem.config(state="normal")
         self._edit_mode=True
         # Default item to "." and focus item field
         if "." in self.item_list:
