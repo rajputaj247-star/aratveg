@@ -994,7 +994,7 @@ class UserMaster(Child):
 # ══════════════════════════════════════════════════════════════════
 class KisanBill(Child):
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",960,580); self.centre()
+        super().__init__(master,"Kisan Bill",820,460); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
@@ -1353,7 +1353,7 @@ class KisanBill(Child):
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
-                           {"Sr.":40,"Weight":110,"Bag Type":160,"Bag Rate":100},height=4)
+                           {"Sr.":40,"Weight":110,"Bag Type":160,"Bag Rate":100},height=3)
         self.bag_tbl.pack(fill="both",expand=True)
 
         # Bottom stats
