@@ -1826,7 +1826,8 @@ class VyapariBill(Child):
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",1080,580); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
-            ("Delete",self._delete),("Cancel",self._new),("Search",self._search),("Print",self._print)])
+            ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
+            ("Print",self._print),("🔄 Refresh",self._refresh)])
         self._refs(); self._build(); self.current_id=None; self.linked_bills=[]
 
     def _refs(self):
@@ -2077,6 +2078,31 @@ class VyapariBill(Child):
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
                               "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["net_amt"]}
                              for r in rows]
+        self._refresh_kbill_table(); self._calc()
+
+    def _refresh(self):
+        """Re-fetch kisan bills for the current vyapari & date, then recalculate."""
+        self._refs()
+        self._refresh_vyapari_by_date()
+        vs=self.v["vyapari"].get()
+        vc=self.vyapari_map.get(vs)
+        if not vc:
+            for k,v in self.vyapari_map.items():
+                if vs.lower() in k.lower(): vc=v; break
+        if not vc:
+            self._calc(); return
+        date_str=self.v["bill_date"].get().strip()
+        try: parsed=parse_date(date_str)
+        except: self._calc(); return
+        conn=get_db()
+        rows=conn.execute(
+            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.net_amt
+               FROM kisan_bills kb WHERE kb.vyapari_code=? AND kb.trn_date=?
+               ORDER BY kb.id""",(vc,parsed)).fetchall()
+        conn.close()
+        self.linked_bills=[{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
+                            "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["net_amt"]}
+                           for r in rows]
         self._refresh_kbill_table(); self._calc()
 
     def _new(self):
