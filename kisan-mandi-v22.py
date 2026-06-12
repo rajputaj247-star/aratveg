@@ -1346,12 +1346,12 @@ class KisanBill(Child):
         # Split pane
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
         left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,8))
-        right=tk.Frame(split,bg=BG,width=285); right.pack(side="right",fill="y"); right.pack_propagate(False)
+        right=tk.Frame(split,bg=BG,width=285); right.pack(side="right",fill="both",expand=False)
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
                            {"Sr.":40,"Weight":110,"Bag Type":160,"Bag Rate":100},height=4)
-        self.bag_tbl.pack(fill="x",expand=False)
+        self.bag_tbl.pack(fill="both",expand=True)
 
         # Bottom stats
         bot=tk.Frame(left,bg=BG); bot.pack(fill="x",pady=3)
@@ -1936,12 +1936,12 @@ class VyapariBill(Child):
         # ── Main split: left form | right kisan-detail panel ──────────
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
         left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,4))
-        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both"); right.pack_propagate(False)
+        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=False)
 
         # ── LEFT: linked kisan bills grid ─────────────────────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=4); self.kbill_tbl.pack(fill="x",expand=False)
+        self.kbill_tbl=Table(left,cols1,wids1,height=4); self.kbill_tbl.pack(fill="both",expand=True)
 
         # Kisan bills are auto-fetched when vyapari is selected; no manual add/remove
 
@@ -2003,7 +2003,7 @@ class VyapariBill(Child):
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
         self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=4)
-        self.kdetail_tbl.pack(fill="x",padx=2,pady=(2,0))
+        self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         # VARDANA AMT label
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,font=FN,anchor="w")
@@ -2013,7 +2013,7 @@ class VyapariBill(Child):
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
         self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=4)
-        self.bags_sum_tbl.pack(fill="x",expand=False,padx=2,pady=(0,2))
+        self.bags_sum_tbl.pack(fill="both",expand=True,padx=2,pady=(0,2))
 
         self._new()
 
