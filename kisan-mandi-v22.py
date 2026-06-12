@@ -1054,10 +1054,6 @@ class KisanBill(Child):
                             readonlybackground="#dde8f0")
 
         main=tk.Frame(self,bg=KL); main.pack(fill="both",expand=True,padx=6,pady=4)
-        # Header bar with dark blue background
-        hdr=tk.Frame(main,bg=KB,pady=3); hdr.pack(fill="x",pady=(0,4))
-        tk.Label(hdr,text="KISAN BILL",bg=KB,fg="#ffffff",
-                 font=("Tahoma",11,"bold")).pack(side="left",padx=10)
         top=tk.Frame(main,bg=KL); top.pack(fill="x",pady=2)
         self.v={k:tk.StringVar() for k in [
             "trn_no","trn_date","item","kisan","vyapari","rate",
