@@ -3271,7 +3271,7 @@ class LoginWindow(tk.Tk):
         dlg.protocol("WM_DELETE_WINDOW",self.destroy)
         # Left blue panel
         lp=tk.Frame(dlg,bg="#1565C0",width=115); lp.pack(side="left",fill="y"); lp.pack_propagate(False)
-        tk.Label(lp,text="AMARJEET\nMANDI",bg="#1565C0",fg=WHITE,
+        tk.Label(lp,text="AMARJEET\nTRADING CO.",bg="#1565C0",fg=WHITE,
                  font=("Tahoma",11,"bold"),justify="center").pack(expand=True)
         # Right form
         rp=tk.Frame(dlg,bg=BG,padx=18,pady=18); rp.pack(side="left",fill="both",expand=True)
