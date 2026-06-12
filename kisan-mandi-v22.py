@@ -2616,6 +2616,11 @@ class VyapariBill(Child):
         win.geometry("400x520")
         win.resizable(True, True)
 
+        hf = tk.Frame(win, bg=BLUE, pady=4)
+        hf.pack(fill="x")
+        tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
+                 font=("Courier New", 10, "bold")).pack()
+
         txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
                       padx=10, pady=10, relief="flat", width=W+2)
         txt.pack(fill="both", expand=True)
@@ -2631,14 +2636,51 @@ class VyapariBill(Child):
                 with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
+        def do_print():
+            import tempfile, subprocess, sys
+            tmp = tempfile.NamedTemporaryFile(
+                mode='w', suffix='.txt', delete=False, encoding='utf-8',
+                prefix=f"VyapariBill_{bill_no}_"
+            )
+            tmp.write(bill_text); tmp.close()
+            try:
+                if sys.platform == "win32":
+                    os.startfile(tmp.name, "print")
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+                else:
+                    subprocess.Popen(["lp", tmp.name])
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+            except Exception as e:
+                messagebox.showerror("Print Error",
+                    f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
+                    parent=win)
+
+        def do_notepad():
+            import tempfile, subprocess, sys
+            tmp = tempfile.NamedTemporaryFile(
+                mode='w', suffix='.txt', delete=False, encoding='utf-8',
+                prefix=f"VyapariBill_{bill_no}_"
+            )
+            tmp.write(bill_text); tmp.close()
+            try:
+                if sys.platform == "win32":
+                    subprocess.Popen(["notepad.exe", tmp.name])
+                else:
+                    subprocess.Popen(["gedit", tmp.name])
+            except:
+                messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
+
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
-        tk.Button(bf, text="Save TXT", command=do_save,
+        tk.Button(bf, text="🖨  Print", command=do_print,
+                  bg="#2196F3", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=10, cursor="hand2").pack(side="left", padx=6)
+        tk.Button(bf, text="💾  Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="Close", command=win.destroy,
-                  bg="#888", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=10, cursor="hand2").pack(side="right", padx=6)
+        tk.Button(bf, text="📝  Notepad", command=do_notepad,
+                  bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=10, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close", command=win.destroy,
                   bg=BTN, fg="black", font=FN, relief="raised", bd=2,
                   padx=8, cursor="hand2").pack(side="right", padx=6)
