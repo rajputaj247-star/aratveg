@@ -202,16 +202,19 @@ def get_company():
     conn.close()
     return dict(row) if row else {}
 
-def next_no(table, col, prefix):
+def next_no(table, col, prefix=""):
     conn = get_db()
-    rows = conn.execute(f"SELECT {col} FROM {table} WHERE {col} LIKE ?", (prefix+"%",)).fetchall()
+    if prefix:
+        rows = conn.execute(f"SELECT {col} FROM {table} WHERE {col} LIKE ?", (prefix+"%",)).fetchall()
+    else:
+        rows = conn.execute(f"SELECT {col} FROM {table}").fetchall()
     nums = []
     for r in rows:
-        try: nums.append(int(r[0].replace(prefix,"")))
+        try: nums.append(int(str(r[0]).replace(prefix,"")))
         except: pass
     n = (max(nums) if nums else 0) + 1
     conn.close()
-    return f"{prefix}{n:05d}"
+    return f"{prefix}{n}" if prefix else str(n)
 
 def parse_date(s):
     for fmt in ["%d-%m-%Y","%Y-%m-%d","%d/%m/%Y"]:
@@ -1488,7 +1491,7 @@ class KisanBill(Child):
     def _new(self):
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
-        self.v["trn_no"].set(next_no("kisan_bills","trn_no","K"))
+        self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
         self.v["trn_date"].set(date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
@@ -2127,7 +2130,7 @@ class VyapariBill(Child):
     def _new(self):
         self.linked_bills=[]; self.kbill_tbl.load([])
         for k in self.v: self.v[k].set("")
-        self.v["bill_no"].set(next_no("vyapari_bills","bill_no","V"))
+        self.v["bill_no"].set(next_no("vyapari_bills","bill_no"))
         self.v["bill_date"].set(date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
