@@ -1865,6 +1865,8 @@ class VyapariBill(Child):
         conn.close()
         if rows:
             self.vyapari_map = {f"{r['name']}, .": r["code"] for r in rows}
+        elif parsed:
+            self.vyapari_map = {}
         else:
             self.vyapari_map = dict(self.all_vyapari_map)
         self.vyapari_list = sorted(self.vyapari_map)
@@ -2084,10 +2086,8 @@ class VyapariBill(Child):
         self._refresh_kbill_table(); self._calc()
 
     def _refresh_data(self):
-        """Re-fetch vyapari list for today's date and reload linked kisan bills."""
+        """Re-fetch vyapari list for selected date and reload linked kisan bills."""
         self._refs()
-        today = date.today().strftime("%d-%m-%Y")
-        self.v["bill_date"].set(today)
         self._refresh_vyapari_by_date()
         self._auto_load_kisan_bills()
 
