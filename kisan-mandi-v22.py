@@ -1921,7 +1921,8 @@ class VyapariBill(Child):
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",1080,580); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
-            ("Delete",self._delete),("Cancel",self._new),("Search",self._search),("Print",self._print)])
+            ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
+            ("Edit",self._enter_edit_mode),("Print",self._print)])
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
@@ -1981,10 +1982,10 @@ class VyapariBill(Child):
         lbl(top,"Bill No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["bill_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         lbl(top,"Bill Date").grid(row=0,column=2,sticky="e",padx=3)
-        bill_date_entry = fld(top,self.v["bill_date"],w=12)
-        bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
-        bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
-        bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
+        self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
+        self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
+        self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
+        self._bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
         lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=52,font=FN)
         make_combo_clickable(self.vcb)
@@ -2006,6 +2007,7 @@ class VyapariBill(Child):
 
         # Bottom left totals grid (2-column layout matching screenshot)
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=3)
+        self._vb_editable=[]
         for i,(label,key,ro) in enumerate([
             ("TOTAL BAGS","total_bags",True),("BAGS RETURN","bags_return",False),
             ("NET BAGS","net_bags",True),("TOTAL WG.","total_wg",True),
@@ -2015,12 +2017,15 @@ class VyapariBill(Child):
             e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=c+1,sticky="w",padx=2)
             if not ro and key=="bags_return": e.bind("<FocusOut>",lambda ev:self._calc())
             if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
+            if not ro: self._vb_editable.append(e)
 
         lbl(bf,"NARRATION").grid(row=3,column=0,sticky="e",padx=4,pady=2)
-        fld(bf,self.v["narration"],w=20).grid(row=3,column=1,sticky="w",padx=2)
+        e_narr=fld(bf,self.v["narration"],w=20); e_narr.grid(row=3,column=1,sticky="w",padx=2)
+        self._vb_editable.append(e_narr)
         lbl(bf,"JAALI AMT.").grid(row=3,column=3,sticky="e",padx=4,pady=2)
         e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=3,column=4,sticky="w",padx=2)
         e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
+        self._vb_editable.append(e_ja)
 
         # Amounts block (right side of left column)
         af=tk.Frame(left,bg=BG); af.pack(fill="x",pady=2)
@@ -2032,6 +2037,7 @@ class VyapariBill(Child):
         e_cc.bind("<FocusOut>",lambda e:self._calc())
         lbl(af,"%").grid(row=1,column=2,sticky="w")
         fld(af,self.v["cc_amt"],w=8,readonly=True).grid(row=1,column=3,sticky="w",padx=4)
+        self._vb_editable.append(e_cc)
 
         lbl(af,"CL Amt",anchor="w").grid(row=2,column=0,sticky="w",padx=4,pady=2)
         e_cl=fld(af,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=1,sticky="w",padx=2)
@@ -2040,6 +2046,7 @@ class VyapariBill(Child):
         fld(af,self.v["cl_amt"],w=8,readonly=True).grid(row=2,column=3,sticky="w",padx=4)
         tk.Checkbutton(af,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",7),
                        command=self._calc,justify="center").grid(row=2,column=4,sticky="w",padx=2)
+        self._vb_editable.append(e_cl)
 
         # Vardana Rate input row (auto-calculates vardana = bags * rate)
         lbl(af,"VARDANA RATE",anchor="w").grid(row=3,column=0,sticky="w",padx=4,pady=2)
@@ -2047,6 +2054,7 @@ class VyapariBill(Child):
         e_vr.bind("<FocusOut>",lambda e:self._calc()); e_vr.bind("<Return>",lambda e:self._calc())
         lbl(af,"VARDANA AMT",anchor="w").grid(row=3,column=2,sticky="w",padx=2,pady=2)
         fld(af,self.v["vardana"],w=8,readonly=True).grid(row=3,column=3,sticky="w",padx=2,pady=2)
+        self._vb_editable.append(e_vr)
 
         for i,(label,key,ro) in enumerate([
             ("MANDI TAX","mandi_tax",False),
@@ -2054,7 +2062,9 @@ class VyapariBill(Child):
             ("LESS AMT.","less_amt",False)]):
             lbl(af,label,anchor="w").grid(row=4+i,column=0,sticky="w",padx=4,pady=2)
             e=fld(af,self.v[key],w=12,readonly=ro); e.grid(row=4+i,column=1,columnspan=3,sticky="w",padx=4,pady=2)
-            if not ro: e.bind("<FocusOut>",lambda ev:self._calc())
+            if not ro:
+                e.bind("<FocusOut>",lambda ev:self._calc())
+                self._vb_editable.append(e)
 
         lbl(af,"NET AMT.",font=FN_B,anchor="w").grid(row=9,column=0,sticky="w",padx=4,pady=4)
         tk.Entry(af,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
@@ -2077,6 +2087,7 @@ class VyapariBill(Child):
         self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=4)
         self.bags_sum_tbl.pack(fill="both",expand=True,padx=2,pady=(0,2))
 
+        self._edit_mode=True
         self._new()
 
     def _calc(self):
@@ -2206,6 +2217,33 @@ class VyapariBill(Child):
         self._refresh_vyapari_by_date()
         self.kdetail_tbl.load([]); self.bags_sum_tbl.load([])
         self.vardana_lbl.config(text="VARDANA AMT. : 0")
+        # Unlock all fields for new entry
+        if hasattr(self,'_vb_editable'):
+            self.vcb.config(state="normal")
+            self._bill_date_entry.config(state="normal")
+            for w in self._vb_editable:
+                try: w.config(state="normal")
+                except: pass
+        self._edit_mode=True
+
+    def _set_view_mode(self):
+        self._edit_mode=False
+        self.vcb.config(state="disabled")
+        self._bill_date_entry.config(state="readonly")
+        for w in self._vb_editable:
+            try: w.config(state="readonly")
+            except: pass
+
+    def _enter_edit_mode(self):
+        if not self.current_id:
+            messagebox.showinfo("","Load a bill first via Search.",parent=self); return
+        self._edit_mode=True
+        self.vcb.config(state="normal")
+        self._bill_date_entry.config(state="normal")
+        for w in self._vb_editable:
+            try: w.config(state="normal")
+            except: pass
+        self.vcb.focus()
 
     def _add_kisan(self): AddKisanToBill(self,self._on_kisan_added)
 
@@ -2301,6 +2339,7 @@ class VyapariBill(Child):
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
                            for r in items]
         self._refresh_kbill_table(); self._refresh_right_panel()
+        self._set_view_mode()
 
     def _search(self):
         win=tk.Toplevel(self); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
