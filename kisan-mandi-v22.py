@@ -1853,7 +1853,7 @@ class SearchKisanBill(tk.Toplevel):
         s=self.tbl.selected()
         if not s: messagebox.showinfo("","Select a bill first.",parent=self); return
         for r in self._rows:
-            if r["trn_no"]==s[0]: self.callback(r["id"]); self.destroy(); return
+            if str(r["trn_no"])==str(s[0]): self.callback(r["id"]); self.destroy(); return
 
     def _select(self):
         self._edit_selected()
