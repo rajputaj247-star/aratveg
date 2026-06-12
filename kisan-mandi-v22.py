@@ -2446,8 +2446,19 @@ class VyapariBill(Child):
         W    = 42
         SEP  = "-" * W
         SEP2 = "=" * W
-        # column widths: Qty=4, Weight=9, Rate=8, Amount=11  (total=32 + 2+2+2 spaces=38, fits in 42)
-        CQ, CW, CR, CA = 4, 9, 8, 11
+        # Weight column: int_part right-aligned 5 chars + "." + decimal left-aligned 3 chars = 9 total
+        # This gives decimal-point alignment regardless of how many decimals each value has
+        WI, WD = 5, 3   # integer width, decimal width for weight
+        CQ, CR, CA = 4, 8, 11
+
+        def fmt_wt(v):
+            f = float(v)
+            s = fv(f)   # strips trailing zeros e.g. "16.5", "12", "225"
+            if "." in s:
+                i, d = s.split(".")
+                return f"{i:>{WI}}.{d:<{WD}}"   # "   16.5  "
+            else:
+                return f"{s:>{WI}}    "          # "   12    " (4 spaces = dot+3)
 
         def r2(v): return f"{float(v):.2f}"
 
@@ -2456,22 +2467,24 @@ class VyapariBill(Child):
             pad = W - len(label) - len(s)
             return label + " " * max(pad, 1) + s
 
+        CW = WI + 1 + WD   # total weight column width = 9
+
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}")
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        # header row — right-align Weight, Rate, Amount
+        # header row
         lines.append(f"{'Qty':<{CQ}}  {'Weight':>{CW}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{qty:<{CQ}}  {fv(wg):>{CW}}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
+            lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
         lines.append(SEP)
-        # summary — label left, value right within W
-        lines.append(trow(f"Total W  : {fv(total_wg):<10}", amount))
-        lines.append(trow(f"Net W    : {fv(net_wg):<10}", cc_amt))
-        lines.append(trow(f"Total Qty: {total_qty:<10}", cl_amt))
+        # summary — label left (weight decimal-aligned), value right within W
+        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}", cl_amt))
         vd_label = f"Given Bags:{given_bags}  Vardana({total_qty}):"
         lines.append(trow(vd_label, vardana))
         if mandi_tax:
