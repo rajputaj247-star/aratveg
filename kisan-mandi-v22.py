@@ -997,6 +997,7 @@ class KisanBill(Child):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
+            ("Edit",self._search),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self._refs(); self._build(); self.current_id=None
 
@@ -1818,18 +1819,22 @@ class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
         super().__init__(master); self.callback=callback
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("720x420")
+        self.grab_set()
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
-        self.dv=tk.StringVar(value=date.today().strftime("%Y-%m-%d"))
-        fld(ff,self.dv,w=12).pack(side="left",padx=4)
+        self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
+        de=fld(ff,self.dv,w=14); de.pack(side="left",padx=4)
+        de.bind("<Return>",lambda e:self._load())
+        de.bind("<FocusOut>",lambda e:self._load())
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
         btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
-        # Change 4: Edit Bill button
-        btn(ff,"Edit Bill",self._edit_selected,w=9,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
         cols=("Trn No","Date","Kisan","Vyapari","Net Wt","Net Amt")
         wids={"Trn No":72,"Date":85,"Kisan":165,"Vyapari":165,"Net Wt":75,"Net Amt":80}
         self.tbl=Table(self,cols,wids,height=14); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
-        self.tbl.on_double(lambda e:self._edit_selected()); self._rows=[]; self._load()
+        self.tbl.on_double(lambda e:self._edit_selected())
+        self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
+        self._rows=[]; self._load()
 
     def _load(self,all_dates=False):
         conn=get_db()
@@ -1841,7 +1846,7 @@ class SearchKisanBill(tk.Toplevel):
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.trn_date=?
-                ORDER BY kb.id DESC""",(self.dv.get(),)).fetchall()
+                ORDER BY kb.id DESC""",(parse_date(self.dv.get()),)).fetchall()
         conn.close()
         self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
             str(int(r['net_wg'])) if float(r['net_wg'])==int(r['net_wg']) else f"{r['net_wg']:.3f}".rstrip("0").rstrip("."),
