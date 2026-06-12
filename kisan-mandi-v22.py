@@ -559,8 +559,8 @@ class PartyForm(tk.Toplevel):
         nav += e_name + e_addr + e_fname + e_bac1 + [self.vill_cb] + e_bac2 + e_mob + e_pan
         enter_nav(nav, on_last=self._save)
 
-        # Focus on name field
-        self.after(100, lambda: nav[1].focus() if len(nav)>1 else None)
+        # Focus on Party Group and open dropdown
+        self.after(100, lambda: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
 
     def _save(self):
         code=self.v["code"].get().strip().upper()
