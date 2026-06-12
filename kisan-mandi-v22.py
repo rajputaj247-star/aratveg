@@ -1043,8 +1043,8 @@ class KisanBill(Child):
         KA   = self.KB_ACC
 
         def klbl(parent, text, **kw):
-            return tk.Label(parent, text=text, bg=KL, fg=KB,
-                            font=FN_B, **kw)
+            return tk.Label(parent, text=text, bg=KL, fg="#222222",
+                            font=FN, **kw)
 
         def kfld(parent, var, w=12, readonly=False):
             st = "readonly" if readonly else "normal"
@@ -1429,7 +1429,7 @@ class KisanBill(Child):
         klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
         e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=6,column=1,sticky="w",padx=4,pady=2)
         e_fr.bind("<FocusOut>",lambda e:self._calc())
-        tk.Label(rf,text="NET AMT.",bg=KB,fg="#ffffff",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
+        tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
 
