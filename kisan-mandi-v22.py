@@ -2394,23 +2394,16 @@ class VyapariBill(Child):
         load()
 
     def _print(self):
-        """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
+        """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
         import tempfile, subprocess, sys
 
-        PURPLE  = "#93488f"
-        WHITE_  = "#ffffff"
-        LIGHT_P = "#f5eef4"   # very light purple for alternate rows
-        BLACK_  = "#000000"
-        GRAY_   = "#f0f0f0"
-
-        comp    = get_company()
-        comp_name = comp.get("name", COMP_NAME)
-        vname   = self.v["vyapari"].get().replace(", .", "").strip()
-        bill_no = self.v["bill_no"].get()
-        bill_dt = self.v["bill_date"].get()
+        comp     = get_company()
+        comp_name= comp.get("name", COMP_NAME)
+        vname    = self.v["vyapari"].get().replace(", .", "").strip()
+        bill_no  = self.v["bill_no"].get()
+        bill_dt  = self.v["bill_date"].get()
 
         def fv(v, dec=3):
-            """Format numeric value: int if whole, else trimmed decimal."""
             try:
                 f = float(v)
                 if f == int(f): return str(int(f))
@@ -2419,215 +2412,102 @@ class VyapariBill(Child):
 
         # ── Fetch per-kisan rate from kisan_bills ─────────────────────
         conn = get_db()
-        table_rows = []   # each: (qty, weight, rate, amount)
+        table_rows = []
         for b in self.linked_bills:
-            bid = b.get("id")
-            qty    = int(b.get("qty_bags", 0))
-            weight = float(b.get("total_wg", 0))
-            amt    = float(b.get("amt", 0))
-            rate   = 0
+            bid  = b.get("id")
+            qty  = int(b.get("qty_bags", 0))
+            wg   = float(b.get("total_wg", 0))
+            amt  = float(b.get("amt", 0))
+            rate = 0
             if bid:
-                krow = conn.execute(
-                    "SELECT rate FROM kisan_bills WHERE id=?", (bid,)).fetchone()
+                krow = conn.execute("SELECT rate FROM kisan_bills WHERE id=?", (bid,)).fetchone()
                 if krow: rate = float(krow["rate"] or 0)
-            # amount displayed = weight*rate/700 style — use stored amt directly
-            table_rows.append((qty, weight, rate, amt))
+            table_rows.append((qty, wg, rate, amt))
         conn.close()
 
         # ── Totals ────────────────────────────────────────────────────
-        total_qty    = sum(r[0] for r in table_rows)
-        total_wg     = float(self.v["total_wg"].get() or 0)
-        net_wg       = float(self.v["net_wg"].get() or 0)
-        amount       = float(self.v["amount"].get() or 0)
-        cc_amt       = float(self.v["cc_amt"].get() or 0)
-        cl_amt       = float(self.v["cl_amt"].get() or 0)
-        cc_cl        = cc_amt + cl_amt
-        vardana      = float(self.v["vardana"].get() or 0)
-        mandi_tax    = float(self.v["mandi_tax"].get() or 0)
-        total_amt    = float(self.v["total_amt"].get() or 0)
-        net_amt      = float(self.v["net_amt"].get() or 0)
+        total_qty  = sum(r[0] for r in table_rows)
+        total_wg   = float(self.v["total_wg"].get() or 0)
+        net_wg     = float(self.v["net_wg"].get() or 0)
+        given_bags = int(float(self.v["bags_return"].get() or 0))
+        amount     = float(self.v["amount"].get() or 0)
+        cc_amt     = float(self.v["cc_amt"].get() or 0)
+        cl_amt     = float(self.v["cl_amt"].get() or 0)
+        cc_cl      = cc_amt + cl_amt
+        vardana    = float(self.v["vardana"].get() or 0)
+        mandi_tax  = float(self.v["mandi_tax"].get() or 0)
+        other_chg  = float(self.v["other_charges"].get() or 0)
+        less_amt   = float(self.v["less_amt"].get() or 0)
+        jaali_amt  = float(self.v["jaali_amt"].get() or 0)
+        net_amt    = float(self.v["net_amt"].get() or 0)
 
-        # ══════════════════════════════════════════════════════════════
-        #  BUILD WINDOW
-        # ══════════════════════════════════════════════════════════════
+        # ── Build plain-text bill ─────────────────────────────────────
+        W   = 44
+        SEP = "-" * W
+        SEP2= "=" * W
+
+        def rrow(label, val, dec=2):
+            s = f"{float(val):.{dec}f}"
+            pad = W - len(label) - len(s)
+            return label + " " * max(pad, 1) + s
+
+        lines = []
+        lines.append(comp_name.center(W))
+        lines.append(SEP)
+        lines.append(f"Date    : {bill_dt}")
+        lines.append(f"Bill No.: {bill_no}")
+        lines.append(f"Vyapari : {vname}")
+        lines.append(SEP)
+        # table header
+        lines.append(f"{'Qty':^5}  {'Weight':>9}  {'Rate':>7}  {'Amount':>9}")
+        lines.append(SEP)
+        for qty, wg, rate, amt in table_rows:
+            lines.append(f"{qty:^5}  {fv(wg):>9}  {fv(rate,0):>7}  {amt:>9.2f}")
+        lines.append(SEP)
+        # totals left+right aligned
+        lines.append(rrow(f"Total W  : {fv(total_wg)}", amount))
+        lines.append(rrow(f"Net W    : {fv(net_wg)}", cc_cl))
+        lines.append(rrow(f"Total Qty: {total_qty}", vardana))
+        lines.append(rrow(f"Given Bags: {given_bags}   Vardana {{{total_qty}}}:", vardana))
+        if mandi_tax:
+            lines.append(rrow("Mandi Tax:", mandi_tax))
+        if other_chg:
+            lines.append(rrow("Other Charges:", other_chg))
+        if less_amt:
+            lines.append(rrow("Less Amt:", less_amt))
+        if jaali_amt:
+            lines.append(rrow("Jaali Amt:", jaali_amt))
+        lines.append(SEP)
+        lines.append(rrow("Amount :", amount))
+        lines.append(rrow("CC + CL:", cc_cl))
+        lines.append(SEP2)
+        lines.append(rrow("Net Amount :", net_amt))
+        lines.append(SEP2)
+        bill_text = "\n".join(lines)
+
+        # ── Print preview window ──────────────────────────────────────
+        PURPLE = "#93488f"
         win = tk.Toplevel(self)
         win.title("Vyapari Bill Print")
-        win.configure(bg=WHITE_)
-        win.geometry("420x640")
+        win.configure(bg=WHITE)
+        win.geometry("440x560")
         win.resizable(True, True)
-        win.grab_set()
 
-        # ── Outer border frame ────────────────────────────────────────
-        outer = tk.Frame(win, bg=PURPLE, bd=2, relief="solid")
-        outer.pack(fill="both", expand=True, padx=8, pady=8)
+        hf = tk.Frame(win, bg=PURPLE, pady=4)
+        hf.pack(fill="x")
+        tk.Label(hf, text="VYAPARI BILL", bg=PURPLE, fg=WHITE,
+                 font=("Courier New", 10, "bold")).pack()
 
-        inner = tk.Frame(outer, bg=WHITE_, bd=1, relief="flat")
-        inner.pack(fill="both", expand=True, padx=2, pady=2)
-
-        # ── Company header ────────────────────────────────────────────
-        hdr = tk.Frame(inner, bg=PURPLE)
-        hdr.pack(fill="x")
-        tk.Label(hdr, text=comp_name, bg=PURPLE, fg=WHITE_,
-                 font=("Tahoma", 11, "bold"), pady=6).pack()
-
-        # ── Bill info (Date / Bill No / Vyapari) ──────────────────────
-        info = tk.Frame(inner, bg=WHITE_, padx=10, pady=6)
-        info.pack(fill="x")
-
-        def info_row(parent, label, value, row):
-            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE,
-                     font=("Tahoma", 9, "bold"), anchor="w", width=10
-                     ).grid(row=row, column=0, sticky="w")
-            tk.Label(parent, text=":", bg=WHITE_, fg=BLACK_,
-                     font=("Tahoma", 9), width=1
-                     ).grid(row=row, column=1, sticky="w")
-            tk.Label(parent, text=value, bg=WHITE_, fg=BLACK_,
-                     font=("Tahoma", 9), anchor="w"
-                     ).grid(row=row, column=2, sticky="w", padx=4)
-
-        info_row(info, "Date",    bill_dt,  0)
-        info_row(info, "Bill No", bill_no,  1)
-        info_row(info, "Vyapari", vname,    2)
-
-        # ── Purple separator ──────────────────────────────────────────
-        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
-
-        # ── Table header ──────────────────────────────────────────────
-        col_ws = [8, 14, 10, 14]   # relative widths
-        cols   = ["Qty", "Weight", "Rate", "Amount"]
-
-        th = tk.Frame(inner, bg=PURPLE)
-        th.pack(fill="x")
-        for i, (c, w) in enumerate(zip(cols, col_ws)):
-            anchor = "e" if i > 0 else "center"
-            tk.Label(th, text=c, bg=PURPLE, fg=WHITE_,
-                     font=("Tahoma", 9, "bold"),
-                     width=w, anchor=anchor, pady=3
-                     ).grid(row=0, column=i, sticky="ew")
-        for i, w in enumerate(col_ws):
-            th.columnconfigure(i, weight=w)
-
-        # ── Table rows (scrollable) ────────────────────────────────────
-        canvas = tk.Canvas(inner, bg=WHITE_, highlightthickness=0)
-        vsb    = tk.Scrollbar(inner, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        vsb.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-
-        tbody = tk.Frame(canvas, bg=WHITE_)
-        tbody_win = canvas.create_window((0, 0), window=tbody, anchor="nw")
-
-        def _on_resize(e):
-            canvas.itemconfig(tbody_win, width=e.width)
-        canvas.bind("<Configure>", _on_resize)
-
-        def _on_scroll(e):
-            canvas.yview_scroll(int(-1*(e.delta/120)), "units")
-        canvas.bind_all("<MouseWheel>", _on_scroll)
-
-        for ri, (qty, wg, rate, amt) in enumerate(table_rows):
-            bg = WHITE_ if ri % 2 == 0 else LIGHT_P
-            vals = [str(qty), fv(wg), fv(rate, 0), f"{amt:.2f}"]
-            for ci, (val, cw) in enumerate(zip(vals, col_ws)):
-                anchor = "e" if ci > 0 else "center"
-                tk.Label(tbody, text=val, bg=bg, fg=BLACK_,
-                         font=("Tahoma", 9), width=cw, anchor=anchor,
-                         pady=4, padx=4
-                         ).grid(row=ri, column=ci, sticky="ew")
-            for ci, cw in enumerate(col_ws):
-                tbody.columnconfigure(ci, weight=cw)
-
-        tbody.update_idletasks()
-        canvas.configure(scrollregion=canvas.bbox("all"))
-
-        # limit canvas height so totals always visible
-        row_h  = 28
-        max_h  = min(len(table_rows) * row_h + 4, 200)
-        canvas.configure(height=max_h)
-
-        # ── Purple separator ──────────────────────────────────────────
-        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
-
-        # ── Totals section ────────────────────────────────────────────
-        tot = tk.Frame(inner, bg=WHITE_, padx=10, pady=4)
-        tot.pack(fill="x")
-
-        def tot_row(parent, label, value, row, bold=False, color=BLACK_):
-            font = ("Tahoma", 9, "bold") if bold else ("Tahoma", 9)
-            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE if bold else "#555555",
-                     font=font, anchor="w"
-                     ).grid(row=row, column=0, sticky="w", pady=1)
-            tk.Label(parent, text=value, bg=WHITE_, fg=color,
-                     font=font, anchor="e"
-                     ).grid(row=row, column=1, sticky="e", pady=1, padx=4)
-        tot.columnconfigure(0, weight=1)
-        tot.columnconfigure(1, weight=0)
-
-        tot_row(tot, f"Total W :",        fv(total_wg),          0)
-        tot_row(tot, f"Net W :",          fv(net_wg),            1)
-        tot_row(tot, f"Total Qty :",      str(total_qty),        2)
-        tot_row(tot, f"CC + CL :",        f"{cc_cl:.2f}",        3)
-        tot_row(tot, f"Vardana {{{total_qty}}} :", f"{vardana:.2f}", 4)
-        if mandi_tax:
-            tot_row(tot, "Mandi Tax :",   f"{mandi_tax:.2f}",    5)
-            next_row = 6
-        else:
-            next_row = 5
-
-        # Double-line separator before Amount
-        tk.Frame(tot, bg=PURPLE, height=1).grid(
-            row=next_row, column=0, columnspan=2, sticky="ew", pady=(4,1))
-        tk.Frame(tot, bg=PURPLE, height=2).grid(
-            row=next_row+1, column=0, columnspan=2, sticky="ew", pady=(0,4))
-
-        # Net Amount — large bold
-        tk.Label(tot, text="Amount :", bg=WHITE_, fg=PURPLE,
-                 font=("Tahoma", 11, "bold"), anchor="w"
-                 ).grid(row=next_row+2, column=0, sticky="w", pady=2)
-        tk.Label(tot, text=f"{net_amt:.2f}", bg=WHITE_, fg=PURPLE,
-                 font=("Tahoma", 11, "bold"), anchor="e"
-                 ).grid(row=next_row+2, column=1, sticky="e", pady=2, padx=4)
-
-        tk.Frame(tot, bg=PURPLE, height=2).grid(
-            row=next_row+3, column=0, columnspan=2, sticky="ew", pady=(2,0))
-        tk.Frame(tot, bg=PURPLE, height=1).grid(
-            row=next_row+4, column=0, columnspan=2, sticky="ew", pady=(1,0))
-
-        # ── Button bar ────────────────────────────────────────────────
-        # Build printable plain-text version for actual printer
-        def _build_print_text():
-            W = 32
-            lines = []
-            lines.append(comp_name.center(W))
-            lines.append("-"*W)
-            lines.append(f"Date    : {bill_dt}")
-            lines.append(f"Bill No.: {bill_no}")
-            lines.append(f"Vyapari : {vname}")
-            lines.append("-"*W)
-            # header
-            lines.append(f"{'Qty':^5} {'Weight':>8} {'Rate':>7} {'Amount':>9}")
-            lines.append("-"*W)
-            for qty, wg, rate, amt in table_rows:
-                lines.append(f"{qty:^5} {fv(wg):>8} {fv(rate,0):>7} {amt:>9.2f}")
-            lines.append("-"*W)
-            lines.append(f"Total W  : {fv(total_wg):>10}   {amount:>10.2f}")
-            lines.append(f"Net W    : {fv(net_wg):>10}   {cc_cl:>10.2f}")
-            lines.append(f"Total Qty: {total_qty:>10}   {vardana:>10.2f}")
-            if mandi_tax:
-                lines.append(f"Mandi Tax:             {mandi_tax:>10.2f}")
-            lines.append("="*W)
-            lines.append(f"Amount   :             {net_amt:>10.2f}")
-            lines.append("="*W)
-            return "\n".join(lines)
-
-        bf = tk.Frame(win, bg=GRAY_, pady=6)
-        bf.pack(fill="x")
+        txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
+                      padx=14, pady=10, relief="flat", width=W+2)
+        txt.pack(fill="both", expand=True)
+        txt.insert("1.0", bill_text)
+        txt.config(state="disabled")
 
         def do_print():
-            txt = _build_print_text()
             tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
                       encoding='utf-8', prefix=f"VB_{bill_no}_")
-            tmp.write(txt); tmp.close()
+            tmp.write(bill_text); tmp.close()
             try:
                 if sys.platform == "win32": os.startfile(tmp.name, "print")
                 else: subprocess.Popen(["lp", tmp.name])
@@ -2638,20 +2518,24 @@ class VyapariBill(Child):
 
         def do_save():
             from tkinter import filedialog
-            txt = _build_print_text()
             fname = filedialog.asksaveasfilename(parent=win, title="Save Vyapari Bill",
                 defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
                 filetypes=[("Text File","*.txt"),("All Files","*.*")])
             if fname:
-                with open(fname, "w", encoding="utf-8") as f: f.write(txt)
+                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
+        bf = tk.Frame(win, bg="#f0f0f0", pady=6)
+        bf.pack(fill="x")
         tk.Button(bf, text="🖨  Print", command=do_print,
-                  bg=PURPLE, fg=WHITE_, font=FN_B, relief="raised", bd=2,
+                  bg=PURPLE, fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=6)
         tk.Button(bf, text="💾  Save TXT", command=do_save,
-                  bg="#4CAF50", fg=WHITE_, font=FN_B, relief="raised", bd=2,
+                  bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="Close", command=win.destroy,
+                  bg="#888", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=10, cursor="hand2").pack(side="right", padx=6)
         tk.Button(bf, text="✖  Close", command=win.destroy,
                   bg=BTN, fg="black", font=FN, relief="raised", bd=2,
                   padx=8, cursor="hand2").pack(side="right", padx=6)
