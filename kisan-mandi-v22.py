@@ -2206,30 +2206,79 @@ class VyapariBill(Child):
             conn.execute("DELETE FROM vyapari_bills WHERE id=?",(self.current_id,))
             conn.commit(); conn.close(); self._new()
 
+    def _load_bill(self, bill_id):
+        conn=get_db()
+        b=conn.execute("""SELECT vb.*,p.name as vname FROM vyapari_bills vb
+            LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?""",(bill_id,)).fetchone()
+        items=conn.execute("SELECT * FROM vyapari_bill_items WHERE vbill_id=?",(bill_id,)).fetchall()
+        conn.close()
+        if not b: return
+        def fn(v):
+            try: v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+            except: return str(v or "")
+        self.current_id=b["id"]
+        self.v["bill_no"].set(b["bill_no"]); self.v["bill_date"].set(fmt_date(b["bill_date"]))
+        self.v["vyapari"].set(f"{b['vname']}, .")
+        self.v["total_bags"].set(fn(b["total_bags"])); self.v["bags_return"].set(fn(b["bags_return"]))
+        self.v["net_bags"].set(fn(b["net_bags"])); self.v["total_wg"].set(fn(b["total_wg"]))
+        self.v["net_wg"].set(fn(b["net_wg"])); self.v["net_fact"].set(fn(b["net_fact"]))
+        self.v["amount"].set(fn(b["amount"]))
+        self.v["cc_amt_pct"].set(fn(b["cc_amt_pct"])); self.v["cc_amt"].set(fn(b["cc_amt"]))
+        self.v["cl_amt_pct"].set(fn(b["cl_amt_pct"])); self.v["cl_amt"].set(fn(b["cl_amt"]))
+        self.cl_by_net.set(b["cl_by_net"] or 0)
+        self.v["vardana_rate"].set(fn(b["vardana"])); self.v["vardana"].set(fn(b["vardana"]))
+        self.v["mandi_tax"].set(fn(b["mandi_tax"])); self.v["other_charges"].set(fn(b["other_charges"]))
+        self.v["total_amt"].set(fn(b["total_amt"])); self.v["less_amt"].set(fn(b["less_amt"]))
+        self.v["net_amt"].set(fn(b["net_amt"])); self.v["narration"].set(b["narration"] or "")
+        self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
+                            "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
+                           for r in items]
+        self._refresh_kbill_table(); self._refresh_right_panel()
+
     def _search(self):
-        win=tk.Toplevel(self); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x360")
+        win=tk.Toplevel(self); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
+        win.grab_set()
         ff=tk.Frame(win,bg=BG,padx=8,pady=4); ff.pack(fill="x")
-        dv=tk.StringVar(value=date.today().strftime("%Y-%m-%d"))
-        lbl(ff,"Date:").pack(side="left"); fld(ff,dv,w=12).pack(side="left",padx=4)
+        lbl(ff,"Date:").pack(side="left")
+        dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
+        de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
         cols=("Bill No","Date","Vyapari","Net Wg","Net Amt")
         wids={"Bill No":80,"Date":85,"Vyapari":220,"Net Wg":80,"Net Amt":90}
-        tbl=Table(win,cols,wids,height=12); tbl.pack(fill="both",expand=True,padx=6,pady=4)
+        tbl=Table(win,cols,wids,height=13); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
-        def load():
+
+        def load(e=None):
             conn=get_db()
-            rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_wg,vb.net_amt
-                FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
-                ORDER BY vb.id DESC LIMIT 300""").fetchall()
+            date_str=dv.get().strip()
+            try: parsed=parse_date(date_str)
+            except: parsed=None
+            if parsed:
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_wg,vb.net_amt
+                    FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
+                    WHERE vb.bill_date=? ORDER BY vb.id DESC""",(parsed,)).fetchall()
+            else:
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_wg,vb.net_amt
+                    FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
+                    ORDER BY vb.id DESC LIMIT 300""").fetchall()
             conn.close()
-            tbl.load([(r["bill_no"],r["bill_date"],r["name"],f"{r['net_wg']:.0f}",f"{r['net_amt']:.0f}") for r in rows])
+            tbl.load([(r["bill_no"],fmt_date(r["bill_date"]),r["name"],f"{r['net_wg']:.0f}",f"{r['net_amt']:.0f}") for r in rows])
             rows_cache[0]=rows
+
         def select(e=None):
             s=tbl.selected()
             if not s or not rows_cache[0]: return
             for r in rows_cache[0]:
-                if r["bill_no"]==s[0]: win.destroy(); return
-        tbl.on_double(select); load()
+                if str(r["bill_no"])==str(s[0]):
+                    win.destroy()
+                    self._load_bill(r["id"])
+                    return
+
+        tbl.on_double(select)
+        tbl.tv.bind("<Return>", select)
+        de.bind("<Return>", load)
+        de.bind("<FocusOut>", load)
         btn(ff,"Search",load,w=8).pack(side="left",padx=4)
+        load()
 
     def _print(self):
         """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
