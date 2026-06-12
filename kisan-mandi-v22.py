@@ -2161,8 +2161,7 @@ class VyapariBill(Child):
                              (vbid,b.get("id"),b.get("ch_no",""),b.get("trn_no",""),b.get("qty_bags",0),b.get("total_wg",0),b.get("amt",0)))
             conn.commit()
             messagebox.showinfo("Saved",f"Vyapari Bill {bill_no} saved!\nNet Amount: Rs.{net:.0f}",parent=self)
-            # Change 3: open new bill window after save
-            VyapariBill(self.master)
+            self._new()
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
 
