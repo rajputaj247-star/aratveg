@@ -2441,91 +2441,61 @@ class VyapariBill(Child):
         jaali_amt  = float(self.v["jaali_amt"].get() or 0)
         net_amt    = float(self.v["net_amt"].get() or 0)
 
-        # ── Build plain-text bill ─────────────────────────────────────
-        W   = 50
-        SEP = "-" * W
-        SEP2= "=" * W
+        # ── Build thermal-ready plain-text bill ───────────────────────
+        # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
+        W    = 42
+        SEP  = "-" * W
+        SEP2 = "=" * W
+        # column widths: Qty=4, Weight=9, Rate=8, Amount=11  (total=32 + 2+2+2 spaces=38, fits in 42)
+        CQ, CW, CR, CA = 4, 9, 8, 11
 
-        def rrow(label, val, dec=2):
-            s = f"{float(val):.{dec}f}"
+        def r2(v): return f"{float(v):.2f}"
+
+        def trow(label, val):
+            s = r2(val)
             pad = W - len(label) - len(s)
             return label + " " * max(pad, 1) + s
 
-        # Given Bags + Vardana on same line, vardana right-aligned
-        def vardana_row(gb, vqty, vamt):
-            left  = f"Given Bags: {gb}"
-            right = f"Vardana {{{vqty}}}:"
-            val   = f"{float(vamt):.2f}"
-            # left + spaces + right label + spaces + value
-            mid_space = W - len(left) - len(right) - len(val)
-            return left + " " * max(mid_space // 2, 1) + right + " " * max(mid_space - mid_space // 2, 1) + val
-
         lines = []
-        lines.append(comp_name.center(W))
-        lines.append("")
+        lines.append(SEP)
         lines.append(f"Date    : {bill_dt}")
-        lines.append("")
         lines.append(f"Bill No.: {bill_no}")
-        lines.append("")
         lines.append(f"Vyapari : {vname}")
-        lines.append("")
         lines.append(SEP)
-        lines.append("")
-        # table header
-        lines.append(f" {'Qty':<5}  {'Weight':>9}  {'Rate':>9}  {'Amount':>14}")
-        lines.append("")
+        # header row — right-align Weight, Rate, Amount
+        lines.append(f"{'Qty':<{CQ}}  {'Weight':>{CW}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(SEP)
-        lines.append("")
         for qty, wg, rate, amt in table_rows:
-            wg_s = fv(wg)   # strips trailing zeros, e.g. 16.5 not 16.500
-            lines.append(f"  {qty:<5}  {wg_s:>9}  {fv(rate,0):>9}  {amt:>14.2f}")
-            lines.append("")
+            lines.append(f"{qty:<{CQ}}  {fv(wg):>{CW}}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
         lines.append(SEP)
-        lines.append("")
-        # totals: left=label+weight right-aligned in fixed field, right col=amount
-        TW = 12  # fixed width for weight value in summary label
-        lines.append(rrow(f"Total W  : {fv(total_wg):>{TW}}", amount))
-        lines.append("")
-        lines.append(rrow(f"Net W    : {fv(net_wg):>{TW}}", cc_amt))
-        lines.append("")
-        lines.append(rrow(f"Total Qty: {total_qty}", cl_amt))
-        lines.append("")
-        lines.append(vardana_row(given_bags, total_qty, vardana))
-        lines.append("")
+        # summary — label left, value right within W
+        lines.append(trow(f"Total W  : {fv(total_wg):<10}", amount))
+        lines.append(trow(f"Net W    : {fv(net_wg):<10}", cc_amt))
+        lines.append(trow(f"Total Qty: {total_qty:<10}", cl_amt))
+        vd_label = f"Given Bags:{given_bags}  Vardana({total_qty}):"
+        lines.append(trow(vd_label, vardana))
         if mandi_tax:
-            lines.append(rrow("Mandi Tax:", mandi_tax))
-            lines.append("")
+            lines.append(trow("Mandi Tax :", mandi_tax))
         if other_chg:
-            lines.append(rrow("Other Charges:", other_chg))
-            lines.append("")
+            lines.append(trow("Other Chg :", other_chg))
         if less_amt:
-            lines.append(rrow("Less Amt:", less_amt))
-            lines.append("")
+            lines.append(trow("Less Amt  :", less_amt))
         if jaali_amt:
-            lines.append(rrow("Jaali Amt:", jaali_amt))
-            lines.append("")
+            lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
-        lines.append("")
-        lines.append(rrow("Net Amount :", net_amt))
-        lines.append("")
+        lines.append(trow("Net Amount :", net_amt))
         lines.append(SEP2)
         bill_text = "\n".join(lines)
 
         # ── Print preview window ──────────────────────────────────────
-        PURPLE = "#93488f"
         win = tk.Toplevel(self)
         win.title("Vyapari Bill Print")
         win.configure(bg=WHITE)
-        win.geometry("440x560")
+        win.geometry("400x520")
         win.resizable(True, True)
 
-        hf = tk.Frame(win, bg=PURPLE, pady=4)
-        hf.pack(fill="x")
-        tk.Label(hf, text="VYAPARI BILL", bg=PURPLE, fg=WHITE,
-                 font=("Courier New", 10, "bold")).pack()
-
         txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=14, pady=10, relief="flat", width=W+4)
+                      padx=10, pady=10, relief="flat", width=W+2)
         txt.pack(fill="both", expand=True)
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
@@ -2553,10 +2523,10 @@ class VyapariBill(Child):
 
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
-        tk.Button(bf, text="🖨  Print", command=do_print,
-                  bg=PURPLE, fg=WHITE, font=FN_B, relief="raised", bd=2,
+        tk.Button(bf, text="Print", command=do_print,
+                  bg=BLUE, fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=6)
-        tk.Button(bf, text="💾  Save TXT", command=do_save,
+        tk.Button(bf, text="Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=10, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="Close", command=win.destroy,
