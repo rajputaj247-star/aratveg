@@ -1137,60 +1137,119 @@ class KisanBill(Child):
         self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=42,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
         self.vyapari_cb.bind("<Button-1>",lambda e:self.vyapari_cb.event_generate('<Down>'))
+
+        # --- Custom search dropdown (Listbox) so typing never loses focus ---
+        self.vyapari_drop=tk.Listbox(self,font=FN,bg="#ffffff",
+                                     selectbackground="#3399ff",height=6)
+        self._vyapari_drop_visible=False
+
+        def _vyapari_hide_drop():
+            if self._vyapari_drop_visible:
+                self.vyapari_drop.place_forget()
+                self._vyapari_drop_visible=False
+
+        def _vyapari_show_drop(items):
+            if not items:
+                _vyapari_hide_drop(); return
+            self.vyapari_drop.delete(0,"end")
+            for it in items:
+                self.vyapari_drop.insert("end",it)
+            self.vyapari_drop.selection_clear(0,"end")
+            self.vyapari_drop.selection_set(0)
+            self.vyapari_drop.activate(0)
+            x=self.vyapari_cb.winfo_x()
+            y=self.vyapari_cb.winfo_y()+self.vyapari_cb.winfo_height()
+            w=self.vyapari_cb.winfo_width()
+            h=min(len(items),6)
+            self.vyapari_drop.configure(width=0,height=h)
+            self.vyapari_drop.place(in_=top,x=x,y=y,width=w)
+            self.vyapari_drop.lift()
+            self._vyapari_drop_visible=True
+
+        def _vyapari_select_value(disp):
+            self.v["vyapari"].set(disp)
+            _vyapari_hide_drop()
+            self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
+            self.vyapari_cb["values"]=self.vyapari_list
+            self.rate_entry.focus()
+            self.rate_entry.selection_range(0,"end")
+
         def _vyapari_key(e):
-            if e.keysym in ("Return","Escape","Tab","Up","Down","Left","Right",
+            if e.keysym=="Down":
+                if self._vyapari_drop_visible:
+                    cur=self.vyapari_drop.curselection()
+                    i=(cur[0]+1) if cur else 0
+                    if i<self.vyapari_drop.size():
+                        self.vyapari_drop.selection_clear(0,"end")
+                        self.vyapari_drop.selection_set(i); self.vyapari_drop.activate(i)
+                        self.vyapari_drop.see(i)
+                return "break"
+            if e.keysym=="Up":
+                if self._vyapari_drop_visible:
+                    cur=self.vyapari_drop.curselection()
+                    i=(cur[0]-1) if cur else 0
+                    if i>=0:
+                        self.vyapari_drop.selection_clear(0,"end")
+                        self.vyapari_drop.selection_set(i); self.vyapari_drop.activate(i)
+                        self.vyapari_drop.see(i)
+                return "break"
+            if e.keysym in ("Return","Escape","Tab","Left","Right",
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.vyapari_cb.get()
             if typed:
                 filtered=[x for x in self.vyapari_list if typed.lower() in x.lower()]
                 self.vyapari_cb["values"]=filtered if filtered else []
-                try:
-                    self.vyapari_cb.tk.call('ttk::combobox::Post',self.vyapari_cb)
-                    self.vyapari_cb.tk.call('ttk::combobox::Unpost',self.vyapari_cb) if not filtered else None
-                except Exception:
-                    pass
-                self.vyapari_cb.set(typed)
-                self.vyapari_cb.focus()
-                self.vyapari_cb.icursor("end")
-                self.vyapari_cb.selection_clear()
+                _vyapari_show_drop(filtered)
             else:
                 self.vyapari_cb["values"]=self.vyapari_list
+                _vyapari_hide_drop()
         self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
+
+        def _vyapari_drop_click(e):
+            sel=self.vyapari_drop.curselection()
+            if sel:
+                _vyapari_select_value(self.vyapari_drop.get(sel[0]))
+            return "break"
+        self.vyapari_drop.bind("<Button-1>",_vyapari_drop_click)
+        self.vyapari_drop.bind("<ButtonRelease-1>",_vyapari_drop_click)
+        self.vyapari_drop.bind("<Return>",lambda e:(
+            _vyapari_select_value(self.vyapari_drop.get(self.vyapari_drop.curselection()[0]))
+            if self.vyapari_drop.curselection() else None,"break")[-1])
+
         def _vyapari_enter(e):
+            if self._vyapari_drop_visible:
+                cur=self.vyapari_drop.curselection()
+                if cur:
+                    _vyapari_select_value(self.vyapari_drop.get(cur[0]))
+                    return "break"
             typed=self.vyapari_cb.get().strip()
-            vals=list(self.vyapari_cb["values"])
             exact=next((x for x in self.vyapari_list if x.lower()==typed.lower() or x.split(",")[0].strip().lower()==typed.lower()),None)
             partial=[x for x in self.vyapari_list if typed.lower() in x.lower()] if typed else []
             if exact:
-                self.v["vyapari"].set(exact)
+                _vyapari_select_value(exact)
             elif partial:
-                self.v["vyapari"].set(partial[0])
+                _vyapari_select_value(partial[0])
             elif typed:
+                _vyapari_hide_drop()
                 def _added(name,code):
                     disp=f"{name}, ."
                     self._refs()
                     self.vyapari_cb["values"]=self.vyapari_list
                     self.v["vyapari"].set(disp)
-                    self.vyapari_cb.event_generate('<Escape>')
                     self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
                     self.vyapari_cb["values"]=self.vyapari_list
                     self.rate_entry.focus()
                     self.rate_entry.selection_range(0,"end")
                 QuickPartyDialog(self,"Merchant",typed,_added)
-                return "break"
-            else:
-                return "break"
-            self.vyapari_cb.event_generate('<Escape>')
-            self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
-            self.vyapari_cb["values"]=self.vyapari_list
-            self.rate_entry.focus()
-            self.rate_entry.selection_range(0,"end")
             return "break"
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
+        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150,_vyapari_hide_drop))
+        self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
         self.vyapari_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.vyapari_cb.selection_clear(),
             self.vyapari_cb.icursor("end"),
             self.vyapari_cb.__setitem__("values",self.vyapari_list),
+            _vyapari_hide_drop(),
             self.rate_entry.focus(),
             self.rate_entry.selection_range(0,"end")))
         tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=BTN).grid(row=2,column=5,padx=1)
