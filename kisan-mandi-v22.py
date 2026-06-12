@@ -194,6 +194,9 @@ def init_db():
         code, name = entry.split("|",1)
         ptype = "Merchant" if code.startswith("M") else "Farmer"
         c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (?,?,?)",(code,name,ptype))
+    # Migration: add jaali_amt column if missing
+    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
+    except: pass
     conn.commit(); conn.close()
 
 def get_company():
@@ -1917,7 +1920,7 @@ class VyapariBill(Child):
             "bill_no","bill_date","vyapari",
             "total_bags","bags_return","net_bags","total_wg","net_wg","net_fact",
             "amount","cc_amt_pct","cc_amt","cl_amt_pct","cl_amt",
-            "vardana_rate","vardana","mandi_tax","other_charges","total_amt","less_amt","net_amt","narration"]}
+            "vardana_rate","vardana","mandi_tax","other_charges","total_amt","less_amt","net_amt","narration","jaali_amt"]}
         self.cl_by_net=tk.IntVar(value=0)
 
         lbl(top,"Bill No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
@@ -1959,7 +1962,10 @@ class VyapariBill(Child):
             if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
 
         lbl(bf,"NARRATION").grid(row=3,column=0,sticky="e",padx=4,pady=2)
-        fld(bf,self.v["narration"],w=30).grid(row=3,column=1,columnspan=5,sticky="w",padx=2)
+        fld(bf,self.v["narration"],w=16).grid(row=3,column=1,sticky="w",padx=2)
+        lbl(bf,"JAALI AMT.").grid(row=3,column=2,sticky="e",padx=(8,4),pady=2)
+        e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=3,column=3,sticky="w",padx=2)
+        e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
 
         # Amounts block (right side of left column)
         af=tk.Frame(left,bg=BG); af.pack(fill="x",pady=2)
@@ -2064,7 +2070,8 @@ class VyapariBill(Child):
             total_amt=round(amount+cc+cl+vardana+mandi+other,2)
             self.v["total_amt"].set(fn(total_amt))
             less=float(self.v["less_amt"].get() or 0)
-            net=round(total_amt-less,2); self.v["net_amt"].set(fn(net))
+            jaali=float(self.v["jaali_amt"].get() or 0)
+            net=round(total_amt-less+jaali,2); self.v["net_amt"].set(fn(net))
             self.vardana_lbl.config(text=f"VARDANA AMT. : {fn(vardana)}")
             self._refresh_right_panel()
         except: pass
@@ -2179,8 +2186,8 @@ class VyapariBill(Child):
             cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
                 total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
                 cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                other_charges,total_amt,less_amt,net_amt,narration,created_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (bill_no,td,vc,
                  self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
                  self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
@@ -2191,7 +2198,7 @@ class VyapariBill(Child):
                  self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
                  self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
                  self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
-                 self.master.current_user))
+                 self.v["jaali_amt"].get() or 0,self.master.current_user))
             vbid=cur.lastrowid
             for b in self.linked_bills:
                 conn.execute("INSERT INTO vyapari_bill_items (vbill_id,kisan_bill_id,ch_no,k_trn_no,qty_bags,total_wg,amt) VALUES (?,?,?,?,?,?,?)",
@@ -2234,6 +2241,7 @@ class VyapariBill(Child):
         self.v["mandi_tax"].set(fn(b["mandi_tax"])); self.v["other_charges"].set(fn(b["other_charges"]))
         self.v["total_amt"].set(fn(b["total_amt"])); self.v["less_amt"].set(fn(b["less_amt"]))
         self.v["net_amt"].set(fn(b["net_amt"])); self.v["narration"].set(b["narration"] or "")
+        self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
                            for r in items]
