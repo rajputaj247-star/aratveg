@@ -3244,5 +3244,16 @@ class LoginWindow(tk.Tk):
 #  ENTRY POINT
 # ══════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
+    if not os.path.exists(DB_PATH):
+        import tkinter as _tk_warn
+        _r = _tk_warn.Tk(); _r.withdraw()
+        messagebox.showwarning(
+            "Database Not Found",
+            f"No existing database was found at:\n{DB_PATH}\n\n"
+            "If you have an existing mandi_data.db file, close this and copy it to:\n"
+            f"{BASE_DIR}\n\n"
+            "Proceeding will create a NEW blank database."
+        )
+        _r.destroy()
     init_db()
     LoginWindow().mainloop()
