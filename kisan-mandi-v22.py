@@ -713,8 +713,7 @@ class BagTypeMaster(Child):
         self.tbl.load([(r["code"],r["name"],f"Rs.{r['rate']:.0f}") for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM bag_types").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"B{n:05d}"); self.v["name"].set(""); self.v["rate"].set("")
+        self.v["code"].set(next_no("bag_types","code","B")); self.v["name"].set(""); self.v["rate"].set("")
         self._editing=None
 
     def _on_select(self,e=None):
@@ -755,8 +754,7 @@ class BagTypeMaster(Child):
         conn=get_db(); rows=conn.execute("SELECT code,name,rate FROM bag_types ORDER BY name").fetchall(); conn.close()
         self.tbl.load([(r["code"],r["name"],r["rate"]) for r in rows])
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM bag_types").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"B{n:05d}"); self.v["name"].set(""); self.v["rate"].set(""); self._editing=None
+        self.v["code"].set(next_no("bag_types","code","B")); self.v["name"].set(""); self.v["rate"].set(""); self._editing=None
     def _on_select(self,e=None):
         s=self.tbl.selected()
         if not s: return
@@ -832,8 +830,7 @@ class ItemMaster(Child):
         self.tbl.load([(r["code"],r["name"],r["gname"],r["unit"]) for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"I{n:07d}"); self.v["name"].set("")
+        self.v["code"].set(next_no("items","code","I")); self.v["name"].set("")
         self.v["group_code"].set(""); self.v["unit"].set("KG"); self._editing=None
 
     def _on_select(self,e=None):
@@ -916,9 +913,8 @@ class VillageMaster(Child):
         self.tbl.load([(r["code"],r["name"],r["district"],r["post"],r["kiraya_rate"]) for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM villages").fetchone()[0]+1; conn.close()
         for k in self.v: self.v[k].set("")
-        self.v["code"].set(f"V{n:05d}"); self._editing=None
+        self.v["code"].set(next_no("villages","code","V")); self._editing=None
 
     def _on_select(self,e=None):
         s=self.tbl.selected()
