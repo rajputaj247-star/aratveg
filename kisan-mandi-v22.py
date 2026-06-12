@@ -1,5 +1,5 @@
 """
-BHARAT TRADING COMPANY, ETAH MANDI
+AMARJEET TRADING CO. ETAH MANDI
 Mandi Management System v3.0
 Developed by: Aniwyte Software Solutions
 Login: admin / 123
@@ -30,7 +30,7 @@ FN_B  = ("Tahoma", 9,  "bold")
 FN_H  = ("Tahoma", 10, "bold")
 FN_T  = ("Tahoma", 12, "bold")
 
-COMP_NAME = "BHARAT TRADING COMPANY, ETAH MANDI"
+COMP_NAME = "AMARJEET TRADING CO. ETAH MANDI"
 DEV_NAME  = "Aniwyte Software Solutions"
 
 PARTY_DATA = [
@@ -3271,7 +3271,7 @@ class LoginWindow(tk.Tk):
         dlg.protocol("WM_DELETE_WINDOW",self.destroy)
         # Left blue panel
         lp=tk.Frame(dlg,bg="#1565C0",width=115); lp.pack(side="left",fill="y"); lp.pack_propagate(False)
-        tk.Label(lp,text="BHARAT\nMANDI",bg="#1565C0",fg=WHITE,
+        tk.Label(lp,text="AMARJEET\nMANDI",bg="#1565C0",fg=WHITE,
                  font=("Tahoma",11,"bold"),justify="center").pack(expand=True)
         # Right form
         rp=tk.Frame(dlg,bg=BG,padx=18,pady=18); rp.pack(side="left",fill="both",expand=True)
