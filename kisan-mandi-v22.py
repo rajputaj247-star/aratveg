@@ -993,12 +993,27 @@ class UserMaster(Child):
 #  KISAN BILL
 # ══════════════════════════════════════════════════════════════════
 class KisanBill(Child):
+    # UI colour palette (not used in prints)
+    KB_DARK  = "#10367D"   # header bar, borders, labels
+    KB_LIGHT = "#EBEBEB"   # main background, field bg
+    KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
+
     def __init__(self,master):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
+        # Apply colour scheme to window and toolbar
+        self.configure(bg=self.KB_LIGHT)
+        self.tb.configure(bg=self.KB_DARK)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
+        # Restyle toolbar buttons
+        for w in self.tb.winfo_children():
+            if isinstance(w, tk.Button):
+                w.configure(bg=self.KB_DARK, fg="#ffffff",
+                            activebackground=self.KB_ACC, activeforeground="#000000",
+                            relief="flat", bd=0, padx=8, pady=3,
+                            font=("Tahoma",9,"bold"), cursor="hand2")
         self._refs(); self._build(); self.current_id=None
 
     def _refs(self):
@@ -1023,8 +1038,27 @@ class KisanBill(Child):
         self.bag_rows=[]
 
     def _build(self):
-        main=tk.Frame(self,bg=BG); main.pack(fill="both",expand=True,padx=6,pady=4)
-        top=tk.Frame(main,bg=BG); top.pack(fill="x",pady=2)
+        KB   = self.KB_DARK
+        KL   = self.KB_LIGHT
+        KA   = self.KB_ACC
+
+        def klbl(parent, text, **kw):
+            return tk.Label(parent, text=text, bg=KL, fg=KB,
+                            font=FN_B, **kw)
+
+        def kfld(parent, var, w=12, readonly=False):
+            st = "readonly" if readonly else "normal"
+            return tk.Entry(parent, textvariable=var, width=w, font=FN,
+                            bg="#ffffff", fg="#111111", relief="solid", bd=1,
+                            state=st, disabledbackground=KL,
+                            readonlybackground="#dde8f0")
+
+        main=tk.Frame(self,bg=KL); main.pack(fill="both",expand=True,padx=6,pady=4)
+        # Header bar with dark blue background
+        hdr=tk.Frame(main,bg=KB,pady=3); hdr.pack(fill="x",pady=(0,4))
+        tk.Label(hdr,text="KISAN BILL",bg=KB,fg="#ffffff",
+                 font=("Tahoma",11,"bold")).pack(side="left",padx=10)
+        top=tk.Frame(main,bg=KL); top.pack(fill="x",pady=2)
         self.v={k:tk.StringVar() for k in [
             "trn_no","trn_date","item","kisan","vyapari","rate",
             "weight","bag","bag_rate","less_wg","total_wg",
@@ -1034,11 +1068,11 @@ class KisanBill(Child):
         self.cl_by_net=tk.IntVar(value=0)
 
         # Row 0: Trn No, Date, Item
-        lbl(top,"Trn. No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
+        klbl(top,"Trn. No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["trn_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
-        lbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
+        klbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
         fld(top,self.v["trn_date"],w=12).grid(row=0,column=3,sticky="w",padx=2)
-        lbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
+        klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
         make_combo_clickable(self.item_cb)
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
@@ -1053,17 +1087,17 @@ class KisanBill(Child):
             self.kisan_cb.selection_range(0,"end")
             return "break"
         self.item_cb.bind("<Return>",_item_enter)
-        tk.Button(top,text="-",command=lambda:self.v["item"].set(""),width=2,font=FN,bg=BTN).grid(row=0,column=6,padx=1)
+        tk.Button(top,text="-",command=lambda:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
 
         # Row 1: Kisan
-        lbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
+        klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=42,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.event_generate('<Down>'))
 
         # --- Custom search dropdown (Listbox) so typing never loses focus ---
         self.kisan_drop=tk.Listbox(self,font=FN,bg="#ffffff",
-                                    selectbackground="#3399ff",height=6)
+                                    selectbackground=KB,selectforeground="#ffffff",height=6)
         self._kisan_drop_visible=False
 
         def _kisan_hide_drop():
@@ -1178,10 +1212,10 @@ class KisanBill(Child):
             _kisan_hide_drop(),
             self.vyapari_cb.focus(),
             self.vyapari_cb.selection_range(0,"end")))
-        tk.Button(top,text="-",command=lambda:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=BTN).grid(row=1,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
 
         # Row 2: Vyapari
-        lbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
+        klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
         self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=42,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
         self.vyapari_cb.bind("<Button-1>",lambda e:self.vyapari_cb.event_generate('<Down>'))
@@ -1300,29 +1334,26 @@ class KisanBill(Child):
             _vyapari_hide_drop(),
             self.rate_entry.focus(),
             self.rate_entry.selection_range(0,"end")))
-        tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=BTN).grid(row=2,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
 
         # Row 3: Rate
-        lbl(top,"Rate").grid(row=3,column=0,sticky="e",padx=3,pady=2)
+        klbl(top,"Rate").grid(row=3,column=0,sticky="e",padx=3,pady=2)
         self.rate_entry=fld(top,self.v["rate"],w=12); self.rate_entry.grid(row=3,column=1,sticky="w",padx=2)
         self.rate_entry.bind("<FocusOut>",lambda e:self._calc())
-        # Change 1: Enter in rate moves to weight field
         self.rate_entry.bind("<Return>",lambda e:(self._calc(), self.wt_entry.focus()))
 
-        # Bag input row — ordered: Weight | Bag Type | Bag Rate | A | R
-        bfr=tk.Frame(main,bg=BG); bfr.pack(fill="x",pady=2)
+        # Bag input row — dark header strip + input row
+        bfr_wrap=tk.Frame(main,bg=KB,bd=1,relief="flat"); bfr_wrap.pack(fill="x",pady=(4,2))
+        bfr_hdr=tk.Frame(bfr_wrap,bg=KB); bfr_hdr.pack(fill="x",padx=2,pady=(2,0))
+        for ci,(htxt) in enumerate(["Sr.","Weight","Bag Type","Bag Rate"]):
+            tk.Label(bfr_hdr,text=htxt,bg=KB,fg="#ffffff",font=FN_B,padx=6).grid(row=0,column=ci,sticky="w")
+        bfr=tk.Frame(bfr_wrap,bg=KL); bfr.pack(fill="x",padx=2,pady=(0,2))
 
-        # Header labels
-        lbl(bfr,"Sr.",fg=BLUE,font=FN_B).grid(row=0,column=0,padx=(4,2),sticky="w")
-        lbl(bfr,"Weight",fg=BLUE,font=FN_B).grid(row=0,column=1,padx=4,sticky="w")
-        lbl(bfr,"Bag Type",fg=BLUE,font=FN_B).grid(row=0,column=2,padx=4,sticky="w")
-        lbl(bfr,"Bag Rate",fg=BLUE,font=FN_B).grid(row=0,column=3,padx=4,sticky="w")
-
-        # Sr. counter label (shows next row number)
-        self.sr_lbl=tk.Label(bfr,text="01",bg=BG,fg=BLUE,font=FN_B,width=3)
+        # Sr. counter label
+        self.sr_lbl=tk.Label(bfr,text="01",bg=KL,fg=KB,font=FN_B,width=3)
         self.sr_lbl.grid(row=1,column=0,padx=(4,2),sticky="w")
 
-        # Weight entry — pressing Enter triggers _add_bag
+        # Weight entry
         self.wt_entry=fld(bfr,self.v["weight"],w=10)
         self.wt_entry.grid(row=1,column=1,sticky="w",padx=4)
         self.wt_entry.bind("<Return>",lambda e:self._enter_weight())
@@ -1336,21 +1367,21 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
 
-        # Bag Rate entry — pressing Enter also adds row
+        # Bag Rate entry
         self.br_entry=fld(bfr,self.v["bag_rate"],w=8)
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4)
         self.br_entry.bind("<Return>",lambda e:self._add_bag())
 
-        # A and R buttons
+        # A and R buttons — accent green / soft red
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
-                  bg="#4CAF50",fg=WHITE,cursor="hand2"); self._btn_add.grid(row=1,column=4,padx=4)
+                  bg=KA,fg="#000000",cursor="hand2",relief="flat"); self._btn_add.grid(row=1,column=4,padx=4)
         self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
-                  bg="#f44336",fg=WHITE,cursor="hand2"); self._btn_rem.grid(row=1,column=5,padx=2)
+                  bg="#cc3333",fg=WHITE,cursor="hand2",relief="flat"); self._btn_rem.grid(row=1,column=5,padx=2)
 
         # Split pane
-        split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
-        left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,8))
-        right=tk.Frame(split,bg=BG,width=285); right.pack(side="right",fill="both",expand=False)
+        split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
+        left=tk.Frame(split,bg=KL); left.pack(side="left",fill="both",expand=True,padx=(0,8))
+        right=tk.Frame(split,bg=KL,width=285); right.pack(side="right",fill="both",expand=False)
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
@@ -1358,51 +1389,49 @@ class KisanBill(Child):
         self.bag_tbl.pack(fill="both",expand=True)
 
         # Bottom stats
-        bot=tk.Frame(left,bg=BG); bot.pack(fill="x",pady=3)
-        lbl(bot,"BAGS :").grid(row=0,column=0,sticky="w",padx=4)
-        self.bags_lbl=tk.Label(bot,text="-",bg=BG,fg=RED,font=FN_B); self.bags_lbl.grid(row=0,column=1,sticky="w")
-        lbl(bot,"LESS WG.").grid(row=0,column=2,sticky="e",padx=8)
+        bot=tk.Frame(left,bg=KL); bot.pack(fill="x",pady=3)
+        klbl(bot,"BAGS :").grid(row=0,column=0,sticky="w",padx=4)
+        self.bags_lbl=tk.Label(bot,text="-",bg=KL,fg=KB,font=FN_B); self.bags_lbl.grid(row=0,column=1,sticky="w")
+        klbl(bot,"LESS WG.").grid(row=0,column=2,sticky="e",padx=8)
         e_lw=fld(bot,self.v["less_wg"],w=8); e_lw.grid(row=0,column=3,sticky="w",padx=2)
         e_lw.bind("<FocusOut>",lambda e:self._calc())
-        lbl(bot,"TOTAL WG.").grid(row=0,column=4,sticky="e",padx=4)
+        klbl(bot,"TOTAL WG.").grid(row=0,column=4,sticky="e",padx=4)
         fld(bot,self.v["total_wg"],w=8,readonly=True).grid(row=0,column=5,sticky="w",padx=2)
-        lbl(bot,"WEIGHT :").grid(row=1,column=0,sticky="w",padx=4)
-        self.weight_lbl=tk.Label(bot,text="-",bg=BG,fg=RED,font=FN_B); self.weight_lbl.grid(row=1,column=1,sticky="w")
+        klbl(bot,"WEIGHT :").grid(row=1,column=0,sticky="w",padx=4)
+        self.weight_lbl=tk.Label(bot,text="-",bg=KL,fg=KB,font=FN_B); self.weight_lbl.grid(row=1,column=1,sticky="w")
 
-        bot2=tk.Frame(left,bg=BG); bot2.pack(fill="x",pady=2)
+        bot2=tk.Frame(left,bg=KL); bot2.pack(fill="x",pady=2)
         self._bot2_entries={}
         for i,(label,key,ro) in enumerate([("NET FACT.","net_fact",False),("NET WG.","net_wg",True),("C-C%","cc_pct",False),("C-L","cl_rate",False)]):
-            lbl(bot2,label).grid(row=0,column=i*2,sticky="w",padx=3)
+            klbl(bot2,label).grid(row=0,column=i*2,sticky="w",padx=3)
             e=fld(bot2,self.v[key],w=8,readonly=ro); e.grid(row=1,column=i*2,sticky="w",padx=3)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._bot2_entries[key]=e
 
         # Right amounts
-        rf=tk.Frame(right,bg=BG,padx=8,pady=4); rf.pack(fill="both",expand=True)
+        rf=tk.Frame(right,bg=KL,padx=8,pady=4); rf.pack(fill="both",expand=True)
         self._rf_entries={}
         for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True),("OLD BAL.","old_bal",False),("ADVANCE","advance",False)]):
-            lbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
+            klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
             e=fld(rf,self.v[key],w=12,readonly=ro); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._rf_entries[key]=e
-        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=BG,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
+        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
 
-        # KIRAYA: two columns — col1 = result (auto), col2 = @ input
-        # Formula: KIRAYA = @ - (@ x 1%) = @ x 99%
-        lbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
+        klbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
         fld(rf,self.v["kiraya"],w=6,readonly=True).grid(row=5,column=1,sticky="w",padx=(4,0),pady=2)
-        lbl(rf,"@",anchor="w",fg=BLUE,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
+        tk.Label(rf,text="@",bg=KL,fg=KA,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
         e_kr=fld(rf,self.v["kiraya_rate"],w=5); e_kr.grid(row=5,column=3,sticky="w",padx=(1,2),pady=2)
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
-        lbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
+        klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
         e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=6,column=1,sticky="w",padx=4,pady=2)
         e_fr.bind("<FocusOut>",lambda e:self._calc())
-        lbl(rf,"NET AMT.",font=FN_B,anchor="w").grid(row=7,column=0,sticky="w",padx=4,pady=4)
+        tk.Label(rf,text="NET AMT.",bg=KB,fg="#ffffff",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=1,sticky="w",padx=4,pady=4)
+                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
