@@ -2477,14 +2477,16 @@ class VyapariBill(Child):
         lines.append(SEP)
         lines.append("")
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"  {qty:<5}  {fv(wg):>9}  {fv(rate,0):>9}  {amt:>14.2f}")
+            wg_s = fv(wg)   # strips trailing zeros, e.g. 16.5 not 16.500
+            lines.append(f"  {qty:<5}  {wg_s:>9}  {fv(rate,0):>9}  {amt:>14.2f}")
             lines.append("")
         lines.append(SEP)
         lines.append("")
-        # totals: right column = amount, cc_amt, cl_amt, vardana (matching the image)
-        lines.append(rrow(f"Total W  : {fv(total_wg)}", amount))
+        # totals: left=label+weight right-aligned in fixed field, right col=amount
+        TW = 12  # fixed width for weight value in summary label
+        lines.append(rrow(f"Total W  : {fv(total_wg):>{TW}}", amount))
         lines.append("")
-        lines.append(rrow(f"Net W    : {fv(net_wg)}", cc_amt))
+        lines.append(rrow(f"Net W    : {fv(net_wg):>{TW}}", cc_amt))
         lines.append("")
         lines.append(rrow(f"Total Qty: {total_qty}", cl_amt))
         lines.append("")
