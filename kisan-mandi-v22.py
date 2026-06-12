@@ -2442,7 +2442,7 @@ class VyapariBill(Child):
         net_amt    = float(self.v["net_amt"].get() or 0)
 
         # ── Build plain-text bill ─────────────────────────────────────
-        W   = 44
+        W   = 50
         SEP = "-" * W
         SEP2= "=" * W
 
@@ -2451,37 +2451,61 @@ class VyapariBill(Child):
             pad = W - len(label) - len(s)
             return label + " " * max(pad, 1) + s
 
+        # Given Bags + Vardana on same line, vardana right-aligned
+        def vardana_row(gb, vqty, vamt):
+            left  = f"Given Bags: {gb}"
+            right = f"Vardana {{{vqty}}}:"
+            val   = f"{float(vamt):.2f}"
+            # left + spaces + right label + spaces + value
+            mid_space = W - len(left) - len(right) - len(val)
+            return left + " " * max(mid_space // 2, 1) + right + " " * max(mid_space - mid_space // 2, 1) + val
+
         lines = []
         lines.append(comp_name.center(W))
-        lines.append(SEP)
+        lines.append("")
         lines.append(f"Date    : {bill_dt}")
+        lines.append("")
         lines.append(f"Bill No.: {bill_no}")
+        lines.append("")
         lines.append(f"Vyapari : {vname}")
+        lines.append("")
         lines.append(SEP)
+        lines.append("")
         # table header
-        lines.append(f"{'Qty':^5}  {'Weight':>9}  {'Rate':>7}  {'Amount':>9}")
+        lines.append(f" {'Qty':<5}  {'Weight':>9}  {'Rate':>9}  {'Amount':>14}")
+        lines.append("")
         lines.append(SEP)
+        lines.append("")
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{qty:^5}  {fv(wg):>9}  {fv(rate,0):>7}  {amt:>9.2f}")
+            lines.append(f"  {qty:<5}  {fv(wg):>9}  {fv(rate,0):>9}  {amt:>14.2f}")
+            lines.append("")
         lines.append(SEP)
-        # totals left+right aligned
+        lines.append("")
+        # totals: right column = amount, cc_amt, cl_amt, vardana (matching the image)
         lines.append(rrow(f"Total W  : {fv(total_wg)}", amount))
-        lines.append(rrow(f"Net W    : {fv(net_wg)}", cc_cl))
-        lines.append(rrow(f"Total Qty: {total_qty}", vardana))
-        lines.append(rrow(f"Given Bags: {given_bags}   Vardana {{{total_qty}}}:", vardana))
+        lines.append("")
+        lines.append(rrow(f"Net W    : {fv(net_wg)}", cc_amt))
+        lines.append("")
+        lines.append(rrow(f"Total Qty: {total_qty}", cl_amt))
+        lines.append("")
+        lines.append(vardana_row(given_bags, total_qty, vardana))
+        lines.append("")
         if mandi_tax:
             lines.append(rrow("Mandi Tax:", mandi_tax))
+            lines.append("")
         if other_chg:
             lines.append(rrow("Other Charges:", other_chg))
+            lines.append("")
         if less_amt:
             lines.append(rrow("Less Amt:", less_amt))
+            lines.append("")
         if jaali_amt:
             lines.append(rrow("Jaali Amt:", jaali_amt))
+            lines.append("")
         lines.append(SEP)
-        lines.append(rrow("Amount :", amount))
-        lines.append(rrow("CC + CL:", cc_cl))
-        lines.append(SEP2)
+        lines.append("")
         lines.append(rrow("Net Amount :", net_amt))
+        lines.append("")
         lines.append(SEP2)
         bill_text = "\n".join(lines)
 
@@ -2499,7 +2523,7 @@ class VyapariBill(Child):
                  font=("Courier New", 10, "bold")).pack()
 
         txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=14, pady=10, relief="flat", width=W+2)
+                      padx=14, pady=10, relief="flat", width=W+4)
         txt.pack(fill="both", expand=True)
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
