@@ -1827,6 +1827,10 @@ class VyapariBill(Child):
         super().__init__(master,"Vyapari Bill",1080,580); self.centre()
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),("Print",self._print)])
+        rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
+                       font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                       relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
+        rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None; self.linked_bills=[]
 
     def _refs(self):
@@ -1890,11 +1894,6 @@ class VyapariBill(Child):
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", self._auto_load_kisan_bills)
         self._refresh_vyapari_by_date()
-
-        # Refresh button in header
-        tk.Button(top, text="↻ Refresh", font=FN, bg="#4CAF50", fg="white",
-                  relief="flat", padx=8, pady=2, cursor="hand2",
-                  command=self._refresh_data).grid(row=0, column=5, rowspan=2, padx=10, sticky="ns")
 
         # ── Main split: left form | right kisan-detail panel ──────────
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
@@ -2085,8 +2084,10 @@ class VyapariBill(Child):
         self._refresh_kbill_table(); self._calc()
 
     def _refresh_data(self):
-        """Re-fetch vyapari list and linked kisan bills to pick up any new data."""
+        """Re-fetch vyapari list for today's date and reload linked kisan bills."""
         self._refs()
+        today = date.today().strftime("%d-%m-%Y")
+        self.v["bill_date"].set(today)
         self._refresh_vyapari_by_date()
         self._auto_load_kisan_bills()
 
