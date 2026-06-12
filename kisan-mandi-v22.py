@@ -3230,8 +3230,8 @@ class MainWindow(tk.Tk):
         self._comp=get_company(); self.cv.set(self._comp.get("name",""))
 
     def _backup(self):
-        ts=datetime.now().strftime("%Y%m%d_%H%M%S")
-        dest=os.path.join(BASE_DIR,f"backup_{ts}.db")
+        ts=datetime.now().strftime("%d-%m-%Y_%I-%M-%S_%p")
+        dest=os.path.join(BASE_DIR,f"Backup_{ts}.db")
         try: shutil.copy2(DB_PATH,dest); messagebox.showinfo("Backup",f"Backed up to:\n{dest}")
         except Exception as e: messagebox.showerror("Error",str(e))
 
