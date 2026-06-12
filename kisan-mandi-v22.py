@@ -1919,7 +1919,8 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",1080,580); self.centre()
+        super().__init__(master,"Vyapari Bill",920,520); self.centre()
+        self.minsize(760,440)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
