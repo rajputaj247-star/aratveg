@@ -2090,6 +2090,7 @@ class VyapariBill(Child):
 
         self._edit_mode=True
         self._new()
+        self.after(150, lambda: (self.vcb.focus(), self.vcb.event_generate('<Down>')))
 
     def _calc(self):
         try:
@@ -2226,6 +2227,7 @@ class VyapariBill(Child):
                 try: w.config(state="normal")
                 except: pass
         self._edit_mode=True
+        self.after(100, lambda: (self.vcb.focus(), self.vcb.event_generate('<Down>')))
 
     def _set_view_mode(self):
         self._edit_mode=False
