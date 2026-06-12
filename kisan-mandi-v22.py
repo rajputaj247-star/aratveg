@@ -2462,12 +2462,14 @@ class VyapariBill(Child):
 
         def r2(v): return f"{float(v):.2f}"
 
+        CW = WI + 1 + WD   # total weight column width = 9
+        # right edge of the Amount column — summary values align here
+        DATA_W = CQ + 2 + CW + 2 + CR + 2 + CA  # = 38
+
         def trow(label, val):
             s = r2(val)
-            pad = W - len(label) - len(s)
+            pad = DATA_W - len(label) - len(s)
             return label + " " * max(pad, 1) + s
-
-        CW = WI + 1 + WD   # total weight column width = 9
 
         lines = []
         lines.append(SEP)
@@ -2481,7 +2483,7 @@ class VyapariBill(Child):
         for qty, wg, rate, amt in table_rows:
             lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
         lines.append(SEP)
-        # summary
+        # summary — values right-aligned under Amount column
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
         lines.append(trow(f"Total Qty: {total_qty:<{CW}}", vardana))
@@ -2494,9 +2496,6 @@ class VyapariBill(Child):
             lines.append(trow("Less Amt  :", less_amt))
         if jaali_amt:
             lines.append(trow("Jaali Amt :", jaali_amt))
-        lines.append(SEP)
-        lines.append(trow("Amount    :", amount))
-        lines.append(trow("          ", cc_cl))
         lines.append(SEP)
         lines.append(trow("Net Amount:", net_amt))
         lines.append(SEP2)
