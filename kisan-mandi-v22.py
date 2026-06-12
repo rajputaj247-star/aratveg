@@ -1382,9 +1382,9 @@ class KisanBill(Child):
         # KIRAYA: two columns — col1 = result (auto), col2 = @ input
         # Formula: KIRAYA = @ - (@ x 1%) = @ x 99%
         lbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
-        fld(rf,self.v["kiraya"],w=8,readonly=True).grid(row=5,column=1,sticky="w",padx=4,pady=2)
-        lbl(rf,"@",anchor="w",fg=BLUE,font=FN_B).grid(row=5,column=2,sticky="w",padx=(4,1))
-        e_kr=fld(rf,self.v["kiraya_rate"],w=7); e_kr.grid(row=5,column=3,sticky="w",padx=2,pady=2)
+        fld(rf,self.v["kiraya"],w=6,readonly=True).grid(row=5,column=1,sticky="w",padx=(4,0),pady=2)
+        lbl(rf,"@",anchor="w",fg=BLUE,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
+        e_kr=fld(rf,self.v["kiraya_rate"],w=5); e_kr.grid(row=5,column=3,sticky="w",padx=(1,2),pady=2)
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
         lbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
@@ -1481,7 +1481,8 @@ class KisanBill(Child):
             t_amount=round(amount-cc_cl,2); self.v["t_amount"].set(fmtv(t_amount))
             old_bal=float(self.v["old_bal"].get() or 0); advance=float(self.v["advance"].get() or 0)
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
-            kiraya=round(kr_rate - (kr_rate*1/100), 2)
+            net_wg=float(self.v["net_wg"].get() or 0)
+            kiraya=round(kr_rate / 100 * net_wg, 2)
             self.v["kiraya"].set(fmtv(kiraya))
             freight=float(self.v["freight"].get() or 0)
             net=round(t_amount+old_bal-advance-kiraya-freight,2)
@@ -1535,7 +1536,7 @@ class KisanBill(Child):
             cc_cl=round(cc+cl,2); t_amount=round(amount-cc_cl,2)
             old_bal=float(self.v["old_bal"].get() or 0); advance=float(self.v["advance"].get() or 0)
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
-            kiraya=round(kr_rate - (kr_rate*1/100), 2)  # col2 - 1% = col1
+            kiraya=round(kr_rate / 100 * net_wg, 2)
             freight=float(self.v["freight"].get() or 0)
             net=round(t_amount+old_bal-advance-kiraya-freight,2)
             ic=self.item_map.get(self.v["item"].get(),"")
