@@ -2297,7 +2297,13 @@ class VyapariBill(Child):
                 conn.execute("INSERT INTO vyapari_bill_items (vbill_id,kisan_bill_id,ch_no,k_trn_no,qty_bags,total_wg,amt) VALUES (?,?,?,?,?,?,?)",
                              (vbid,b.get("id"),b.get("ch_no",""),b.get("trn_no",""),b.get("qty_bags",0),b.get("total_wg",0),b.get("amt",0)))
             conn.commit()
-            messagebox.showinfo("Saved",f"Vyapari Bill {bill_no} saved!\nNet Amount: Rs.{net:.0f}",parent=self)
+            saved_id=vbid
+            do_print=messagebox.askyesno("Saved",
+                f"Vyapari Bill {bill_no} saved!\nNet Amount: Rs.{net:.0f}\n\nDo you want to print the bill?",
+                parent=self)
+            if do_print:
+                self.current_id=saved_id
+                self._print()
             self._new()
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
