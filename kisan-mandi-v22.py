@@ -282,6 +282,22 @@ def make_combo_clickable(cb):
 
     return cb
 
+def enter_nav(widgets, on_last=None):
+    """Bind Enter key so focus advances through widgets; on_last called after the final widget."""
+    def _go(i):
+        def _cb(e):
+            if i + 1 < len(widgets):
+                w = widgets[i + 1]
+                w.focus()
+                if isinstance(w, ttk.Combobox):
+                    w.event_generate('<Down>')
+            elif on_last:
+                on_last()
+            return "break"
+        return _cb
+    for idx, w in enumerate(widgets):
+        w.bind("<Return>", _go(idx))
+
 def combo(parent, var, values, w=18, **kw):
     cb = ttk.Combobox(parent, textvariable=var, values=values, width=w, font=FN, **kw)
     make_combo_clickable(cb)
@@ -525,8 +541,20 @@ class PartyForm(tk.Toplevel):
             for k,v in self.vill_map.items():
                 if v==d.get("village_code"): self.v["village_code"].set(k); break
 
+        # Enter-key navigation: Group → Name → Address → FName → BankAc1 → Village → BankAc2 → Mobile → PAN → Save
+        e_name    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["name"])]
+        e_addr    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["address"])]
+        e_fname   = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["fname"])]
+        e_bac1    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac1"])]
+        e_bac2    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac2"])]
+        e_mob     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["mobile"])]
+        e_pan     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["pan_no"])]
+        nav = [self.grp_cb]
+        nav += e_name + e_addr + e_fname + e_bac1 + [self.vill_cb] + e_bac2 + e_mob + e_pan
+        enter_nav(nav, on_last=self._save)
+
         # Focus on name field
-        self.after(100, lambda: f.winfo_children()[3].focus())
+        self.after(100, lambda: nav[1].focus() if len(nav)>1 else None)
 
     def _save(self):
         code=self.v["code"].get().strip().upper()
@@ -664,7 +692,9 @@ class BagTypeMaster(Child):
         e_name=fld(f,self.v["name"],w=25); e_name.grid(row=1,column=1,sticky="w",padx=6)
 
         lbl(f,"Rate (Rs):").grid(row=2,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["rate"],w=12).grid(row=2,column=1,sticky="w",padx=6)
+        e_rate=fld(f,self.v["rate"],w=12); e_rate.grid(row=2,column=1,sticky="w",padx=6)
+
+        enter_nav([e_name, e_rate], on_last=self._save)
 
         tk.Frame(self,bg="#aaaaaa",height=1).pack(fill="x",padx=10,pady=4)
         lbl(self,"Existing Bag Types:",fg=BLUE,font=FN_B).pack(anchor="w",padx=10)
@@ -674,6 +704,7 @@ class BagTypeMaster(Child):
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select)
         self._editing=None; self._load(); self._new()
+        self.after(100, e_name.focus)
 
     def _load(self):
         conn=get_db()
@@ -682,8 +713,7 @@ class BagTypeMaster(Child):
         self.tbl.load([(r["code"],r["name"],f"Rs.{r['rate']:.0f}") for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM bag_types").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"B{n:05d}"); self.v["name"].set(""); self.v["rate"].set("")
+        self.v["code"].set(next_no("bag_types","code","B")); self.v["name"].set(""); self.v["rate"].set("")
         self._editing=None
 
     def _on_select(self,e=None):
@@ -724,8 +754,7 @@ class BagTypeMaster(Child):
         conn=get_db(); rows=conn.execute("SELECT code,name,rate FROM bag_types ORDER BY name").fetchall(); conn.close()
         self.tbl.load([(r["code"],r["name"],r["rate"]) for r in rows])
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM bag_types").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"B{n:05d}"); self.v["name"].set(""); self.v["rate"].set(""); self._editing=None
+        self.v["code"].set(next_no("bag_types","code","B")); self.v["name"].set(""); self.v["rate"].set(""); self._editing=None
     def _on_select(self,e=None):
         s=self.tbl.selected()
         if not s: return
@@ -775,7 +804,7 @@ class ItemMaster(Child):
         grp_cb.grid(row=1,column=1,sticky="w",padx=6)
 
         lbl(f,"Item Name *:").grid(row=2,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["name"],w=30).grid(row=2,column=1,sticky="w",padx=6)
+        e_name=fld(f,self.v["name"],w=30); e_name.grid(row=2,column=1,sticky="w",padx=6)
 
         lbl(f,"Unit Name:").grid(row=3,column=0,sticky="e",padx=6,pady=6)
         unit_cb=ttk.Combobox(f,textvariable=self.v["unit"],values=["KG","Quintal","Ton","Piece"],
@@ -783,12 +812,15 @@ class ItemMaster(Child):
         unit_cb.grid(row=3,column=1,sticky="w",padx=6)
         self.v["unit"].set("KG")
 
+        enter_nav([grp_cb, e_name, unit_cb], on_last=self._save)
+
         tk.Frame(self,bg="#aaaaaa",height=1).pack(fill="x",padx=10,pady=4)
         lbl(self,"Existing Items:",fg=BLUE,font=FN_B).pack(anchor="w",padx=10)
         self.tbl=Table(self,("Code","Item Name","Group","Unit"),
                        {"Code":90,"Item Name":210,"Group":110,"Unit":65},height=7)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
+        self.after(100, e_name.focus)
 
     def _load(self):
         conn=get_db()
@@ -798,8 +830,7 @@ class ItemMaster(Child):
         self.tbl.load([(r["code"],r["name"],r["gname"],r["unit"]) for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]+1; conn.close()
-        self.v["code"].set(f"I{n:07d}"); self.v["name"].set("")
+        self.v["code"].set(next_no("items","code","I")); self.v["name"].set("")
         self.v["group_code"].set(""); self.v["unit"].set("KG"); self._editing=None
 
     def _on_select(self,e=None):
@@ -853,19 +884,21 @@ class VillageMaster(Child):
         fld(f,self.v["code"],w=12,readonly=True).grid(row=0,column=1,sticky="w",padx=6)
 
         lbl(f,"Village Name *:").grid(row=1,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["name"],w=28).grid(row=1,column=1,sticky="w",padx=6)
+        e_vname=fld(f,self.v["name"],w=28); e_vname.grid(row=1,column=1,sticky="w",padx=6)
 
         lbl(f,"District:").grid(row=2,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["district"],w=24).grid(row=2,column=1,sticky="w",padx=6)
+        e_dist=fld(f,self.v["district"],w=24); e_dist.grid(row=2,column=1,sticky="w",padx=6)
 
         lbl(f,"Post:").grid(row=3,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["post"],w=24).grid(row=3,column=1,sticky="w",padx=6)
+        e_post=fld(f,self.v["post"],w=24); e_post.grid(row=3,column=1,sticky="w",padx=6)
 
         lbl(f,"Road:").grid(row=4,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["road"],w=24).grid(row=4,column=1,sticky="w",padx=6)
+        e_road=fld(f,self.v["road"],w=24); e_road.grid(row=4,column=1,sticky="w",padx=6)
 
         lbl(f,"Rate of Kiraya:").grid(row=5,column=0,sticky="e",padx=6,pady=6)
-        fld(f,self.v["kiraya_rate"],w=12).grid(row=5,column=1,sticky="w",padx=6)
+        e_kiraya=fld(f,self.v["kiraya_rate"],w=12); e_kiraya.grid(row=5,column=1,sticky="w",padx=6)
+
+        enter_nav([e_vname, e_dist, e_post, e_road, e_kiraya], on_last=self._save)
 
         tk.Frame(self,bg="#aaaaaa",height=1).pack(fill="x",padx=10,pady=4)
         lbl(self,"Existing Villages:",fg=BLUE,font=FN_B).pack(anchor="w",padx=10)
@@ -873,15 +906,15 @@ class VillageMaster(Child):
                        {"Code":75,"Village":165,"District":115,"Post":100,"Kiraya Rate":85},height=5)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
+        self.after(100, e_vname.focus)
 
     def _load(self):
         conn=get_db(); rows=conn.execute("SELECT * FROM villages ORDER BY name").fetchall(); conn.close()
         self.tbl.load([(r["code"],r["name"],r["district"],r["post"],r["kiraya_rate"]) for r in rows])
 
     def _new(self):
-        conn=get_db(); n=conn.execute("SELECT COUNT(*) FROM villages").fetchone()[0]+1; conn.close()
         for k in self.v: self.v[k].set("")
-        self.v["code"].set(f"V{n:05d}"); self._editing=None
+        self.v["code"].set(next_no("villages","code","V")); self._editing=None
 
     def _on_select(self,e=None):
         s=self.tbl.selected()
