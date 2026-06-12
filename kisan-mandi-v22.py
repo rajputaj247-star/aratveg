@@ -3267,13 +3267,8 @@ class LoginWindow(tk.Tk):
 
     def _show_login(self):
         dlg=tk.Toplevel(self); dlg.title("Login"); dlg.configure(bg=BG)
-        dlg.geometry("370x195"); dlg.resizable(False,False)
+        dlg.resizable(False,False)
         dlg.protocol("WM_DELETE_WINDOW",self.destroy)
-        dlg.update_idletasks()
-        sw=dlg.winfo_screenwidth(); sh=dlg.winfo_screenheight()
-        x=(sw-370)//2; y=(sh-195)//2
-        dlg.geometry(f"+{x}+{y}")
-        dlg.lift(); dlg.focus_force(); dlg.grab_set()
         # Left blue panel
         lp=tk.Frame(dlg,bg="#1565C0",width=115); lp.pack(side="left",fill="y"); lp.pack_propagate(False)
         tk.Label(lp,text="BHARAT\nMANDI",bg="#1565C0",fg=WHITE,
@@ -3305,7 +3300,16 @@ class LoginWindow(tk.Tk):
                   font=FN_B,relief="raised",bd=2,cursor="hand2").pack(side="left",padx=(0,8))
         tk.Button(bf,text="Cancel",command=self.destroy,width=8,
                   bg=BTN,font=FN,relief="raised",bd=2,cursor="hand2").pack(side="left")
-        pe.bind("<Return>",lambda e:do_login()); pe.focus()
+        pe.bind("<Return>",lambda e:do_login())
+        # Centre after all widgets are rendered
+        def _centre():
+            dlg.update_idletasks()
+            sw=dlg.winfo_screenwidth(); sh=dlg.winfo_screenheight()
+            w=dlg.winfo_width(); h=dlg.winfo_height()
+            dlg.geometry(f"+{(sw-w)//2}+{(sh-h)//2}")
+            dlg.lift(); dlg.focus_force(); dlg.grab_set()
+            pe.focus()
+        dlg.after(10, _centre)
 
 
 # ══════════════════════════════════════════════════════════════════
