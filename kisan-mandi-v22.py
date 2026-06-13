@@ -1163,6 +1163,8 @@ class KisanBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
+        self.bind_all("<Alt-s>", lambda e: self._save())
+        self.bind("<Destroy>", lambda e: self.unbind_all("<Alt-s>") if e.widget is self else None)
         # Restyle toolbar buttons
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -2106,6 +2108,8 @@ class VyapariBill(Child):
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
+        self.bind_all("<Alt-s>", lambda e: self._save())
+        self.bind("<Destroy>", lambda e: self.unbind_all("<Alt-s>") if e.widget is self else None)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
