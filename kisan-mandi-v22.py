@@ -2401,6 +2401,7 @@ class VyapariBill(Child):
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
         self.resizable(True,True)
+        self.minsize(820, 500)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
@@ -2454,7 +2455,9 @@ class VyapariBill(Child):
 
     def _build(self):
         main=tk.Frame(self,bg=BG); main.pack(fill="both",expand=True,padx=4,pady=2)
+        main.rowconfigure(1,weight=1); main.columnconfigure(0,weight=1)
         top=tk.Frame(main,bg=BG); top.pack(fill="x",pady=2)
+        top.columnconfigure(4,weight=1)  # let vyapari combobox row stretch
         self.v={k:tk.StringVar() for k in [
             "bill_no","bill_date","vyapari",
             "total_bags","bags_return","net_bags","total_wg","net_wg","net_fact",
@@ -2474,7 +2477,7 @@ class VyapariBill(Child):
         lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=52,font=FN,state="readonly",height=8)
-        self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
+        self.vcb.grid(row=1,column=1,columnspan=4,sticky="ew",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
 
@@ -2482,13 +2485,13 @@ class VyapariBill(Child):
 
         # ── Main split: left form | right kisan-detail panel ──────────
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
+        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=True)
         left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,4))
-        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=False)
 
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x",expand=False)
+        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="both",expand=True)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
