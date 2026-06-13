@@ -2457,7 +2457,7 @@ class VyapariBill(Child):
         main=tk.Frame(self,bg=BG); main.pack(fill="both",expand=True,padx=4,pady=2)
         main.rowconfigure(1,weight=1); main.columnconfigure(0,weight=1)
         top=tk.Frame(main,bg=BG); top.pack(fill="x",pady=2)
-        top.columnconfigure(4,weight=1)  # let vyapari combobox row stretch
+        top.columnconfigure(1,weight=1)  # combobox column stretches with window
         self.v={k:tk.StringVar() for k in [
             "bill_no","bill_date","vyapari",
             "total_bags","bags_return","net_bags","total_wg","net_wg","net_fact",
@@ -2477,7 +2477,7 @@ class VyapariBill(Child):
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=36,font=FN,state="readonly",height=8)
-        self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
+        self.vcb.grid(row=1,column=1,columnspan=4,sticky="ew",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
         # Hide blinking insertion cursor in the internal entry widget
@@ -2487,7 +2487,7 @@ class VyapariBill(Child):
 
         # ── Main split: left form | right kisan-detail panel ──────────
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
-        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=True)
+        right=tk.Frame(split,bg=BG,width=380); right.pack_propagate(False); right.pack(side="right",fill="both",expand=False)
         left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,4))
 
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
