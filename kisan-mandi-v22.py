@@ -1004,6 +1004,7 @@ class KisanBill(Child):
 
     def __init__(self,master):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
+        self.resizable(True,True); self.minsize(600,380)
         # Apply colour scheme to window and toolbar
         self.configure(bg=self.KB_LIGHT)
         self.tb.configure(bg=self.KB_DARK)
