@@ -2465,16 +2465,16 @@ class VyapariBill(Child):
             "vardana_rate","vardana","mandi_tax","other_charges","total_amt","less_amt","net_amt","narration","jaali_amt"]}
         self.cl_by_net=tk.IntVar(value=0)
 
-        lbl(top,"Bill No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
+        lbl(top,"Bill No.",font=("Tahoma",10)).grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["bill_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
-        lbl(top,"Bill Date").grid(row=0,column=2,sticky="e",padx=3)
+        lbl(top,"Bill Date",font=("Tahoma",10)).grid(row=0,column=2,sticky="e",padx=3)
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
         self._bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
         self.v["bill_date"].trace_add("write",
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
-        lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
+        lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=52,font=FN,state="readonly",height=8)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="ew",padx=2)
@@ -2491,11 +2491,13 @@ class VyapariBill(Child):
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=2); self.kbill_tbl.pack(fill="both",expand=True)
+        self.kbill_tbl=Table(left,cols1,wids1,height=2); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
         self._vb_editable=[]
+        VB_FN  = ("Tahoma", 10)          # slightly larger label font for VyapariBill
+        VB_FNB = ("Tahoma", 10, "bold")
 
         # Left column: TOTAL BAGS, BAGS RETURN, NET BAGS, TOTAL WG., NET WG., NET FACT., NARRATION
         left_fields=[
@@ -2507,32 +2509,32 @@ class VyapariBill(Child):
             ("NET FACT.","net_fact",False),
         ]
         for r,(label,key,ro) in enumerate(left_fields):
-            lbl(bf,label).grid(row=r,column=0,sticky="e",padx=(4,2),pady=2)
+            lbl(bf,label,font=VB_FN).grid(row=r,column=0,sticky="e",padx=(4,2),pady=2)
             e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=1,sticky="w",padx=2)
             if not ro and key=="bags_return": e.bind("<FocusOut>",lambda ev:self._calc())
             if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
             if not ro: self._vb_editable.append(e)
 
-        lbl(bf,"NARRATION").grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
+        lbl(bf,"NARRATION",font=VB_FN).grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
         e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
         self._vb_editable.append(e_narr)
 
-        # Right column: AMOUNT, CC Amt, CL Amt, VARDANA, MANDI TAX, OTHER CHARGES, TOTAL AMT., LESS AMT., NET AMT.
-        lbl(bf,"AMOUNT").grid(row=0,column=2,sticky="e",padx=(8,2),pady=2)
+        # Right column: AMOUNT, CC Amt, CL Amt, MANDI TAX, OTHER CHARGES, TOTAL AMT., LESS AMT., NET AMT.
+        lbl(bf,"AMOUNT",font=VB_FN).grid(row=0,column=2,sticky="e",padx=(8,2),pady=2)
         fld(bf,self.v["amount"],w=12,readonly=True).grid(row=0,column=3,columnspan=2,sticky="w",padx=2)
 
-        lbl(bf,"CC Amt").grid(row=1,column=2,sticky="e",padx=(8,2),pady=2)
+        lbl(bf,"CC Amt",font=VB_FN).grid(row=1,column=2,sticky="e",padx=(8,2),pady=2)
         e_cc=fld(bf,self.v["cc_amt_pct"],w=4); e_cc.grid(row=1,column=3,sticky="w",padx=2)
         e_cc.bind("<FocusOut>",lambda e:self._calc())
-        lbl(bf,"%").grid(row=1,column=4,sticky="w")
+        lbl(bf,"%",font=VB_FN).grid(row=1,column=4,sticky="w")
         fld(bf,self.v["cc_amt"],w=7,readonly=True).grid(row=1,column=5,sticky="w",padx=2)
         self._vb_editable.append(e_cc)
 
-        lbl(bf,"CL Amt").grid(row=2,column=2,sticky="e",padx=(8,2),pady=2)
+        lbl(bf,"CL Amt",font=VB_FN).grid(row=2,column=2,sticky="e",padx=(8,2),pady=2)
         e_cl=fld(bf,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=3,sticky="w",padx=2)
         e_cl.bind("<FocusOut>",lambda e:self._calc())
         fld(bf,self.v["cl_amt"],w=7,readonly=True).grid(row=2,column=5,sticky="w",padx=2)
-        tk.Checkbutton(bf,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",7),
+        tk.Checkbutton(bf,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",8),
                        command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
         self._vb_editable.append(e_cl)
 
@@ -2541,19 +2543,19 @@ class VyapariBill(Child):
             ("OTHER CHARGES","other_charges",False),
             ("TOTAL AMT.","total_amt",True),
             ("LESS AMT.","less_amt",False)]):
-            lbl(bf,label).grid(row=3+i,column=2,sticky="e",padx=(8,2),pady=2)
+            lbl(bf,label,font=VB_FN).grid(row=3+i,column=2,sticky="e",padx=(8,2),pady=2)
             e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=3+i,column=3,columnspan=3,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._vb_editable.append(e)
 
-        lbl(bf,"JAALI AMT.").grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
+        lbl(bf,"JAALI AMT.",font=VB_FN).grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
         e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=7,column=1,sticky="w",padx=2)
         e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
         self._vb_editable.append(e_ja)
 
-        lbl(bf,"NET AMT.",font=FN_B).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
-        tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
+        lbl(bf,"NET AMT.",font=VB_FNB).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
+        tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=3,columnspan=3,sticky="w",padx=2,pady=4)
 
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
@@ -2563,7 +2565,7 @@ class VyapariBill(Child):
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,
-                                  font=("Tahoma",8),anchor="w")
+                                  font=("Tahoma",10),anchor="w")
         self.vardana_lbl.pack(anchor="w",padx=4,pady=0)
 
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
