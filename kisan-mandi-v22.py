@@ -2566,8 +2566,10 @@ class VyapariBill(Child):
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=36,font=FN,state="readonly",height=8)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: self._on_vyapari_selected())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
+        # Color already-billed vyaparis red when dropdown opens
+        self.vcb.bind("<<ComboboxOpened>>", lambda e: self.after(10, self._color_billed_in_dropdown))
         # Permanently hide blinking insertion cursor — apply immediately and on every focus
         def _hide_cursor(*_):
             try: self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0')
@@ -2752,6 +2754,50 @@ class VyapariBill(Child):
         conn.close()
         self.kdetail_tbl.load(kd_rows)
         self.bags_sum_tbl.load(bg_rows)
+
+    def _get_billed_vyapari_names(self):
+        """Return set of display names (from vyapari_map) already billed on selected date."""
+        date_str = self.v["bill_date"].get()
+        if not date_str:
+            return set()
+        try:
+            parsed = parse_date(date_str)
+        except Exception:
+            return set()
+        conn = get_conn()
+        rows = conn.execute(
+            "SELECT vyapari_code FROM vyapari_bills WHERE bill_date=?", (parsed,)
+        ).fetchall()
+        conn.close()
+        billed_codes = {r["vyapari_code"] for r in rows}
+        # Map back to display names used in the combobox
+        return {name for name, code in self.vyapari_map.items() if code in billed_codes}
+
+    def _color_billed_in_dropdown(self):
+        """Color already-billed vyapari names red in the open dropdown listbox."""
+        try:
+            popdown = self.tk.call('ttk::combobox::PopdownWindow', str(self.vcb))
+            lb = self.nametowidget(str(popdown) + '.f.l')
+            billed = self._get_billed_vyapari_names()
+            for i, name in enumerate(self.vcb['values']):
+                if name in billed:
+                    lb.itemconfig(i, fg='red', selectforeground='red')
+                else:
+                    lb.itemconfig(i, fg='black', selectforeground='white')
+        except Exception:
+            pass
+
+    def _on_vyapari_selected(self):
+        """Block selection if vyapari already has a bill on the selected date."""
+        vs = self.v["vyapari"].get()
+        billed = self._get_billed_vyapari_names()
+        if vs in billed:
+            messagebox.showwarning("Already Billed",
+                f"Bill already created for:\n{vs}\non date {self.v['bill_date'].get()}",
+                parent=self)
+            self.v["vyapari"].set("")
+            return
+        self._auto_load_kisan_bills()
 
     def _auto_load_kisan_bills(self, event=None):
         """Auto-fetch all kisan bills for selected vyapari on bill_date."""
