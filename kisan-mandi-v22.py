@@ -1227,6 +1227,8 @@ class KisanBill(Child):
         fld(top,self.v["trn_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         klbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
         fld(top,self.v["trn_date"],w=12).grid(row=0,column=3,sticky="w",padx=2)
+        self.v["trn_date"].trace_add("write",
+            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
         make_combo_clickable(self.item_cb)
@@ -1718,13 +1720,11 @@ class KisanBill(Child):
         except: pass
 
     def _new(self):
+        _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
-        _d = KisanBill._sticky_date or date.today().strftime("%d-%m-%Y")
-        self.v["trn_date"].set(_d)
-        self.v["trn_date"].trace_add("write",
-            lambda *_: setattr(KisanBill, "_sticky_date", self.v["trn_date"].get()))
+        self.v["trn_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
@@ -2179,6 +2179,8 @@ class VyapariBill(Child):
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
         self._bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
+        self.v["bill_date"].trace_add("write",
+            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
         lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=52,font=FN)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
@@ -2482,13 +2484,11 @@ class VyapariBill(Child):
             self._auto_load_kisan_bills()
 
     def _new(self):
+        _saved_date = VyapariBill._sticky_date   # snapshot before bulk-clear wipes it
         self.linked_bills=[]; self.kbill_tbl.load([])
         for k in self.v: self.v[k].set("")
         self.v["bill_no"].set(next_no("vyapari_bills","bill_no"))
-        _d = VyapariBill._sticky_date or date.today().strftime("%d-%m-%Y")
-        self.v["bill_date"].set(_d)
-        self.v["bill_date"].trace_add("write",
-            lambda *_: setattr(VyapariBill, "_sticky_date", self.v["bill_date"].get()))
+        self.v["bill_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
