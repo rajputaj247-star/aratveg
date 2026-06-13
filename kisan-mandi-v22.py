@@ -1155,7 +1155,7 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.kisan_cb.get()
             if typed:
-                filtered=[x for x in self.kisan_list if typed.lower() in x.lower()]
+                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
                 self.kisan_cb["values"]=filtered if filtered else []
                 _kisan_show_drop(filtered)
             else:
@@ -1184,7 +1184,7 @@ class KisanBill(Child):
             typed=self.kisan_cb.get().strip()
             # exact match (case-insensitive) wins
             exact=next((x for x in self.kisan_list if x.lower()==typed.lower() or x.split(",")[0].strip().lower()==typed.lower()),None)
-            partial=[x for x in self.kisan_list if typed.lower() in x.lower()] if typed else []
+            partial=[x for x in self.kisan_list if x.lower().startswith(typed.lower())] if typed else []
             if exact:
                 _kisan_select_value(exact)
             elif partial:
@@ -1280,7 +1280,7 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.vyapari_cb.get()
             if typed:
-                filtered=[x for x in self.vyapari_list if typed.lower() in x.lower()]
+                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
                 self.vyapari_cb["values"]=filtered if filtered else []
                 _vyapari_show_drop(filtered)
             else:
@@ -1307,7 +1307,7 @@ class KisanBill(Child):
                     return "break"
             typed=self.vyapari_cb.get().strip()
             exact=next((x for x in self.vyapari_list if x.lower()==typed.lower() or x.split(",")[0].strip().lower()==typed.lower()),None)
-            partial=[x for x in self.vyapari_list if typed.lower() in x.lower()] if typed else []
+            partial=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())] if typed else []
             if exact:
                 _vyapari_select_value(exact)
             elif partial:
@@ -2070,7 +2070,7 @@ class VyapariBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.vcb.get()
             if typed:
-                filtered=[x for x in self.vyapari_list if typed.lower() in x.lower()]
+                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
                 self.vcb["values"]=filtered or []
                 _vdrop_show(filtered)
             else:
@@ -2082,7 +2082,7 @@ class VyapariBill(Child):
                 if cur: _vdrop_select(self._vdrop.get(cur[0])); return "break"
             typed=self.vcb.get().strip()
             exact=next((x for x in self.vyapari_list if x.lower()==typed.lower() or x.split(",")[0].strip().lower()==typed.lower()),None)
-            partial=[x for x in self.vyapari_list if typed.lower() in x.lower()] if typed else []
+            partial=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())] if typed else []
             if exact: _vdrop_select(exact)
             elif partial: _vdrop_select(partial[0])
             return "break"
