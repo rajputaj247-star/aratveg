@@ -1947,7 +1947,7 @@ class KisanBill(Child):
         if freight_p:
             lines.append(drow("BHADA", freight_p, "-"))
         if cc_cl:
-            lines.append(drow("CC+CL", cc_cl, "-"))
+            lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
         lines.append(drow("Net Amount", int(round(net_amt))))
         lines.append(SEP2)
