@@ -322,32 +322,37 @@ def frow(parent, label, var, row, col=0, w=18, readonly=False, show=""):
 
 class Table(tk.Frame):
     def __init__(self, parent, cols, widths=None, height=14, **kw):
-        # Outer border: use highlightthickness — works on all platforms
-        super().__init__(parent, bg="#999999",
-                         highlightthickness=1, highlightbackground="#888888", **kw)
+        # Outer solid border frame
+        super().__init__(parent, bg="#555555", bd=2, relief="solid", **kw)
         st = ttk.Style()
-        # Use "clam" theme layout for this style so borders actually render
+        try:
+            st.theme_use("clam")
+        except Exception:
+            pass
         st.configure("M.Treeview", background=WHITE, foreground="black",
-                      rowheight=23, fieldbackground=WHITE, font=FN)
+                      rowheight=24, fieldbackground=WHITE, font=FN,
+                      borderwidth=1, relief="solid", bordercolor="#888888",
+                      lightcolor="#888888", darkcolor="#888888")
         st.configure("M.Treeview.Heading", background="#c0d8f0",
                       foreground=BLUE, font=FN_B, relief="raised", padding=(4,3))
         st.map("M.Treeview", background=[("selected",SEL)], foreground=[("selected",WHITE)])
-        self.tv = ttk.Treeview(self, columns=cols, show="headings",
+        # Inner frame holds treeview + scrollbars; the 1px gap shows the outer border
+        inner = tk.Frame(self, bg="#555555")
+        inner.pack(fill="both", expand=True, padx=1, pady=1)
+        self.tv = ttk.Treeview(inner, columns=cols, show="headings",
                                 style="M.Treeview", height=height, selectmode="browse")
         widths = widths or {}
         for c in cols:
             self.tv.heading(c, text=c, anchor="w")
             self.tv.column(c, width=widths.get(c,100), minwidth=30, anchor="w")
-        vsb = ttk.Scrollbar(self, orient="vertical", command=self.tv.yview)
-        hsb = ttk.Scrollbar(self, orient="horizontal", command=self.tv.xview)
+        vsb = ttk.Scrollbar(inner, orient="vertical", command=self.tv.yview)
+        hsb = ttk.Scrollbar(inner, orient="horizontal", command=self.tv.xview)
         self.tv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        # Alternating rows: white and light blue — row separator visible via bg="#999999" frame
         self.tv.tag_configure("odd",  background="#ffffff")
         self.tv.tag_configure("even", background="#ddeeff")
         vsb.pack(side="right", fill="y")
         hsb.pack(side="bottom", fill="x")
-        # Pack treeview with 1px gap so the gray frame shows as a border
-        self.tv.pack(fill="both", expand=True, padx=1, pady=1)
+        self.tv.pack(fill="both", expand=True)
 
     def load(self, rows):
         for i in self.tv.get_children(): self.tv.delete(i)
@@ -3412,6 +3417,10 @@ class MainWindow(tk.Tk):
 class LoginWindow(tk.Tk):
     def __init__(self):
         super().__init__()
+        try:
+            ttk.Style(self).theme_use("clam")
+        except Exception:
+            pass
         self.withdraw()  # hide root — only the login dialog should appear
         self._show_login()
 
