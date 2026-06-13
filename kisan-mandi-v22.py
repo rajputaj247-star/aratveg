@@ -233,6 +233,150 @@ def fmt_date(s):
     try: return datetime.strptime(str(s),"%Y-%m-%d").strftime("%d-%m-%Y")
     except: return str(s)
 
+# ── ESC/POS THERMAL PRINTER SUPPORT ──────────────────────────────────────────
+_PRINTER_CFG = os.path.join(BASE_DIR, "printer.cfg")
+
+def _escpos_printer_name():
+    try:
+        with open(_PRINTER_CFG, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except:
+        return ""
+
+def _escpos_save_printer(name):
+    try:
+        with open(_PRINTER_CFG, "w", encoding="utf-8") as f:
+            f.write(name.strip())
+    except:
+        pass
+
+def escpos_bytes(text, cut=True):
+    """Build ESC/POS raw byte sequence for plain text receipt."""
+    ESC, GS = b'\x1b', b'\x1d'
+    data  = ESC + b'@'       # initialize printer
+    data += ESC + b'M\x00'  # Font A (12x24, ~42 chars on 80mm)
+    data += ESC + b'a\x00'  # left align
+    for line in text.split('\n'):
+        data += line.encode('ascii', errors='replace') + b'\n'
+    data += b'\n\n\n'        # feed lines before cut
+    if cut:
+        data += GS + b'V\x00'  # full cut
+    return data
+
+def escpos_send(data, printer_name):
+    """Send raw ESC/POS bytes to the named printer. Returns (ok, error_msg)."""
+    import sys
+    if sys.platform == 'win32':
+        # Try win32print (pywin32) first
+        try:
+            import win32print
+            h = win32print.OpenPrinter(printer_name)
+            try:
+                win32print.StartDocPrinter(h, 1, ("Receipt", None, "RAW"))
+                win32print.StartPagePrinter(h)
+                win32print.WritePrinter(h, data)
+                win32print.EndPagePrinter(h)
+                win32print.EndDocPrinter(h)
+            finally:
+                win32print.ClosePrinter(h)
+            return True, None
+        except ImportError:
+            pass
+        # Fallback: direct port write (works for some USB printer setups)
+        try:
+            with open(rf'\\.\{printer_name}', 'wb') as f:
+                f.write(data)
+            return True, None
+        except Exception as e:
+            return False, (
+                f"Could not print to '{printer_name}'.\n"
+                f"Error: {e}\n\n"
+                "Tip: Install 'pywin32' package for full ESC/POS support:\n"
+                "  pip install pywin32"
+            )
+    else:
+        # Linux: try common USB printer ports
+        for port in ['/dev/usb/lp0', '/dev/lp0', '/dev/usb/lp1']:
+            try:
+                with open(port, 'wb') as f:
+                    f.write(data)
+                return True, None
+            except:
+                pass
+        return False, "No printer port found. Tried /dev/usb/lp0, /dev/lp0"
+
+def _ask_printer_name(parent):
+    """Show dialog to select/enter ESC/POS printer name. Returns name or None."""
+    import sys
+    saved = _escpos_printer_name()
+    names = []
+    if sys.platform == 'win32':
+        try:
+            import win32print
+            names = [p[2] for p in win32print.EnumPrinters(2)]
+        except:
+            pass
+
+    dlg = tk.Toplevel(parent)
+    dlg.title("ESC/POS Printer Setup")
+    dlg.configure(bg=BG)
+    dlg.grab_set()
+    dlg.geometry("420x220")
+    dlg.resizable(False, False)
+
+    tk.Label(dlg, text="Thermal Printer Setup (ESC/POS Direct Print)",
+             bg=BG, font=FN_B, fg=BLUE).pack(pady=(14, 4))
+    tk.Label(dlg, text="Enter exact printer name (same as in Windows 'Printers & scanners'):",
+             bg=BG, font=FN).pack()
+
+    pv = tk.StringVar(value=saved)
+    if names:
+        cb = ttk.Combobox(dlg, textvariable=pv, values=names, width=44)
+        cb.pack(padx=16, pady=6)
+    else:
+        tk.Label(dlg, text="e.g.  EPSON TM-T82X Receipt", bg=BG, fg="#666666",
+                 font=("Tahoma", 8)).pack()
+        tk.Entry(dlg, textvariable=pv, width=46, font=FN).pack(padx=16, pady=4)
+
+    result = [None]
+    def _ok():
+        result[0] = pv.get().strip()
+        if result[0]:
+            _escpos_save_printer(result[0])
+        dlg.destroy()
+
+    bf = tk.Frame(dlg, bg=BG); bf.pack(pady=10)
+    tk.Button(bf, text="Save & Use", command=_ok,
+              bg="#2196F3", fg=WHITE, font=FN_B, padx=14, cursor="hand2").pack(side="left", padx=6)
+    tk.Button(bf, text="Cancel", command=dlg.destroy,
+              bg=BTN, font=FN, padx=10, cursor="hand2").pack(side="left")
+    dlg.wait_window()
+    return result[0]
+
+def _do_escpos(parent, bill_text):
+    """Common handler: send bill_text to ESC/POS printer."""
+    pname = _escpos_printer_name()
+    if not pname:
+        pname = _ask_printer_name(parent)
+    if not pname:
+        return
+    data = escpos_bytes(bill_text)
+    ok, err = escpos_send(data, pname)
+    if ok:
+        messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname}", parent=parent)
+    else:
+        if messagebox.askyesno("Print Failed",
+                f"{err}\n\nWould you like to change printer settings?", parent=parent):
+            pname2 = _ask_printer_name(parent)
+            if pname2:
+                data2 = escpos_bytes(bill_text)
+                ok2, err2 = escpos_send(data2, pname2)
+                if ok2:
+                    messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname2}", parent=parent)
+                else:
+                    messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
+# ─────────────────────────────────────────────────────────────────────────────
+
 # ── WIDGETS ────────────────────────────────────────────────────────
 def lbl(parent, text, **kw):
     return tk.Label(parent, text=text, bg=kw.pop("bg",BG),
@@ -1889,7 +2033,7 @@ class KisanBill(Child):
                 s = f"{av:.3f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
-        W = 32  # receipt width (slightly wider to fit labels + values)
+        W = 42  # receipt width — 80mm thermal paper fits ~42 chars at Font A
         SEP  = "-" * W
         SEP2 = "=" * W
 
@@ -2046,18 +2190,26 @@ class KisanBill(Child):
             except:
                 messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
+        tk.Button(bf, text="Direct Print",
+                  command=lambda: _do_escpos(win, bill_text),
+                  bg="#7B1FA2", fg=WHITE, font=FN_B,
+                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="🖨  Print",
                   command=print_bill,
                   bg="#2196F3", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=10, cursor="hand2").pack(side="left", padx=6)
+                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
                   command=save_txt,
                   bg="#4CAF50", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=10, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="📝  Notepad",
                   command=open_notepad,
                   bg="#FF9800", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=10, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="⚙ Printer",
+                  command=lambda: _ask_printer_name(win),
+                  bg="#607D8B", fg=WHITE, font=FN,
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close",
                   command=win.destroy,
                   bg=BTN, fg="black", font=FN,
@@ -2862,15 +3014,23 @@ class VyapariBill(Child):
 
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
+        tk.Button(bf, text="Direct Print",
+                  command=lambda: _do_escpos(win, bill_text),
+                  bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="🖨  Print", command=do_print,
                   bg="#2196F3", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=10, cursor="hand2").pack(side="left", padx=6)
+                  padx=8, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=10, cursor="hand2").pack(side="left", padx=2)
+                  padx=8, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="📝  Notepad", command=do_notepad,
                   bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=10, cursor="hand2").pack(side="left", padx=2)
+                  padx=8, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="⚙ Printer",
+                  command=lambda: _ask_printer_name(win),
+                  bg="#607D8B", fg=WHITE, font=FN,
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close", command=win.destroy,
                   bg=BTN, fg="black", font=FN, relief="raised", bd=2,
                   padx=8, cursor="hand2").pack(side="right", padx=6)
@@ -3211,10 +3371,12 @@ class AamadResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=6)
-        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="right",padx=6)
+        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="right",padx=6)
 
 
 class VyapariPurchaseRegister(tk.Toplevel):
@@ -3490,10 +3652,12 @@ class VyapariPurchaseResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=6)
-        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=10,cursor="hand2").pack(side="right",padx=6)
+        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="right",padx=6)
 
 
 class VoucherRpt(tk.Toplevel):
