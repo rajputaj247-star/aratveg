@@ -1155,8 +1155,9 @@ class KisanBill(Child):
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",820,460); self.centre()
+        super().__init__(master,"Kisan Bill",720,440); self.centre()
         self.resizable(True,True)
+        self.minsize(620,400)
         # Apply colour scheme to window and toolbar
         self.configure(bg=self.KB_LIGHT)
         self.tb.configure(bg=self.KB_DARK)
@@ -1213,6 +1214,7 @@ class KisanBill(Child):
                             readonlybackground="#dde8f0")
 
         main=tk.Frame(self,bg=KL); main.pack(fill="both",expand=True,padx=6,pady=4)
+        main.pack_propagate(False)
         top=tk.Frame(main,bg=KL); top.pack(fill="x",pady=2)
         self.v={k:tk.StringVar() for k in [
             "trn_no","trn_date","item","kisan","vyapari","rate",
@@ -1248,7 +1250,7 @@ class KisanBill(Child):
 
         # Row 1: Kisan
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=42,font=FN)
+        self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.event_generate('<Down>'))
 
@@ -1373,7 +1375,7 @@ class KisanBill(Child):
 
         # Row 2: Vyapari
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
-        self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=42,font=FN)
+        self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
         self.vyapari_cb.bind("<Button-1>",lambda e:self.vyapari_cb.event_generate('<Down>'))
 
@@ -1511,7 +1513,7 @@ class KisanBill(Child):
         self.sr_lbl.grid(row=1,column=0,padx=(4,2),sticky="w")
 
         # Weight entry
-        self.wt_entry=fld(bfr,self.v["weight"],w=10)
+        self.wt_entry=fld(bfr,self.v["weight"],w=7)
         self.wt_entry.grid(row=1,column=1,sticky="w",padx=4)
         self.wt_entry.bind("<Return>",lambda e:self._enter_weight())
         # Bag Type combobox
@@ -1537,8 +1539,11 @@ class KisanBill(Child):
 
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
-        left=tk.Frame(split,bg=KL); left.pack(side="left",fill="both",expand=True,padx=(0,8))
-        right=tk.Frame(split,bg=KL,width=285); right.pack(side="right",fill="both",expand=False)
+        split.columnconfigure(0,weight=3)
+        split.columnconfigure(1,weight=2)
+        split.rowconfigure(0,weight=1)
+        left=tk.Frame(split,bg=KL); left.grid(row=0,column=0,sticky="nsew",padx=(0,6))
+        right=tk.Frame(split,bg=KL); right.grid(row=0,column=1,sticky="nsew")
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
