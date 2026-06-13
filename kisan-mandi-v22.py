@@ -1934,7 +1934,7 @@ class KisanBill(Child):
         lines.append(f"{'':>30}")
         lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
-        lines.append(f"{'Net Amount':<9}: {fmt_n(net_amt):>18}")
+        lines.append(f"{'Net Amount':<9}: {int(round(float(net_amt or 0))):>18}")
         lines.append(SEP2)
 
         if not thermal:
@@ -2780,7 +2780,7 @@ class VyapariBill(Child):
         if jaali_amt:
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
-        lines.append(trow("Net Amount:", net_amt))
+        lines.append(trow("Net Amount:", int(round(float(net_amt or 0)))))
         lines.append(SEP2)
         bill_text = "\n".join(lines)
 
