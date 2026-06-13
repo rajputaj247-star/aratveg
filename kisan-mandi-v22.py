@@ -802,9 +802,11 @@ class _MDITaskbar:
         if not win.winfo_exists():
             self.unregister(win); return
         if win.winfo_viewable():
+            win._user_minimized = True
             win.withdraw()
             self._set_dim(win, True)
         else:
+            win._user_minimized = False
             win.deiconify(); win.lift(); win.focus_force()
             self._set_dim(win, False)
 
@@ -849,18 +851,32 @@ class Child(tk.Toplevel):
             _MDI_TASKBAR.register(self, title)
         # Raise new window to top
         self.lift()
-        # If OS auto-minimizes this window (e.g. when another window opens or
-        # user clicks home screen), restore it immediately — unless user minimized it
+        # Flag: True when user explicitly clicked ⊟; prevents Unmap handler
+        # from restoring the window.
+        self._user_minimized = False
+        self._restoring = False   # cooldown to avoid OS-minimize restore loop
+
         def _on_os_unmap(event):
             if event.widget is not self: return
             if _MDI_TASKBAR is None: return
             if self not in _MDI_TASKBAR._items: return
-            _, container, _ = _MDI_TASKBAR._items[self]
-            if container.cget("bg") != "#888888":   # not user-minimized
-                self.after(50, lambda: self.deiconify() if self.winfo_exists() else None)
+            # If user minimized intentionally, don't fight it
+            if self._user_minimized: return
+            # Cooldown: skip if a restore is already pending
+            if self._restoring: return
+            self._restoring = True
+            def _restore():
+                if self.winfo_exists() and not self._user_minimized:
+                    self.deiconify()
+                    self.lift()
+                self._restoring = False
+            self.after(100, _restore)
+
         self.bind("<Unmap>", _on_os_unmap)
 
     def _mdi_minimize(self):
+        # Set flag BEFORE withdraw so the Unmap handler knows it's intentional
+        self._user_minimized = True
         self.withdraw()
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR._set_dim(self, True)
