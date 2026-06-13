@@ -1164,9 +1164,9 @@ class KisanBill(Child):
         self.kisan_cb.bind("<KeyRelease>",_kisan_key)
 
         def _kisan_drop_click(e):
-            sel=self.kisan_drop.curselection()
-            if sel:
-                _kisan_select_value(self.kisan_drop.get(sel[0]))
+            idx=self.kisan_drop.nearest(e.y)
+            if idx>=0:
+                _kisan_select_value(self.kisan_drop.get(idx))
             return "break"
         self.kisan_drop.bind("<Button-1>",_kisan_drop_click)
         self.kisan_drop.bind("<ButtonRelease-1>",_kisan_drop_click)
@@ -1289,9 +1289,9 @@ class KisanBill(Child):
         self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
 
         def _vyapari_drop_click(e):
-            sel=self.vyapari_drop.curselection()
-            if sel:
-                _vyapari_select_value(self.vyapari_drop.get(sel[0]))
+            idx=self.vyapari_drop.nearest(e.y)
+            if idx>=0:
+                _vyapari_select_value(self.vyapari_drop.get(idx))
             return "break"
         self.vyapari_drop.bind("<Button-1>",_vyapari_drop_click)
         self.vyapari_drop.bind("<ButtonRelease-1>",_vyapari_drop_click)
@@ -2088,8 +2088,8 @@ class VyapariBill(Child):
             return "break"
 
         def _vdrop_click(e):
-            sel=self._vdrop.curselection()
-            if sel: _vdrop_select(self._vdrop.get(sel[0]))
+            idx=self._vdrop.nearest(e.y)
+            if idx>=0: _vdrop_select(self._vdrop.get(idx))
             return "break"
 
         self.vcb.bind("<KeyRelease>",_vcb_key)
