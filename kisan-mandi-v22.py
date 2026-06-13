@@ -320,55 +320,170 @@ def frow(parent, label, var, row, col=0, w=18, readonly=False, show=""):
     return e
     return e
 
+class _TvProxy:
+    """Proxy so that external code doing tbl.tv.bind(...) also registers
+    the callback on the Canvas widget that handles all rendering."""
+    def __init__(self, hidden_tv, canvas):
+        object.__setattr__(self, '_tv', hidden_tv)
+        object.__setattr__(self, '_cv', canvas)
+
+    def bind(self, seq, fn, add=None):
+        object.__getattribute__(self, '_tv').bind(seq, fn, add)
+        object.__getattribute__(self, '_cv').bind(seq, fn, add)
+
+    def __getattr__(self, name):
+        return getattr(object.__getattribute__(self, '_tv'), name)
+
+    def __setattr__(self, name, value):
+        setattr(object.__getattribute__(self, '_tv'), name, value)
+
+
 class Table(tk.Frame):
+    _ROW_H   = 24
+    _HEAD_H  = 27
+    _BORDER  = "#aaaaaa"
+    _HEAD_BG = "#c0d8f0"
+    _ODD_BG  = "#ffffff"
+    _EVEN_BG = "#ddeeff"
+
     def __init__(self, parent, cols, widths=None, height=14, **kw):
-        # Outer solid border frame
         super().__init__(parent, bg="#555555", bd=2, relief="solid", **kw)
-        st = ttk.Style()
-        try:
-            st.theme_use("clam")
-        except Exception:
-            pass
-        st.configure("M.Treeview", background=WHITE, foreground="black",
-                      rowheight=24, fieldbackground=WHITE, font=FN,
-                      borderwidth=1, relief="solid", bordercolor="#888888",
-                      lightcolor="#888888", darkcolor="#888888")
-        st.configure("M.Treeview.Heading", background="#c0d8f0",
-                      foreground=BLUE, font=FN_B, relief="raised", padding=(4,3))
-        st.map("M.Treeview", background=[("selected",SEL)], foreground=[("selected",WHITE)])
-        # Inner frame holds treeview + scrollbars; the 1px gap shows the outer border
+        self._cols    = cols
+        self._widths  = widths or {}
+        self._rows    = []
+        self._sel_idx = None
+        self._dbl_cbs = []
+        self._sel_cbs = []
+
         inner = tk.Frame(self, bg="#555555")
         inner.pack(fill="both", expand=True, padx=1, pady=1)
-        self.tv = ttk.Treeview(inner, columns=cols, show="headings",
-                                style="M.Treeview", height=height, selectmode="browse")
-        widths = widths or {}
-        for c in cols:
-            self.tv.heading(c, text=c, anchor="w")
-            self.tv.column(c, width=widths.get(c,100), minwidth=30, anchor="w")
-        vsb = ttk.Scrollbar(inner, orient="vertical", command=self.tv.yview)
-        hsb = ttk.Scrollbar(inner, orient="horizontal", command=self.tv.xview)
-        self.tv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        self.tv.tag_configure("odd",  background="#ffffff")
-        self.tv.tag_configure("even", background="#ddeeff")
-        vsb.pack(side="right", fill="y")
-        hsb.pack(side="bottom", fill="x")
-        self.tv.pack(fill="both", expand=True)
 
+        vsb = ttk.Scrollbar(inner, orient="vertical",   command=self._yscroll)
+        hsb = ttk.Scrollbar(inner, orient="horizontal", command=self._xscroll)
+        vsb.pack(side="right",  fill="y")
+        hsb.pack(side="bottom", fill="x")
+
+        cw = sum(self._widths.get(c, 100) for c in cols)
+        ch = self._HEAD_H + height * self._ROW_H
+        self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=cw, height=ch)
+        self._cv.pack(fill="both", expand=True)
+        self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self._cv.bind("<Configure>",       lambda e: self._redraw())
+        self._cv.bind("<Button-1>",        self._click)
+        self._cv.bind("<Double-Button-1>", self._dblclick)
+        self._cv.bind("<Button-4>",        lambda e: self._cv.yview_scroll(-1, "units"))
+        self._cv.bind("<Button-5>",        lambda e: self._cv.yview_scroll( 1, "units"))
+        self._cv.bind("<MouseWheel>",
+                      lambda e: self._cv.yview_scroll(int(-e.delta/120), "units"))
+
+        # Zero-size hidden Treeview kept for .tv API compatibility
+        _hidden = ttk.Treeview(inner, columns=cols, show="headings", height=0)
+        for c in cols:
+            _hidden.heading(c, text=c, anchor="w")
+            _hidden.column(c, width=self._widths.get(c, 100), minwidth=30, anchor="w")
+        _hidden.place(x=0, y=0, width=0, height=0)
+        self.tv = _TvProxy(_hidden, self._cv)
+
+    # ── geometry helpers ───────────────────────────────────────────
+    def _col_geom(self):
+        x, result = 0, []
+        for c in self._cols:
+            w = self._widths.get(c, 100)
+            result.append((c, x, w))
+            x += w
+        return result
+
+    # ── scrolling ──────────────────────────────────────────────────
+    def _yscroll(self, *a): self._cv.yview(*a)
+    def _xscroll(self, *a): self._cv.xview(*a)
+
+    # ── drawing ────────────────────────────────────────────────────
+    def _redraw(self):
+        cv       = self._cv
+        H        = self._HEAD_H
+        RH       = self._ROW_H
+        B        = self._BORDER
+        geom     = self._col_geom()
+        total_w  = sum(w for _, _, w in geom)
+        total_h  = H + len(self._rows) * RH
+        cv.delete("all")
+        cv.configure(scrollregion=(0, 0, total_w, total_h))
+
+        # ── pass 1: row + header backgrounds (no outline) ──
+        for _, cx, cw in geom:
+            cv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
+        for i, _ in enumerate(self._rows):
+            y  = H + i * RH
+            if i == self._sel_idx: bg = SEL
+            elif i % 2 == 0:       bg = self._ODD_BG
+            else:                   bg = self._EVEN_BG
+            for _, cx, cw in geom:
+                cv.create_rectangle(cx, y, cx+cw, y+RH, fill=bg, outline="")
+
+        # ── pass 2: text ──
+        for col, cx, _ in geom:
+            cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        for i, row in enumerate(self._rows):
+            y  = H + i * RH
+            fg = WHITE if i == self._sel_idx else "black"
+            for (_, cx, cw), val in zip(geom, row):
+                cv.create_text(cx+6, y+RH//2,
+                               text=str(val) if val is not None else "",
+                               anchor="w", fill=fg, font=FN)
+
+        # ── pass 3: grid borders on top (covers text overflow) ──
+        # vertical lines
+        x = 0
+        for _, cx, cw in geom:
+            cv.create_line(cx,    0, cx,    total_h, fill=B)
+            cv.create_line(cx+cw, 0, cx+cw, total_h, fill=B)
+        # horizontal: top, heading-bottom, then every row
+        cv.create_line(0, 0,      total_w, 0,      fill=B)
+        cv.create_line(0, H,      total_w, H,      fill=B, width=2)  # header separator
+        for i in range(len(self._rows) + 1):
+            y = H + i * RH
+            cv.create_line(0, y, total_w, y, fill=B)
+
+    # ── event helpers ──────────────────────────────────────────────
+    def _row_at(self, y_widget):
+        cy = self._cv.canvasy(y_widget)
+        if cy < self._HEAD_H:
+            return None
+        idx = int((cy - self._HEAD_H) / self._ROW_H)
+        return idx if 0 <= idx < len(self._rows) else None
+
+    def _click(self, event):
+        idx = self._row_at(event.y)
+        if idx is not None:
+            self._sel_idx = idx
+            self._redraw()
+            for cb in self._sel_cbs:
+                self.after(0, lambda f=cb: f(event))
+
+    def _dblclick(self, event):
+        idx = self._row_at(event.y)
+        if idx is not None:
+            self._sel_idx = idx
+            self._redraw()
+            for cb in self._dbl_cbs:
+                self.after(0, lambda f=cb: f(event))
+
+    # ── public API ─────────────────────────────────────────────────
     def load(self, rows):
-        for i in self.tv.get_children(): self.tv.delete(i)
-        for i,r in enumerate(rows):
-            self.tv.insert("","end", values=r, tags=("odd" if i%2==0 else "even",))
+        self._rows    = [list(r) for r in rows]
+        self._sel_idx = None
+        self.after(1, self._redraw)
 
     def selected(self):
-        s = self.tv.selection()
-        return self.tv.item(s[0])["values"] if s else None
+        if self._sel_idx is not None and self._sel_idx < len(self._rows):
+            return self._rows[self._sel_idx]
+        return None
 
     def selected_index(self):
-        s = self.tv.selection()
-        return self.tv.index(s[0]) if s else None
+        return self._sel_idx
 
-    def on_double(self, fn): self.tv.bind("<Double-1>", fn)
-    def on_select(self, fn): self.tv.bind("<<TreeviewSelect>>", fn)
+    def on_double(self, fn): self._dbl_cbs.append(fn)
+    def on_select(self, fn): self._sel_cbs.append(fn)
 
 # Registry to track open windows by class name (single-window guard)
 _OPEN_WINDOWS = {}
