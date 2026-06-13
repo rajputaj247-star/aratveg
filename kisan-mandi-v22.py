@@ -3196,7 +3196,7 @@ class AamadResult(tk.Toplevel):
 class VyapariPurchaseRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
-        self.configure(bg=BG); self.geometry("460x240"); self.grab_set()
+        self.configure(bg=BG); self.geometry("500x400"); self.grab_set()
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
@@ -3211,23 +3211,48 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.all_var=tk.IntVar()
         tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
         conn=get_db()
-        vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+        self._vyapari_list=[r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
         conn.close()
-        self.vv=tk.StringVar(); self.vbn1=tk.StringVar(); self.vbn2=tk.StringVar()
-        lbl(f,"Vyapari",bg=CREAM).grid(row=1,column=0,sticky="e",padx=6,pady=4)
-        ttk.Combobox(f,textvariable=self.vv,values=vyaparis,width=35,font=FN).grid(row=1,column=1,columnspan=4,sticky="w",padx=4)
-        lbl(f,"V. Bill From",bg=CREAM).grid(row=2,column=0,sticky="e",padx=6,pady=4)
-        fld(f,self.vbn1,w=10).grid(row=2,column=1,sticky="w",padx=4)
-        lbl(f,"To",bg=CREAM).grid(row=2,column=2,sticky="e",padx=4)
-        fld(f,self.vbn2,w=10).grid(row=2,column=3,sticky="w",padx=4)
+        lbl(f,"Vyapari",bg=CREAM).grid(row=1,column=0,sticky="ne",padx=6,pady=4)
+        lbl(f,"(Ctrl+Click / Shift+Click\nfor multiple)",bg=CREAM,fg="#666666").grid(row=2,column=0,sticky="ne",padx=6)
+        lb_frame=tk.Frame(f,bg=CREAM)
+        lb_frame.grid(row=1,column=1,columnspan=4,rowspan=3,sticky="nsew",padx=4,pady=4)
+        lb_sb=ttk.Scrollbar(lb_frame,orient="vertical")
+        self.lb=tk.Listbox(lb_frame,selectmode="extended",font=FN,height=8,
+                           yscrollcommand=lb_sb.set,exportselection=False,
+                           bd=1,relief="solid",highlightthickness=0)
+        lb_sb.config(command=self.lb.yview)
+        lb_sb.pack(side="right",fill="y")
+        self.lb.pack(side="left",fill="both",expand=True)
+        for name in self._vyapari_list:
+            self.lb.insert("end",name)
+        # Search filter
+        lbl(f,"Search",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(4,2))
+        sv=tk.StringVar()
+        sv.trace_add("write",lambda *_:self._filter(sv.get()))
+        fld(f,sv,w=30).grid(row=4,column=1,columnspan=4,sticky="w",padx=4,pady=(4,2))
+        lbl(f,"V. Bill From",bg=CREAM).grid(row=5,column=0,sticky="e",padx=6,pady=4)
+        self.vbn1=tk.StringVar()
+        fld(f,self.vbn1,w=10).grid(row=5,column=1,sticky="w",padx=4)
+        lbl(f,"To",bg=CREAM).grid(row=5,column=2,sticky="e",padx=4)
+        self.vbn2=tk.StringVar()
+        fld(f,self.vbn2,w=10).grid(row=5,column=3,sticky="w",padx=4)
+        f.rowconfigure(1,weight=1)
+
+    def _filter(self,text):
+        self.lb.delete(0,"end")
+        for name in self._vyapari_list:
+            if text.lower() in name.lower():
+                self.lb.insert("end",name)
 
     def _run(self):
+        selected=[self.lb.get(i) for i in self.lb.curselection()]
         self.destroy()
-        VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),self.vv.get(),self.all_var.get())
+        VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),selected,self.all_var.get())
 
 
 class VyapariPurchaseResult(tk.Toplevel):
-    def __init__(self,master,d1,d2,vyapari,all_dates):
+    def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.configure(bg=BG); self.geometry("1000x580")
         self._rows=[]
@@ -3259,7 +3284,9 @@ class VyapariPurchaseResult(tk.Toplevel):
                 fd=parse_date(d1); td=parse_date(d2)
                 q+=" AND vb.bill_date BETWEEN ? AND ?"; params+=[fd,td]
             except: pass
-        if vyapari: q+=" AND p.name=?"; params.append(vyapari)
+        if vyaparis:
+            placeholders=",".join("?" for _ in vyaparis)
+            q+=f" AND p.name IN ({placeholders})"; params+=list(vyaparis)
         q+=" ORDER BY vb.bill_date,vb.bill_no"
         self._rows=conn.execute(q,params).fetchall(); conn.close()
 
