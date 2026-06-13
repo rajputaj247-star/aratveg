@@ -2467,10 +2467,13 @@ class VyapariBill(Child):
         self._refresh_kbill_table(); self._calc()
 
     def _refresh_data(self):
-        """Re-fetch vyapari list for selected date and reload linked kisan bills."""
+        """Re-fetch vyapari list for selected date and reload linked kisan bills
+        only if a vyapari is already properly selected (exact match)."""
         self._refs()
         self._refresh_vyapari_by_date()
-        self._auto_load_kisan_bills()
+        vs = self.v["vyapari"].get().strip()
+        if vs and vs in self.vyapari_map:
+            self._auto_load_kisan_bills()
 
     def _new(self):
         self.linked_bills=[]; self.kbill_tbl.load([])
