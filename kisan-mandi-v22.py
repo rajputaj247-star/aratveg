@@ -6,10 +6,14 @@ Login: admin / 123
 """
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
-import sqlite3, hashlib, os, shutil
+import sqlite3, hashlib, os, shutil, sys
 from datetime import datetime, date
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# When running as a PyInstaller .exe, __file__ doesn't exist — use the exe's location instead
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH  = os.path.join(BASE_DIR, "mandi_data.db")
 
 BG    = "#f0f0f0"
