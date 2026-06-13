@@ -849,30 +849,10 @@ class Child(tk.Toplevel):
         # Register with MDI taskbar
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR.register(self, title)
-        # Raise new window to top
+        # Raise new window to top without touching other windows
         self.lift()
-        # Flag: True when user explicitly clicked ⊟; prevents Unmap handler
-        # from restoring the window.
+        # Flag: True when user explicitly clicked ⊟ or taskbar toggle
         self._user_minimized = False
-        self._restoring = False   # cooldown to avoid OS-minimize restore loop
-
-        def _on_os_unmap(event):
-            if event.widget is not self: return
-            if _MDI_TASKBAR is None: return
-            if self not in _MDI_TASKBAR._items: return
-            # If user minimized intentionally, don't fight it
-            if self._user_minimized: return
-            # Cooldown: skip if a restore is already pending
-            if self._restoring: return
-            self._restoring = True
-            def _restore():
-                if self.winfo_exists() and not self._user_minimized:
-                    self.deiconify()
-                    self.lift()
-                self._restoring = False
-            self.after(100, _restore)
-
-        self.bind("<Unmap>", _on_os_unmap)
 
     def _mdi_minimize(self):
         # Set flag BEFORE withdraw so the Unmap handler knows it's intentional
