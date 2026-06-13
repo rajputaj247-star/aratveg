@@ -2197,19 +2197,26 @@ class KisanBill(Child):
         if not thermal:
             return "\n".join(lines)
 
-        # ── TAKPATTI (minimal: Kisan, Date, bag weights, Net Wg, Bill No) ──
+        # ── TAKPATTI ──────────────────────────────────────────────────────
+        SR_W = 4          # width of Sr column
+        WT_W = W - SR_W - 2   # width of Weight column (2-space gap)
+
         tlines = []
         tlines.append(SEP)
         tlines.append(f"Trn. No.: {trn_no}")
-        tlines.append(f"Kisan   : {kname_clean}")
+        tlines.append(fit("Kisan   : ", kname_clean))
         tlines.append(f"Date    : {trn_date}")
         tlines.append(SEP)
         if self.bag_rows:
-            tlines.append(f"{'Sr':<4}{'Weight':>10}")
-            for i, r in enumerate(self.bag_rows):
-                tlines.append(f"{i+1:<4}{fmt_n(r['qty']):>10}")
+            # Header: Sr centered, Weight right-aligned
+            tlines.append(f"{'Sr':^{SR_W}}  {'Weight':>{WT_W}}")
             tlines.append(SEP)
-        tlines.append(rrow("Net Weight", net_wg))
+            for i, r in enumerate(self.bag_rows):
+                tlines.append(f"{i+1:^{SR_W}}  {fmt_n(r['qty']):>{WT_W}}")
+            tlines.append(SEP)
+            # Total Weight aligns value with Weight column (right edge = W)
+            tlines.append(rrow("Total Weight", total_wt))
+        tlines.append(rrow("Net Weight  ", net_wg))
         tlines.append(SEP2)
         tlines.append("")
         return "\n".join(tlines)
