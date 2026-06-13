@@ -2198,8 +2198,13 @@ class KisanBill(Child):
             return "\n".join(lines)
 
         # ── TAKPATTI ──────────────────────────────────────────────────────
-        SR_W = 4          # width of Sr column
-        WT_W = W - SR_W - 2   # width of Weight column (2-space gap)
+        SR_W  = 4   # Sr number column
+        WT_COL = 12  # fixed-width value column (right side) — "Weight" header
+                     # and every weight value occupy exactly these 12 chars
+        #  layout: Sr(4) | spacer(W-SR_W-WT_COL=26) | Weight(12)  = 42
+
+        def _wt(v):
+            return f"{float(v):>{WT_COL}.3f}"   # always 12 chars, 3 decimals
 
         tlines = []
         tlines.append(SEP)
@@ -2208,15 +2213,19 @@ class KisanBill(Child):
         tlines.append(f"Date    : {trn_date}")
         tlines.append(SEP)
         if self.bag_rows:
-            # Header: Sr centered, Weight right-aligned
-            tlines.append(f"{'Sr':^{SR_W}}  {'Weight':>{WT_W}}")
+            # "Sr" centered in SR_W, "Weight" right-aligned in WT_COL — same fixed column
+            tlines.append(
+                f"{'Sr':^{SR_W}}{'':>{W - SR_W - WT_COL}}{'Weight':>{WT_COL}}"
+            )
             tlines.append(SEP)
             for i, r in enumerate(self.bag_rows):
-                tlines.append(f"{i+1:^{SR_W}}  {fmt_n(r['qty']):>{WT_W}}")
+                tlines.append(
+                    f"{i+1:^{SR_W}}{'':>{W - SR_W - WT_COL}}{_wt(r['qty'])}"
+                )
             tlines.append(SEP)
-            # Total Weight aligns value with Weight column (right edge = W)
-            tlines.append(rrow("Total Weight", total_wt))
-        tlines.append(rrow("Net Weight  ", net_wg))
+            # Summary labels left-aligned; values in same WT_COL right column
+            tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt)}")
+        tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg)}")
         tlines.append(SEP2)
         tlines.append("")
         return "\n".join(tlines)
