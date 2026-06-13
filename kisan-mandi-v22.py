@@ -2536,19 +2536,13 @@ class VyapariBill(Child):
                        command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
         self._vb_editable.append(e_cl)
 
-        lbl(bf,"VARDANA RATE").grid(row=3,column=2,sticky="e",padx=(8,2),pady=2)
-        e_vr=fld(bf,self.v["vardana_rate"],w=4); e_vr.grid(row=3,column=3,sticky="w",padx=2)
-        e_vr.bind("<FocusOut>",lambda e:self._calc()); e_vr.bind("<Return>",lambda e:self._calc())
-        fld(bf,self.v["vardana"],w=7,readonly=True).grid(row=3,column=5,sticky="w",padx=2)
-        self._vb_editable.append(e_vr)
-
         for i,(label,key,ro) in enumerate([
             ("MANDI TAX","mandi_tax",False),
             ("OTHER CHARGES","other_charges",False),
             ("TOTAL AMT.","total_amt",True),
             ("LESS AMT.","less_amt",False)]):
-            lbl(bf,label).grid(row=4+i,column=2,sticky="e",padx=(8,2),pady=2)
-            e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=4+i,column=3,columnspan=3,sticky="w",padx=2)
+            lbl(bf,label).grid(row=3+i,column=2,sticky="e",padx=(8,2),pady=2)
+            e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=3+i,column=3,columnspan=3,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._vb_editable.append(e)
@@ -2558,9 +2552,9 @@ class VyapariBill(Child):
         e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
         self._vb_editable.append(e_ja)
 
-        lbl(bf,"NET AMT.",font=FN_B).grid(row=8,column=2,sticky="e",padx=(8,2),pady=4)
+        lbl(bf,"NET AMT.",font=FN_B).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
         tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=3,columnspan=3,sticky="w",padx=2,pady=4)
+                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=3,columnspan=3,sticky="w",padx=2,pady=4)
 
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
