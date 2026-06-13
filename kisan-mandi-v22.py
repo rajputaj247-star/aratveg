@@ -2575,7 +2575,7 @@ class VyapariBill(Child):
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
         self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=2)
-        self.bags_sum_tbl.pack(fill="both",expand=True,padx=2,pady=(0,2))
+        self.bags_sum_tbl.pack(fill="x",expand=False,padx=2,pady=(0,2))
 
         self._edit_mode=True
         self._new()
