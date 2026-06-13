@@ -1004,7 +1004,7 @@ class KisanBill(Child):
 
     def __init__(self,master):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
-        self.resizable(True,True); self.minsize(600,380)
+        self.resizable(True,True)
         # Apply colour scheme to window and toolbar
         self.configure(bg=self.KB_LIGHT)
         self.tb.configure(bg=self.KB_DARK)
@@ -1951,7 +1951,6 @@ class SearchKisanBill(tk.Toplevel):
 class VyapariBill(Child):
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
-        self.minsize(640,480)
         self.resizable(True,True)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
