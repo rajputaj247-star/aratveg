@@ -1889,7 +1889,7 @@ class KisanBill(Child):
                 s = f"{av:.3f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
-        W = 30  # receipt width
+        W = 32  # receipt width (slightly wider to fit labels + values)
         SEP  = "-" * W
         SEP2 = "=" * W
 
@@ -1901,7 +1901,12 @@ class KisanBill(Child):
             pad = W - len(label) - len(n)
             return label + " " * max(pad, 1) + n
 
-        # ── KISAN BILL (matches Image 2 exactly) ──────────────────────
+        def fit(prefix, text):
+            """Single line: prefix + text, truncated to W chars."""
+            line = f"{prefix}{text}"
+            return line[:W] if len(line) > W else line
+
+        # ── KISAN BILL ────────────────────────────────────────────────
         total_bags  = len(self.bag_rows)
         total_wt    = sum(r["qty"] for r in self.bag_rows)
         net_wg      = float(self.v["net_wg"].get() or 0)
@@ -1915,31 +1920,36 @@ class KisanBill(Child):
         kiraya_rate_p = float(self.v["kiraya_rate"].get() or 0)
         freight_p   = float(self.v["freight"].get() or 0)
 
+        VAL_W = W - 11   # value column width (label col = 9 + ": " = 11)
+
+        def drow(label, val, prefix=""):
+            """Format: LABEL   :        VALUE"""
+            s = prefix + fmt_n(val)
+            return f"{label:<9}: {s:>{VAL_W}}"
+
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {trn_date}")
         lines.append(f"Bill No.: {trn_no}")
-        lines.append(f"Kisan   : {kname_clean}")
-        lines.append(f"Item    : {item_name}")
+        lines.append(fit("Kisan   : ", kname_clean))
+        lines.append(fit("Item    : ", item_name))
         lines.append(SEP)
-        lines.append(f"{'Bags Qty':<9}: {fmt_n(total_bags):>18}")
-        lines.append(f"{'NET WG.':<9}: {fmt_n(net_wg):>18}")
-        lines.append(f"{'Rate':<9}: {fmt_n(rate_disp):>18}")
-        lines.append(f"{'Amount':<9}: {fmt_n(amount):>18}")
-        # ── Deductions below Amount ────────────────────────────────────
+        lines.append(drow("Bags Qty", total_bags))
+        lines.append(drow("NET WG.", net_wg))
+        lines.append(drow("Rate", rate_disp))
+        lines.append(drow("Amount", amount))
         if old_bal_p:
-            lines.append(f"{'OLD BAL':<9}: {fmt_n(old_bal_p):>18}")
+            lines.append(drow("OLD BAL", old_bal_p))
         if advance_p:
-            lines.append(f"{'ADVANCE':<9}: {'-'+fmt_n(advance_p):>18}")
+            lines.append(drow("ADVANCE", advance_p, "-"))
         if kiraya_rate_p:
-            lines.append(f"{'KIRAYA':<9}: {'-'+fmt_n(kiraya_p):>18}")
+            lines.append(drow("KIRAYA", kiraya_p, "-"))
         if freight_p:
-            lines.append(f"{'BHADA':<9}: {'-'+fmt_n(freight_p):>18}")
-        lines.append("")
-        lines.append(f"{'':>30}")
-        lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
+            lines.append(drow("BHADA", freight_p, "-"))
+        if cc_cl:
+            lines.append(drow("CC+CL", cc_cl, "-"))
         lines.append(SEP)
-        lines.append(f"{'Net Amount':<9}: {int(round(float(net_amt or 0))):>18}")
+        lines.append(drow("Net Amount", int(round(net_amt))))
         lines.append(SEP2)
 
         if not thermal:
