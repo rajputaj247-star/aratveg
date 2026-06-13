@@ -2112,93 +2112,92 @@ class VyapariBill(Child):
         left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,4))
         right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=False)
 
-        # ── LEFT: linked kisan bills grid ─────────────────────────────
+        # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=4); self.kbill_tbl.pack(fill="both",expand=True)
+        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x")
 
-        # Kisan bills are auto-fetched when vyapari is selected; no manual add/remove
-
-        # Bottom left totals grid (2-column layout matching screenshot)
-        bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=3)
+        # ── LEFT bottom: two-column field grid ────────────────────────
+        bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
         self._vb_editable=[]
-        for i,(label,key,ro) in enumerate([
-            ("TOTAL BAGS","total_bags",True),("BAGS RETURN","bags_return",False),
-            ("NET BAGS","net_bags",True),("TOTAL WG.","total_wg",True),
-            ("NET WG.","net_wg",True),("NET FACT.","net_fact",False)]):
-            r=i//2; c=(i%2)*3
-            lbl(bf,label).grid(row=r,column=c,sticky="e",padx=4,pady=2)
-            e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=c+1,sticky="w",padx=2)
+
+        # Left column: TOTAL BAGS, BAGS RETURN, NET BAGS, TOTAL WG., NET WG., NET FACT., NARRATION
+        left_fields=[
+            ("TOTAL BAGS","total_bags",True),
+            ("BAGS RETURN","bags_return",False),
+            ("NET BAGS","net_bags",True),
+            ("TOTAL WG.","total_wg",True),
+            ("NET WG.","net_wg",True),
+            ("NET FACT.","net_fact",False),
+        ]
+        for r,(label,key,ro) in enumerate(left_fields):
+            lbl(bf,label).grid(row=r,column=0,sticky="e",padx=(4,2),pady=2)
+            e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=1,sticky="w",padx=2)
             if not ro and key=="bags_return": e.bind("<FocusOut>",lambda ev:self._calc())
             if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
             if not ro: self._vb_editable.append(e)
 
-        lbl(bf,"NARRATION").grid(row=3,column=0,sticky="e",padx=4,pady=2)
-        e_narr=fld(bf,self.v["narration"],w=20); e_narr.grid(row=3,column=1,sticky="w",padx=2)
+        lbl(bf,"NARRATION").grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
+        e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
         self._vb_editable.append(e_narr)
-        lbl(bf,"JAALI AMT.").grid(row=3,column=3,sticky="e",padx=4,pady=2)
-        e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=3,column=4,sticky="w",padx=2)
-        e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
-        self._vb_editable.append(e_ja)
 
-        # Amounts block (right side of left column)
-        af=tk.Frame(left,bg=BG); af.pack(fill="x",pady=2)
-        lbl(af,"AMOUNT",anchor="w").grid(row=0,column=0,sticky="w",padx=4,pady=2)
-        fld(af,self.v["amount"],w=12,readonly=True).grid(row=0,column=1,columnspan=3,sticky="w",padx=4,pady=2)
+        # Right column: AMOUNT, CC Amt, CL Amt, VARDANA, MANDI TAX, OTHER CHARGES, TOTAL AMT., LESS AMT., NET AMT.
+        lbl(bf,"AMOUNT").grid(row=0,column=2,sticky="e",padx=(8,2),pady=2)
+        fld(bf,self.v["amount"],w=12,readonly=True).grid(row=0,column=3,columnspan=2,sticky="w",padx=2)
 
-        lbl(af,"CC Amt",anchor="w").grid(row=1,column=0,sticky="w",padx=4,pady=2)
-        e_cc=fld(af,self.v["cc_amt_pct"],w=4); e_cc.grid(row=1,column=1,sticky="w",padx=2)
+        lbl(bf,"CC Amt").grid(row=1,column=2,sticky="e",padx=(8,2),pady=2)
+        e_cc=fld(bf,self.v["cc_amt_pct"],w=4); e_cc.grid(row=1,column=3,sticky="w",padx=2)
         e_cc.bind("<FocusOut>",lambda e:self._calc())
-        lbl(af,"%").grid(row=1,column=2,sticky="w")
-        fld(af,self.v["cc_amt"],w=8,readonly=True).grid(row=1,column=3,sticky="w",padx=4)
+        lbl(bf,"%").grid(row=1,column=4,sticky="w")
+        fld(bf,self.v["cc_amt"],w=7,readonly=True).grid(row=1,column=5,sticky="w",padx=2)
         self._vb_editable.append(e_cc)
 
-        lbl(af,"CL Amt",anchor="w").grid(row=2,column=0,sticky="w",padx=4,pady=2)
-        e_cl=fld(af,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=1,sticky="w",padx=2)
+        lbl(bf,"CL Amt").grid(row=2,column=2,sticky="e",padx=(8,2),pady=2)
+        e_cl=fld(bf,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=3,sticky="w",padx=2)
         e_cl.bind("<FocusOut>",lambda e:self._calc())
-        lbl(af,"%").grid(row=2,column=2,sticky="w")
-        fld(af,self.v["cl_amt"],w=8,readonly=True).grid(row=2,column=3,sticky="w",padx=4)
-        tk.Checkbutton(af,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",7),
-                       command=self._calc,justify="center").grid(row=2,column=4,sticky="w",padx=2)
+        fld(bf,self.v["cl_amt"],w=7,readonly=True).grid(row=2,column=5,sticky="w",padx=2)
+        tk.Checkbutton(bf,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",7),
+                       command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
         self._vb_editable.append(e_cl)
 
-        # Vardana Rate input row (auto-calculates vardana = bags * rate)
-        lbl(af,"VARDANA RATE",anchor="w").grid(row=3,column=0,sticky="w",padx=4,pady=2)
-        e_vr=fld(af,self.v["vardana_rate"],w=6); e_vr.grid(row=3,column=1,sticky="w",padx=2,pady=2)
+        lbl(bf,"VARDANA RATE").grid(row=3,column=2,sticky="e",padx=(8,2),pady=2)
+        e_vr=fld(bf,self.v["vardana_rate"],w=4); e_vr.grid(row=3,column=3,sticky="w",padx=2)
         e_vr.bind("<FocusOut>",lambda e:self._calc()); e_vr.bind("<Return>",lambda e:self._calc())
-        lbl(af,"VARDANA AMT",anchor="w").grid(row=3,column=2,sticky="w",padx=2,pady=2)
-        fld(af,self.v["vardana"],w=8,readonly=True).grid(row=3,column=3,sticky="w",padx=2,pady=2)
+        fld(bf,self.v["vardana"],w=7,readonly=True).grid(row=3,column=5,sticky="w",padx=2)
         self._vb_editable.append(e_vr)
 
         for i,(label,key,ro) in enumerate([
             ("MANDI TAX","mandi_tax",False),
-            ("OTHER CHARGES","other_charges",False),("TOTAL AMT.","total_amt",True),
+            ("OTHER CHARGES","other_charges",False),
+            ("TOTAL AMT.","total_amt",True),
             ("LESS AMT.","less_amt",False)]):
-            lbl(af,label,anchor="w").grid(row=4+i,column=0,sticky="w",padx=4,pady=2)
-            e=fld(af,self.v[key],w=12,readonly=ro); e.grid(row=4+i,column=1,columnspan=3,sticky="w",padx=4,pady=2)
+            lbl(bf,label).grid(row=4+i,column=2,sticky="e",padx=(8,2),pady=2)
+            e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=4+i,column=3,columnspan=3,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._vb_editable.append(e)
 
-        lbl(af,"NET AMT.",font=FN_B,anchor="w").grid(row=8,column=0,sticky="w",padx=4,pady=4)
-        tk.Entry(af,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=1,columnspan=3,sticky="w",padx=4,pady=4)
+        lbl(bf,"JAALI AMT.").grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
+        e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=7,column=1,sticky="w",padx=2)
+        e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
+        self._vb_editable.append(e_ja)
 
-        # ── RIGHT: kisan bag detail panel (matching screenshot exactly) ─
-        # Top: Weight | BagType | Bag_Rate | KTrnNo | Kisan  table
+        lbl(bf,"NET AMT.",font=FN_B).grid(row=8,column=2,sticky="e",padx=(8,2),pady=4)
+        tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
+                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=3,columnspan=3,sticky="w",padx=2,pady=4)
+
+        # ── RIGHT: kisan bag detail tables (reduced height) ───────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
-        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=4)
+        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=3)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
-        # VARDANA AMT label
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,font=FN,anchor="w")
         self.vardana_lbl.pack(anchor="w",padx=4,pady=2)
 
-        # Bottom: BagsQty | BagType | BagsAmt | BagsWg  table
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
-        self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=4)
+        self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=3)
         self.bags_sum_tbl.pack(fill="both",expand=True,padx=2,pady=(0,2))
 
         self._edit_mode=True
