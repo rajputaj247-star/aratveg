@@ -1948,8 +1948,8 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,520); self.centre()
-        self.minsize(760,440)
+        super().__init__(master,"Vyapari Bill",920,620); self.centre()
+        self.minsize(760,600)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
@@ -2177,9 +2177,9 @@ class VyapariBill(Child):
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._vb_editable.append(e)
 
-        lbl(af,"NET AMT.",font=FN_B,anchor="w").grid(row=9,column=0,sticky="w",padx=4,pady=4)
+        lbl(af,"NET AMT.",font=FN_B,anchor="w").grid(row=8,column=0,sticky="w",padx=4,pady=4)
         tk.Entry(af,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=9,column=1,columnspan=3,sticky="w",padx=4,pady=4)
+                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=1,columnspan=3,sticky="w",padx=4,pady=4)
 
         # ── RIGHT: kisan bag detail panel (matching screenshot exactly) ─
         # Top: Weight | BagType | Bag_Rate | KTrnNo | Kisan  table
