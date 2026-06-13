@@ -1003,9 +1003,7 @@ class KisanBill(Child):
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",760,440); self.centre()
-        self.minsize(640,400)
-        self.resizable(True,True)
+        super().__init__(master,"Kisan Bill",820,460); self.centre()
         # Apply colour scheme to window and toolbar
         self.configure(bg=self.KB_LIGHT)
         self.tb.configure(bg=self.KB_DARK)
@@ -1383,7 +1381,7 @@ class KisanBill(Child):
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
         left=tk.Frame(split,bg=KL); left.pack(side="left",fill="both",expand=True,padx=(0,8))
-        right=tk.Frame(split,bg=KL,width=140); right.pack(side="right",fill="both",expand=False)
+        right=tk.Frame(split,bg=KL,width=285); right.pack(side="right",fill="both",expand=False)
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
@@ -1412,32 +1410,28 @@ class KisanBill(Child):
                 self._bot2_entries[key]=e
 
         # Right amounts
-        rf=tk.Frame(right,bg=KL,padx=4,pady=4); rf.pack(fill="both",expand=True)
+        rf=tk.Frame(right,bg=KL,padx=8,pady=4); rf.pack(fill="both",expand=True)
         self._rf_entries={}
         for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True),("OLD BAL.","old_bal",False),("ADVANCE","advance",False)]):
-            klbl(rf,label,anchor="w").grid(row=i*2,column=0,sticky="w",padx=2,pady=(2,0))
-            e=fld(rf,self.v[key],w=11,readonly=ro); e.grid(row=i*2+1,column=0,columnspan=3,sticky="w",padx=2,pady=(0,2))
+            klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
+            e=fld(rf,self.v[key],w=12,readonly=ro); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._rf_entries[key]=e
-        # C-L BY NET checkbox placed directly below CC+CL field (row 3)
-        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=("Tahoma",7,"bold"),command=self._calc).grid(row=3,column=0,columnspan=3,sticky="w",padx=2,pady=0)
+        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
 
-        # KIRAYA row — tight margins around @
-        klbl(rf,"KIRAYA",anchor="w").grid(row=10,column=0,sticky="w",padx=2,pady=(4,0))
-        krow=tk.Frame(rf,bg=KL); krow.grid(row=11,column=0,columnspan=3,sticky="w",pady=(0,2))
-        fld(krow,self.v["kiraya"],w=6,readonly=True).pack(side="left",padx=(2,1))
-        tk.Label(krow,text="@",bg=KL,fg=KA,font=FN_B).pack(side="left",padx=2)
-        e_kr=fld(krow,self.v["kiraya_rate"],w=5); e_kr.pack(side="left",padx=(1,2))
+        klbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
+        fld(rf,self.v["kiraya"],w=6,readonly=True).grid(row=5,column=1,sticky="w",padx=(4,0),pady=2)
+        tk.Label(rf,text="@",bg=KL,fg=KA,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
+        e_kr=fld(rf,self.v["kiraya_rate"],w=5); e_kr.grid(row=5,column=3,sticky="w",padx=(1,2),pady=2)
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
-
-        klbl(rf,"BHADA",anchor="w").grid(row=12,column=0,sticky="w",padx=2,pady=(4,0))
-        e_fr=fld(rf,self.v["freight"],w=11); e_fr.grid(row=13,column=0,columnspan=3,sticky="w",padx=2,pady=(0,2))
+        klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
+        e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=6,column=1,sticky="w",padx=4,pady=2)
         e_fr.bind("<FocusOut>",lambda e:self._calc())
-        tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=2,pady=2).grid(row=14,column=0,sticky="w",padx=2,pady=(4,0))
-        tk.Entry(rf,textvariable=self.v["net_amt"],width=11,font=("Tahoma",10,"bold"),
-                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=15,column=0,columnspan=3,sticky="w",padx=2,pady=(0,4))
+        tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
+        tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
+                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
