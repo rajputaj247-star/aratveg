@@ -1418,12 +1418,13 @@ class KisanBill(Child):
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._rf_entries[key]=e
-        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
+        tk.Checkbutton(rf,text="C-L\nBY\nNET",variable=self.cl_by_net,bg=KL,fg=KB,font=("Tahoma",7,"bold"),command=self._calc,justify="center").grid(row=1,column=2,sticky="w",padx=2)
 
         klbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
-        fld(rf,self.v["kiraya"],w=6,readonly=True).grid(row=5,column=1,sticky="w",padx=(4,0),pady=2)
-        tk.Label(rf,text="@",bg=KL,fg=KA,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
-        e_kr=fld(rf,self.v["kiraya_rate"],w=5); e_kr.grid(row=5,column=3,sticky="w",padx=(1,2),pady=2)
+        krow=tk.Frame(rf,bg=KL); krow.grid(row=5,column=1,columnspan=3,sticky="w",pady=2)
+        fld(krow,self.v["kiraya"],w=6,readonly=True).pack(side="left",padx=(0,0))
+        tk.Label(krow,text="@",bg=KL,fg=KA,font=FN_B).pack(side="left",padx=1)
+        e_kr=fld(krow,self.v["kiraya_rate"],w=5); e_kr.pack(side="left",padx=(0,0))
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
         klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
