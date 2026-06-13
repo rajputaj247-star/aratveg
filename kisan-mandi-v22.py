@@ -322,12 +322,15 @@ def frow(parent, label, var, row, col=0, w=18, readonly=False, show=""):
 
 class Table(tk.Frame):
     def __init__(self, parent, cols, widths=None, height=14, **kw):
-        super().__init__(parent, bg=BG, relief="solid", bd=1, **kw)
+        # Outer border: use highlightthickness — works on all platforms
+        super().__init__(parent, bg="#999999",
+                         highlightthickness=1, highlightbackground="#888888", **kw)
         st = ttk.Style()
+        # Use "clam" theme layout for this style so borders actually render
         st.configure("M.Treeview", background=WHITE, foreground="black",
-                      rowheight=22, fieldbackground=WHITE, font=FN, borderwidth=1)
+                      rowheight=23, fieldbackground=WHITE, font=FN)
         st.configure("M.Treeview.Heading", background="#c0d8f0",
-                      foreground=BLUE, font=FN_B, relief="groove", borderwidth=1)
+                      foreground=BLUE, font=FN_B, relief="raised", padding=(4,3))
         st.map("M.Treeview", background=[("selected",SEL)], foreground=[("selected",WHITE)])
         self.tv = ttk.Treeview(self, columns=cols, show="headings",
                                 style="M.Treeview", height=height, selectmode="browse")
@@ -338,11 +341,13 @@ class Table(tk.Frame):
         vsb = ttk.Scrollbar(self, orient="vertical", command=self.tv.yview)
         hsb = ttk.Scrollbar(self, orient="horizontal", command=self.tv.xview)
         self.tv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        # Alternating rows: white and light blue — row separator visible via bg="#999999" frame
         self.tv.tag_configure("odd",  background="#ffffff")
-        self.tv.tag_configure("even", background="#f0f5ff")
+        self.tv.tag_configure("even", background="#ddeeff")
         vsb.pack(side="right", fill="y")
         hsb.pack(side="bottom", fill="x")
-        self.tv.pack(fill="both", expand=True)
+        # Pack treeview with 1px gap so the gray frame shows as a border
+        self.tv.pack(fill="both", expand=True, padx=1, pady=1)
 
     def load(self, rows):
         for i in self.tv.get_children(): self.tv.delete(i)
@@ -2915,11 +2920,6 @@ class AamadResult(tk.Toplevel):
               "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC+CL":66,"Net Amt":78}
 
         # Use extended selectmode for multi-select
-        st=ttk.Style()
-        st.configure("M.Treeview",background=WHITE,foreground="black",rowheight=22,
-                      fieldbackground=WHITE,font=FN,borderwidth=1)
-        st.configure("M.Treeview.Heading",background="#c0d8f0",foreground=BLUE,font=FN_B,relief="groove",borderwidth=1)
-        st.map("M.Treeview",background=[("selected",SEL)],foreground=[("selected",WHITE)])
         self.tv=ttk.Treeview(self,columns=cols,show="headings",style="M.Treeview",
                               height=18,selectmode="extended")
         for c in cols:
