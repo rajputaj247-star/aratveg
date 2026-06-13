@@ -2475,8 +2475,11 @@ class VyapariBill(Child):
         self.v["bill_date"].trace_add("write",
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
+        # width 52 → 36 (−30%); NoInsert style hides the blinking cursor
+        _vs = ttk.Style(); _vs.configure("NoInsert.TCombobox", insertwidth=0)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
-                               width=52,font=FN,state="readonly",height=8)
+                               width=36,font=FN,state="readonly",height=8,
+                               style="NoInsert.TCombobox")
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="ew",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
