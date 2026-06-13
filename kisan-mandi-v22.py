@@ -847,8 +847,17 @@ class Child(tk.Toplevel):
         # Register with MDI taskbar
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR.register(self, title)
-        # Raise on top without hiding other windows
+        # Raise new window to top
         self.lift()
+        # After OS settles, restore any windows it may have auto-minimized
+        def _restore_others():
+            if _MDI_TASKBAR is None: return
+            for w, (color, container, _) in list(_MDI_TASKBAR._items.items()):
+                if w is self or not w.winfo_exists(): continue
+                # Only restore if NOT user-minimized (user-minimized = grey bg)
+                if container.cget("bg") != "#888888":
+                    w.deiconify()
+        self.after(120, _restore_others)
 
     def _mdi_minimize(self):
         self.withdraw()
