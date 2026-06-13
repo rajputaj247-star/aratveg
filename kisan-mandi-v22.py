@@ -3194,14 +3194,21 @@ class AamadResult(tk.Toplevel):
 
 
 class VyapariPurchaseRegister(tk.Toplevel):
+    MAX_SEL = 4
+
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
-        self.configure(bg=BG); self.geometry("500x400"); self.grab_set()
+        self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
+        tbtn(tb,"Clear",self._clear_all).pack(side="left",padx=4)
         tbtn(tb,"Cancel",self.destroy).pack(side="left",padx=4)
-        f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
+
+        f=tk.Frame(self,bg=CREAM,padx=16,pady=12,bd=1,relief="sunken")
+        f.pack(fill="both",expand=True,padx=10,pady=10)
+
+        # ── date row ──
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         fld(f,self.d1,w=13).grid(row=0,column=1,sticky="w",padx=4)
@@ -3209,45 +3216,96 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         fld(f,self.d2,w=13).grid(row=0,column=3,sticky="w",padx=4)
         self.all_var=tk.IntVar()
-        tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
-        conn=get_db()
-        self._vyapari_list=[r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
-        conn.close()
-        lbl(f,"Vyapari",bg=CREAM).grid(row=1,column=0,sticky="ne",padx=6,pady=4)
-        lbl(f,"(Ctrl+Click / Shift+Click\nfor multiple)",bg=CREAM,fg="#666666").grid(row=2,column=0,sticky="ne",padx=6)
-        lb_frame=tk.Frame(f,bg=CREAM)
-        lb_frame.grid(row=1,column=1,columnspan=4,rowspan=3,sticky="nsew",padx=4,pady=4)
-        lb_sb=ttk.Scrollbar(lb_frame,orient="vertical")
-        self.lb=tk.Listbox(lb_frame,selectmode="extended",font=FN,height=8,
-                           yscrollcommand=lb_sb.set,exportselection=False,
-                           bd=1,relief="solid",highlightthickness=0)
-        lb_sb.config(command=self.lb.yview)
-        lb_sb.pack(side="right",fill="y")
-        self.lb.pack(side="left",fill="both",expand=True)
-        for name in self._vyapari_list:
-            self.lb.insert("end",name)
-        # Search filter
-        lbl(f,"Search",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(4,2))
-        sv=tk.StringVar()
-        sv.trace_add("write",lambda *_:self._filter(sv.get()))
-        fld(f,sv,w=30).grid(row=4,column=1,columnspan=4,sticky="w",padx=4,pady=(4,2))
-        lbl(f,"V. Bill From",bg=CREAM).grid(row=5,column=0,sticky="e",padx=6,pady=4)
-        self.vbn1=tk.StringVar()
-        fld(f,self.vbn1,w=10).grid(row=5,column=1,sticky="w",padx=4)
-        lbl(f,"To",bg=CREAM).grid(row=5,column=2,sticky="e",padx=4)
-        self.vbn2=tk.StringVar()
-        fld(f,self.vbn2,w=10).grid(row=5,column=3,sticky="w",padx=4)
-        f.rowconfigure(1,weight=1)
+        tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
 
-    def _filter(self,text):
-        self.lb.delete(0,"end")
+        # ── search box ──
+        lbl(f,"Search Vyapari",bg=CREAM).grid(row=1,column=0,sticky="e",padx=6,pady=(8,2))
+        self._sv=tk.StringVar()
+        self._sv.trace_add("write",lambda *_:self._filter())
+        fld(f,self._sv,w=32).grid(row=1,column=1,columnspan=4,sticky="w",padx=4,pady=(8,2))
+
+        # ── selection counter label ──
+        self._sel_lbl=tk.StringVar(value="Selected: 0 / 4")
+        tk.Label(f,textvariable=self._sel_lbl,bg=CREAM,fg=BLUE,font=FN_B).grid(
+            row=2,column=0,columnspan=5,sticky="w",padx=6,pady=(2,4))
+
+        # ── scrollable checkbox list ──
+        outer=tk.Frame(f,bd=1,relief="solid",bg="#cccccc")
+        outer.grid(row=3,column=0,columnspan=5,sticky="nsew",padx=4,pady=4)
+        f.rowconfigure(3,weight=1)
+        f.columnconfigure(4,weight=1)
+
+        canvas=tk.Canvas(outer,bg=WHITE,highlightthickness=0)
+        vsb=ttk.Scrollbar(outer,orient="vertical",command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side="right",fill="y")
+        canvas.pack(side="left",fill="both",expand=True)
+
+        self._cb_frame=tk.Frame(canvas,bg=WHITE)
+        self._cb_win=canvas.create_window((0,0),window=self._cb_frame,anchor="nw")
+        self._cb_frame.bind("<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>",
+            lambda e: canvas.itemconfig(self._cb_win,width=e.width))
+        canvas.bind("<Button-4>",lambda e:canvas.yview_scroll(-1,"units"))
+        canvas.bind("<Button-5>",lambda e:canvas.yview_scroll( 1,"units"))
+        canvas.bind("<MouseWheel>",lambda e:canvas.yview_scroll(int(-e.delta/120),"units"))
+        self._canvas=canvas
+
+        conn=get_db()
+        self._vyapari_list=[r["name"] for r in conn.execute(
+            "SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+        conn.close()
+
+        # IntVar per vyapari; trace each to enforce max-4 and update counter
+        self._vars={}
         for name in self._vyapari_list:
-            if text.lower() in name.lower():
-                self.lb.insert("end",name)
+            v=tk.IntVar()
+            v.trace_add("write",lambda *_, n=name: self._on_toggle(n))
+            self._vars[name]=v
+        self._build_checkboxes(self._vyapari_list)
+
+        # ── bill range ──
+        lbl(f,"V. Bill From",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(6,4))
+        self.vbn1=tk.StringVar()
+        fld(f,self.vbn1,w=10).grid(row=4,column=1,sticky="w",padx=4)
+        lbl(f,"To",bg=CREAM).grid(row=4,column=2,sticky="e",padx=4)
+        self.vbn2=tk.StringVar()
+        fld(f,self.vbn2,w=10).grid(row=4,column=3,sticky="w",padx=4)
+
+    def _build_checkboxes(self, names):
+        for w in self._cb_frame.winfo_children(): w.destroy()
+        for name in names:
+            tk.Checkbutton(self._cb_frame,text=name,variable=self._vars[name],
+                           bg=WHITE,fg="black",font=FN,anchor="w",
+                           activebackground="#e8f0ff").pack(fill="x",padx=6,pady=1)
+
+    def _filter(self):
+        txt=self._sv.get().lower()
+        filtered=[n for n in self._vyapari_list if txt in n.lower()]
+        self._build_checkboxes(filtered)
+
+    def _on_toggle(self, name):
+        selected=self._selected()
+        if len(selected)>self.MAX_SEL:
+            # Revert the just-checked box
+            self._vars[name].set(0)
+            messagebox.showwarning("Maximum 4",
+                f"You can select a maximum of {self.MAX_SEL} vyaparis.",parent=self)
+            return
+        self._sel_lbl.set(f"Selected: {len(selected)} / {self.MAX_SEL}")
+
+    def _selected(self):
+        return [n for n,v in self._vars.items() if v.get()]
+
+    def _clear_all(self):
+        for v in self._vars.values(): v.set(0)
+        self._sel_lbl.set("Selected: 0 / 4")
 
     def _run(self):
-        selected=[self.lb.get(i) for i in self.lb.curselection()]
+        selected=self._selected()
         self.destroy()
+        VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),selected,self.all_var.get())
         VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),selected,self.all_var.get())
 
 
