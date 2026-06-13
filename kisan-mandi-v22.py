@@ -2204,7 +2204,8 @@ class KisanBill(Child):
         #  layout: Sr(4) | spacer(W-SR_W-WT_COL=26) | Weight(12)  = 42
 
         def _wt(v):
-            return f"{float(v):>{WT_COL}.3f}"   # always 12 chars, 3 decimals
+            s = f"{float(v):.2f}".rstrip('0').rstrip('.')
+            return f"{s:>{WT_COL}}"
 
         tlines = []
         tlines.append(SEP)
