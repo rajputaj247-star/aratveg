@@ -833,6 +833,9 @@ class Child(tk.Toplevel):
                 return
         _OPEN_WINDOWS[key] = self
         super().__init__(master)
+        # Withdraw immediately so the OS never gets a chance to auto-iconify
+        # other windows when this one appears. We deiconify at the end.
+        self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
         self._mdi_title = title
@@ -846,13 +849,14 @@ class Child(tk.Toplevel):
         tk.Button(self.tb, text="⊟", command=self._mdi_minimize,
                   bg=BG, fg="#333333", font=("Tahoma",11), relief="flat",
                   cursor="hand2", padx=4, pady=0).pack(side="right", padx=2)
+        # Flag: True when user explicitly clicked ⊟ or taskbar toggle
+        self._user_minimized = False
         # Register with MDI taskbar
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR.register(self, title)
-        # Raise new window to top without touching other windows
+        # Now show the window — other windows are already stable so OS won't touch them
+        self.deiconify()
         self.lift()
-        # Flag: True when user explicitly clicked ⊟ or taskbar toggle
-        self._user_minimized = False
 
     def _mdi_minimize(self):
         # Set flag BEFORE withdraw so the Unmap handler knows it's intentional
