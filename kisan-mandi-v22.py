@@ -1948,8 +1948,9 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,620); self.centre()
-        self.minsize(760,600)
+        super().__init__(master,"Vyapari Bill",920,580); self.centre()
+        self.minsize(640,480)
+        self.resizable(True,True)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
@@ -2115,7 +2116,7 @@ class VyapariBill(Child):
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x")
+        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
@@ -2186,14 +2187,14 @@ class VyapariBill(Child):
         tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=3,columnspan=3,sticky="w",padx=2,pady=4)
 
-        # ── RIGHT: kisan bag detail tables (reduced height) ───────────
+        # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
         self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=3)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,font=FN,anchor="w")
-        self.vardana_lbl.pack(anchor="w",padx=4,pady=2)
+        self.vardana_lbl.pack(anchor="w",padx=4,pady=1)
 
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
