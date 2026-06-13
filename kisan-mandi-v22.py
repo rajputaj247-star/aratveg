@@ -2562,15 +2562,16 @@ class VyapariBill(Child):
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
-        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=3)
+        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=2)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
-        self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,font=FN,anchor="w")
-        self.vardana_lbl.pack(anchor="w",padx=4,pady=1)
+        self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,
+                                  font=("Tahoma",8),anchor="w")
+        self.vardana_lbl.pack(anchor="w",padx=4,pady=0)
 
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
-        self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=3)
+        self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=2)
         self.bags_sum_tbl.pack(fill="both",expand=True,padx=2,pady=(0,2))
 
         self._edit_mode=True
