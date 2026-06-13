@@ -3,40 +3,83 @@ title KisanMandi - Build EXE
 color 0A
 
 echo ============================================
-echo   KisanMandi - Build Script
+echo   KisanMandi - Build Script (Win7 Ready)
 echo ============================================
 echo.
 
-:: Step 1 - Check Python
-python --version >nul 2>&1
-if errorlevel 1 (
-    py --version >nul 2>&1
-    if errorlevel 1 (
-        echo ERROR: Python not found. Install from https://python.org
-        pause
-        exit /b 1
-    )
-    set PYTHON=py
-) else (
-    set PYTHON=python
-)
-echo [OK] Python found.
+:: ── Find Python 3.8 first (Windows 7 compatible) ─────────────────
+set PYTHON=
 
-:: Step 2 - Install PyInstaller if not present
+:: Try py launcher with 3.8
+py -3.8 --version >nul 2>&1
+if not errorlevel 1 (
+    set PYTHON=py -3.8
+    echo [OK] Found Python 3.8 - Windows 7 compatible build.
+    goto :found_python
+)
+
+:: Try python38 directly
+python38 --version >nul 2>&1
+if not errorlevel 1 (
+    set PYTHON=python38
+    echo [OK] Found Python 3.8 - Windows 7 compatible build.
+    goto :found_python
+)
+
+:: Fallback: check if default python is 3.8
+python --version 2>&1 | find "3.8" >nul
+if not errorlevel 1 (
+    set PYTHON=python
+    echo [OK] Found Python 3.8 - Windows 7 compatible build.
+    goto :found_python
+)
+
+:: No Python 3.8 found - warn user
 echo.
+echo ============================================
+echo   WARNING: Python 3.8 NOT found!
+echo ============================================
+echo   The EXE will NOT work on Windows 7.
+echo   To support Windows 7, install Python 3.8:
+echo   https://www.python.org/downloads/release/python-3810/
+echo ============================================
+echo.
+echo Falling back to default Python (Windows 10/11 only)...
+echo.
+
+:: Try default python
+python --version >nul 2>&1
+if not errorlevel 1 ( set PYTHON=python & goto :found_python )
+py --version >nul 2>&1
+if not errorlevel 1 ( set PYTHON=py & goto :found_python )
+
+echo ERROR: No Python found at all. Install Python first.
+pause
+exit /b 1
+
+:found_python
+echo Using: %PYTHON%
+echo.
+
+:: ── Install PyInstaller ───────────────────────────────────────────
 echo Installing PyInstaller...
 %PYTHON% -m pip install pyinstaller --quiet
+if errorlevel 1 (
+    echo ERROR: Failed to install PyInstaller.
+    pause
+    exit /b 1
+)
 echo [OK] PyInstaller ready.
 
-:: Step 3 - Clean old build files
+:: ── Clean old build files ─────────────────────────────────────────
 echo.
 echo Cleaning old build files...
-if exist "build"         rmdir /s /q "build"
-if exist "dist"          rmdir /s /q "dist"
+if exist "build"           rmdir /s /q "build"
+if exist "dist"            rmdir /s /q "dist"
 if exist "KisanMandi.spec" del /q "KisanMandi.spec"
 echo [OK] Cleaned.
 
-:: Step 4 - Build EXE
+:: ── Build EXE ────────────────────────────────────────────────────
 echo.
 echo Building EXE... (this may take 1-2 minutes)
 echo.
@@ -49,7 +92,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: Step 5 - Copy DB next to EXE
+:: ── Copy DB next to EXE ──────────────────────────────────────────
 echo.
 echo Copying database...
 if exist "mandi_data.db" (
@@ -59,17 +102,16 @@ if exist "mandi_data.db" (
     echo WARNING: mandi_data.db not found - copy it manually to the dist folder.
 )
 
-:: Done
+:: ── Done ─────────────────────────────────────────────────────────
 echo.
 echo ============================================
 echo   BUILD COMPLETE!
 echo ============================================
 echo.
 echo Your files are ready in the  dist\  folder:
-echo   - KisanMandi.exe
-echo   - mandi_data.db
+echo   dist\KisanMandi.exe
+echo   dist\mandi_data.db
 echo.
-echo You can move the entire dist folder anywhere.
-echo Both files must stay together.
+echo Both files must stay together in the same folder.
 echo.
 pause
