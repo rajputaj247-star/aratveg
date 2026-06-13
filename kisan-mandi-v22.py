@@ -377,6 +377,104 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _html_system_print(text, title="Print", company=""):
+    """
+    Save receipt as HTML, open in default browser.
+    Browser shows its native Print dialog (printer, orientation, paper size).
+    """
+    import tempfile, webbrowser, html as _html
+
+    # Convert plain text to HTML preserving spaces/newlines
+    escaped = _html.escape(text)
+    lines_html = escaped.replace("\n", "<br>\n")
+
+    html_content = f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{_html.escape(title)}</title>
+  <style>
+    /* Screen view */
+    body {{
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      background: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      padding: 30px;
+    }}
+    .receipt {{
+      background: white;
+      padding: 18px 22px;
+      min-width: 340px;
+      max-width: 520px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+      border-radius: 4px;
+      white-space: pre;
+      line-height: 1.55;
+    }}
+    .receipt-title {{
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 10px;
+      font-family: Tahoma, sans-serif;
+    }}
+    .hint {{
+      font-family: Tahoma, sans-serif;
+      font-size: 11px;
+      color: #555;
+      text-align: center;
+      margin-top: 18px;
+    }}
+
+    /* Print styles — only the receipt content, no page chrome */
+    @media print {{
+      body {{
+        background: none;
+        padding: 0;
+        display: block;
+      }}
+      .receipt {{
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+        max-width: 100%;
+        font-size: 11px;
+        line-height: 1.4;
+      }}
+      .receipt-title, .hint {{ display: none; }}
+    }}
+  </style>
+</head>
+<body>
+  <div>
+    <div class="receipt-title">{_html.escape(company or title)}</div>
+    <div class="receipt">{lines_html}</div>
+    <div class="hint">
+      Use your browser's Print dialog (Ctrl+P) to choose printer,
+      paper size, and orientation (Portrait / Landscape).
+    </div>
+  </div>
+  <script>
+    // Auto-open print dialog after page loads
+    window.onload = function() {{
+      setTimeout(function() {{ window.print(); }}, 400);
+    }};
+  </script>
+</body>
+</html>
+"""
+
+    tmp = tempfile.NamedTemporaryFile(
+        mode='w', suffix='.html', delete=False, encoding='utf-8',
+        prefix="MandiPrint_"
+    )
+    tmp.write(html_content)
+    tmp.close()
+    webbrowser.open(f"file:///{tmp.name.replace(os.sep, '/')}")
+
+# ─────────────────────────────────────────────────────────────────────────────
+
 # ── WIDGETS ────────────────────────────────────────────────────────
 def lbl(parent, text, **kw):
     return tk.Label(parent, text=text, bg=kw.pop("bg",BG),
@@ -2190,30 +2288,34 @@ class KisanBill(Child):
             except:
                 messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
+        tk.Button(bf, text="System Print",
+                  command=lambda: _html_system_print(bill_text, title, get_company().get("name","")),
+                  bg="#00796B", fg=WHITE, font=FN_B,
+                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
                   command=lambda: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=4)
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print",
                   command=print_bill,
                   bg="#2196F3", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
                   command=save_txt,
                   bg="#4CAF50", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="📝  Notepad",
                   command=open_notepad,
                   bg="#FF9800", fg=WHITE, font=FN_B,
-                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
                   command=lambda: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
-                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close",
                   command=win.destroy,
                   bg=BTN, fg="black", font=FN,
-                  relief="raised", bd=2, padx=8, cursor="hand2").pack(side="right", padx=6)
+                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="right", padx=4)
 
     def _copy(self, win, text):
         win.clipboard_clear(); win.clipboard_append(text)
@@ -3014,26 +3116,30 @@ class VyapariBill(Child):
 
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
+        tk.Button(bf, text="System Print",
+                  command=lambda: _html_system_print(bill_text, "Vyapari Bill", comp_name),
+                  bg="#00796B", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
                   command=lambda: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="left", padx=4)
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print", command=do_print,
                   bg="#2196F3", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="left", padx=2)
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="left", padx=2)
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="📝  Notepad", command=do_notepad,
                   bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="left", padx=2)
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
                   command=lambda: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
-                  relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
+                  relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close", command=win.destroy,
                   bg=BTN, fg="black", font=FN, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="right", padx=6)
+                  padx=6, cursor="hand2").pack(side="right", padx=4)
 
 
 
@@ -3371,12 +3477,13 @@ class AamadResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="right",padx=6)
+        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
 class VyapariPurchaseRegister(tk.Toplevel):
@@ -3652,12 +3759,13 @@ class VyapariPurchaseResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="right",padx=6)
+        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
 class VoucherRpt(tk.Toplevel):
