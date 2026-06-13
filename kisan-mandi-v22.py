@@ -2568,8 +2568,12 @@ class VyapariBill(Child):
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
-        # Hide blinking insertion cursor in the internal entry widget
-        self.after(100, lambda: self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0'))
+        # Permanently hide blinking insertion cursor — apply immediately and on every focus
+        def _hide_cursor(*_):
+            try: self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0')
+            except Exception: pass
+        self.after(50, _hide_cursor)
+        self.vcb.bind("<FocusIn>", _hide_cursor)
 
         self._refresh_vyapari_by_date()
 
