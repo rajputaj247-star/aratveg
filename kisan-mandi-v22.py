@@ -2221,7 +2221,7 @@ class KisanBill(Child):
         win = tk.Toplevel(self)
         win.title(title)
         win.configure(bg=WHITE)
-        win.geometry("340x480" if not thermal else "340x560")
+        win.geometry("520x520" if not thermal else "520x560")
         win.resizable(True, True)
 
         # Header bar
@@ -2231,9 +2231,13 @@ class KisanBill(Child):
                  font=("Courier New", 10, "bold")).pack()
 
         # Bill preview — monospaced, looks like thermal slip
-        txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=14, pady=10, relief="flat", width=34)
-        txt.pack(fill="both", expand=True)
+        _sf = tk.Frame(win, bg=WHITE); _sf.pack(fill="both", expand=True)
+        _sb = tk.Scrollbar(_sf, orient="vertical"); _sb.pack(side="right", fill="y")
+        txt = tk.Text(_sf, font=("Courier New", 10), bg=WHITE, fg="black",
+                      padx=10, pady=10, relief="flat", width=46,
+                      yscrollcommand=_sb.set, wrap="none")
+        txt.pack(side="left", fill="both", expand=True)
+        _sb.config(command=txt.yview)
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
 
@@ -3057,7 +3061,7 @@ class VyapariBill(Child):
         win = tk.Toplevel(self)
         win.title("Vyapari Bill Print")
         win.configure(bg=WHITE)
-        win.geometry("400x520")
+        win.geometry("560x560")
         win.resizable(True, True)
 
         hf = tk.Frame(win, bg=BLUE, pady=4)
@@ -3065,9 +3069,13 @@ class VyapariBill(Child):
         tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
                  font=("Courier New", 10, "bold")).pack()
 
-        txt = tk.Text(win, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=10, pady=10, relief="flat", width=W+2)
-        txt.pack(fill="both", expand=True)
+        _sf2 = tk.Frame(win, bg=WHITE); _sf2.pack(fill="both", expand=True)
+        _sb2 = tk.Scrollbar(_sf2, orient="vertical"); _sb2.pack(side="right", fill="y")
+        txt = tk.Text(_sf2, font=("Courier New", 10), bg=WHITE, fg="black",
+                      padx=10, pady=10, relief="flat", width=46,
+                      yscrollcommand=_sb2.set, wrap="none")
+        txt.pack(side="left", fill="both", expand=True)
+        _sb2.config(command=txt.yview)
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
 
@@ -3451,9 +3459,14 @@ class AamadResult(tk.Toplevel):
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
-        win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("520x580")
-        txt=tk.Text(win,font=("Courier New",9),bg=WHITE,padx=10,pady=8,relief="flat")
-        txt.pack(fill="both",expand=True); txt.insert("1.0",text); txt.config(state="disabled")
+        win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("600x580")
+        sf=tk.Frame(win,bg=WHITE); sf.pack(fill="both",expand=True)
+        sb=tk.Scrollbar(sf,orient="vertical"); sb.pack(side="right",fill="y")
+        txt=tk.Text(sf,font=("Courier New",9),bg=WHITE,padx=10,pady=8,relief="flat",
+                    width=56,yscrollcommand=sb.set,wrap="none")
+        txt.pack(side="left",fill="both",expand=True)
+        sb.config(command=txt.yview)
+        txt.insert("1.0",text); txt.config(state="disabled")
         f=tk.Frame(win,bg=WHITE,pady=6); f.pack(fill="x")
         def do_print():
             tmp=tempfile.NamedTemporaryFile(mode='w',suffix='.txt',delete=False,
@@ -3734,9 +3747,14 @@ class VyapariPurchaseResult(tk.Toplevel):
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
-        win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("520x560")
-        txt=tk.Text(win,font=("Courier New",9),bg=WHITE,padx=10,pady=8,relief="flat")
-        txt.pack(fill="both",expand=True); txt.insert("1.0",text); txt.config(state="disabled")
+        win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("600x560")
+        sf=tk.Frame(win,bg=WHITE); sf.pack(fill="both",expand=True)
+        sb=tk.Scrollbar(sf,orient="vertical"); sb.pack(side="right",fill="y")
+        txt=tk.Text(sf,font=("Courier New",9),bg=WHITE,padx=10,pady=8,relief="flat",
+                    width=56,yscrollcommand=sb.set,wrap="none")
+        txt.pack(side="left",fill="both",expand=True)
+        sb.config(command=txt.yview)
+        txt.insert("1.0",text); txt.config(state="disabled")
         f=tk.Frame(win,bg=WHITE,pady=6); f.pack(fill="x")
         def do_print():
             tmp=tempfile.NamedTemporaryFile(mode='w',suffix='.txt',delete=False,encoding='utf-8',prefix=fname+"_")
