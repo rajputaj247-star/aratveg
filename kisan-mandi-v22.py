@@ -2491,7 +2491,7 @@ class VyapariBill(Child):
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="both",expand=True)
+        self.kbill_tbl=Table(left,cols1,wids1,height=2); self.kbill_tbl.pack(fill="both",expand=True)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
