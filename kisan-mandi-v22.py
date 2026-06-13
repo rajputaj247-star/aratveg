@@ -346,14 +346,17 @@ class Table(tk.Frame):
     _ODD_BG  = "#ffffff"
     _EVEN_BG = "#ddeeff"
 
-    def __init__(self, parent, cols, widths=None, height=14, **kw):
+    def __init__(self, parent, cols, widths=None, height=14, multiselect=False, **kw):
         super().__init__(parent, bg="#555555", bd=2, relief="solid", **kw)
-        self._cols    = cols
-        self._widths  = widths or {}
-        self._rows    = []
-        self._sel_idx = None
-        self._dbl_cbs = []
-        self._sel_cbs = []
+        self._cols        = cols
+        self._widths      = widths or {}
+        self._rows        = []
+        self._sel_idx     = None        # single-select index
+        self._sel_set     = set()       # multi-select indices
+        self._last_click  = None        # for Shift+click range
+        self._multiselect = multiselect
+        self._dbl_cbs     = []
+        self._sel_cbs     = []
 
         inner = tk.Frame(self, bg="#555555")
         inner.pack(fill="both", expand=True, padx=1, pady=1)
@@ -413,10 +416,11 @@ class Table(tk.Frame):
         for _, cx, cw in geom:
             cv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
         for i, _ in enumerate(self._rows):
-            y  = H + i * RH
-            if i == self._sel_idx: bg = SEL
-            elif i % 2 == 0:       bg = self._ODD_BG
-            else:                   bg = self._EVEN_BG
+            y   = H + i * RH
+            sel = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
+            if sel:              bg = SEL
+            elif i % 2 == 0:    bg = self._ODD_BG
+            else:                bg = self._EVEN_BG
             for _, cx, cw in geom:
                 cv.create_rectangle(cx, y, cx+cw, y+RH, fill=bg, outline="")
 
@@ -424,8 +428,9 @@ class Table(tk.Frame):
         for col, cx, _ in geom:
             cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
         for i, row in enumerate(self._rows):
-            y  = H + i * RH
-            fg = WHITE if i == self._sel_idx else "black"
+            y   = H + i * RH
+            sel = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
+            fg  = WHITE if sel else "black"
             for (_, cx, cw), val in zip(geom, row):
                 cv.create_text(cx+6, y+RH//2,
                                text=str(val) if val is not None else "",
@@ -454,11 +459,25 @@ class Table(tk.Frame):
 
     def _click(self, event):
         idx = self._row_at(event.y)
-        if idx is not None:
+        if idx is None:
+            return
+        if self._multiselect:
+            ctrl  = (event.state & 0x4) != 0
+            shift = (event.state & 0x1) != 0
+            if ctrl:
+                if idx in self._sel_set: self._sel_set.discard(idx)
+                else:                    self._sel_set.add(idx)
+            elif shift and self._last_click is not None:
+                lo, hi = sorted((self._last_click, idx))
+                self._sel_set = set(range(lo, hi + 1))
+            else:
+                self._sel_set = {idx}
+            self._last_click = idx
+        else:
             self._sel_idx = idx
-            self._redraw()
-            for cb in self._sel_cbs:
-                self.after(0, lambda f=cb: f(event))
+        self._redraw()
+        for cb in self._sel_cbs:
+            self.after(0, lambda f=cb: f(event))
 
     def _dblclick(self, event):
         idx = self._row_at(event.y)
@@ -470,8 +489,10 @@ class Table(tk.Frame):
 
     # ── public API ─────────────────────────────────────────────────
     def load(self, rows):
-        self._rows    = [list(r) for r in rows]
-        self._sel_idx = None
+        self._rows       = [list(r) for r in rows]
+        self._sel_idx    = None
+        self._sel_set    = set()
+        self._last_click = None
         self.after(1, self._redraw)
 
     def selected(self):
@@ -481,6 +502,11 @@ class Table(tk.Frame):
 
     def selected_index(self):
         return self._sel_idx
+
+    def selected_items(self):
+        """Return list of value-lists for all selected rows (multi-select)."""
+        return [self._rows[i] for i in sorted(self._sel_set)
+                if i < len(self._rows)]
 
     def on_double(self, fn): self._dbl_cbs.append(fn)
     def on_select(self, fn): self._sel_cbs.append(fn)
@@ -3039,18 +3065,8 @@ class AamadResult(tk.Toplevel):
         wids={"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
               "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC+CL":66,"Net Amt":78}
 
-        # Use extended selectmode for multi-select
-        self.tv=ttk.Treeview(self,columns=cols,show="headings",style="M.Treeview",
-                              height=18,selectmode="extended")
-        for c in cols:
-            self.tv.heading(c,text=c,anchor="w")
-            self.tv.column(c,width=wids.get(c,80),minwidth=30,anchor="w")
-        vsb=ttk.Scrollbar(self,orient="vertical",command=self.tv.yview)
-        hsb=ttk.Scrollbar(self,orient="horizontal",command=self.tv.xview)
-        self.tv.configure(yscrollcommand=vsb.set,xscrollcommand=hsb.set)
-        vsb.pack(side="right",fill="y"); hsb.pack(side="bottom",fill="x")
-        self.tv.pack(fill="both",expand=True,padx=6,pady=4)
-        self.tv.tag_configure("odd",background=ROW1); self.tv.tag_configure("even",background=ROW2)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True)
+        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -3077,25 +3093,24 @@ class AamadResult(tk.Toplevel):
         q+=" ORDER BY kb.trn_date,kb.trn_no"
         self._rows=conn.execute(q,params).fetchall(); conn.close()
 
-        for i,r in enumerate(self._rows):
-            tag="odd" if i%2==0 else "even"
-            def fn(v):
-                v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-            self.tv.insert("","end",values=(
+        def fn(v):
+            v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+        table_rows=[]
+        for r in self._rows:
+            table_rows.append((
                 r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
-                fn(r["rate"]),fn(r['amount']),fn(r['cc_cl']),
-                fn(r['net_amt'])),tags=(tag,))
+                fn(r["rate"]),fn(r['amount']),fn(r['cc_cl']),fn(r['net_amt'])))
+        self.tbl.load(table_rows)
 
         tw=sum(r["net_wg"] for r in self._rows); ta=sum(r["net_amt"] for r in self._rows)
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Wt: {tw:.3f} KG   Net Amt: Rs.{ta:,.0f}   |   Select rows to print")
 
     def _get_selected_rows(self):
-        sel=self.tv.selection()
+        sel=self.tbl.selected_items()
         if not sel: return []
         selected=[]
-        for item in sel:
-            vals=self.tv.item(item)["values"]
+        for vals in sel:
             trn_no=str(vals[0])
             for r in self._rows:
                 if r["trn_no"]==trn_no: selected.append(r); break
@@ -3219,17 +3234,8 @@ class VyapariPurchaseResult(tk.Toplevel):
         cols=("Bill No","Date","Vyapari","Total Bags","Net Wg","Amount","CC","CL","Net Amt")
         wids={"Bill No":80,"Date":82,"Vyapari":200,"Total Bags":72,"Net Wg":80,"Amount":90,"CC":75,"CL":75,"Net Amt":90}
 
-        self.tv=ttk.Treeview(self,columns=cols,show="headings",style="M.Treeview",
-                              height=18,selectmode="extended")
-        for c in cols:
-            self.tv.heading(c,text=c,anchor="w")
-            self.tv.column(c,width=wids.get(c,80),minwidth=30,anchor="w")
-        vsb=ttk.Scrollbar(self,orient="vertical",command=self.tv.yview)
-        hsb=ttk.Scrollbar(self,orient="horizontal",command=self.tv.xview)
-        self.tv.configure(yscrollcommand=vsb.set,xscrollcommand=hsb.set)
-        vsb.pack(side="right",fill="y"); hsb.pack(side="bottom",fill="x")
-        self.tv.pack(fill="both",expand=True,padx=6,pady=4)
-        self.tv.tag_configure("odd",background=ROW1); self.tv.tag_configure("even",background=ROW2)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True)
+        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -3250,25 +3256,24 @@ class VyapariPurchaseResult(tk.Toplevel):
         q+=" ORDER BY vb.bill_date,vb.bill_no"
         self._rows=conn.execute(q,params).fetchall(); conn.close()
 
-        for i,r in enumerate(self._rows):
-            tag="odd" if i%2==0 else "even"
-            def fn(v):
-                v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-            self.tv.insert("","end",values=(
+        def fn(v):
+            v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+        table_rows=[]
+        for r in self._rows:
+            table_rows.append((
                 r["bill_no"],fmt_date(r["bill_date"]),r["name"],r["total_bags"],
                 fn(r['net_wg']),fn(r['amount']),
-                fn(r['cc_amt']),fn(r['cl_amt']),
-                fn(r['net_amt'])),tags=(tag,))
+                fn(r['cc_amt']),fn(r['cl_amt']),fn(r['net_amt'])))
+        self.tbl.load(table_rows)
 
         ta=sum(r["net_amt"] for r in self._rows)
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{ta:,.0f}   |   Select rows to print")
 
     def _get_selected_rows(self):
-        sel=self.tv.selection()
+        sel=self.tbl.selected_items()
         if not sel: return []
         selected=[]
-        for item in sel:
-            vals=self.tv.item(item)["values"]
+        for vals in sel:
             bill_no=str(vals[0])
             for r in self._rows:
                 if r["bill_no"]==bill_no: selected.append(r); break
