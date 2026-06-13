@@ -320,7 +320,98 @@ def frow(parent, label, var, row, col=0, w=18, readonly=False, show=""):
     return e
     return e
 
-class _TvProxy:
+import calendar as _cal
+
+class CalendarPicker(tk.Toplevel):
+    """Lightweight popup calendar — no external dependencies."""
+    def __init__(self, master, current_dt, callback):
+        super().__init__(master)
+        self.overrideredirect(True)
+        self.configure(bg="#dddddd", bd=2, relief="solid")
+        self._cb  = callback
+        self._yr  = current_dt.year
+        self._mo  = current_dt.month
+        self._sel = current_dt
+        self._build()
+        # Position just below the widget that triggered it
+        self.update_idletasks()
+        rx = master.winfo_rootx()
+        ry = master.winfo_rooty() + master.winfo_height()
+        sw = master.winfo_screenwidth()
+        pw = self.winfo_width()
+        if rx + pw > sw: rx = sw - pw - 4
+        self.geometry(f"+{rx}+{ry}")
+        self.lift(); self.grab_set()
+        self.bind("<Escape>", lambda e: self.destroy())
+
+    def _build(self):
+        for w in self.winfo_children(): w.destroy()
+        # ── header ──
+        hdr = tk.Frame(self, bg="#003399")
+        hdr.pack(fill="x")
+        tk.Button(hdr, text="◀", command=self._prev,
+                  bg="#003399", fg=WHITE, font=FN_B, relief="flat",
+                  bd=0, cursor="hand2", padx=6).pack(side="left")
+        tk.Label(hdr, text=f"{_cal.month_name[self._mo]}  {self._yr}",
+                 bg="#003399", fg=WHITE, font=FN_B, width=16).pack(side="left", expand=True)
+        tk.Button(hdr, text="▶", command=self._next,
+                  bg="#003399", fg=WHITE, font=FN_B, relief="flat",
+                  bd=0, cursor="hand2", padx=6).pack(side="right")
+        # ── day-name row ──
+        body = tk.Frame(self, bg="#dddddd")
+        body.pack(padx=4, pady=4)
+        for i, d in enumerate(["Mo","Tu","We","Th","Fr","Sa","Su"]):
+            tk.Label(body, text=d, font=FN_B, bg="#c0d8f0", fg=BLUE,
+                     width=3, relief="flat").grid(row=0, column=i, padx=1, pady=1)
+        # ── day buttons ──
+        weeks = _cal.monthcalendar(self._yr, self._mo)
+        today = date.today()
+        for r, week in enumerate(weeks, start=1):
+            for c, day in enumerate(week):
+                if day == 0:
+                    tk.Label(body, text="", bg="#dddddd", width=3).grid(row=r, column=c, padx=1, pady=1)
+                    continue
+                d = date(self._yr, self._mo, day)
+                is_sel   = (d == self._sel)
+                is_today = (d == today)
+                bg = SEL if is_sel else ("#ffffaa" if is_today else WHITE)
+                fg = WHITE if is_sel else ("red" if is_today else "black")
+                tk.Button(body, text=str(day), width=3, font=FN,
+                          bg=bg, fg=fg, relief="flat", bd=0, cursor="hand2",
+                          command=lambda dt=d: self._pick(dt)
+                          ).grid(row=r, column=c, padx=1, pady=1)
+
+    def _prev(self):
+        self._mo -= 1
+        if self._mo < 1: self._mo = 12; self._yr -= 1
+        self._build()
+
+    def _next(self):
+        self._mo += 1
+        if self._mo > 12: self._mo = 1; self._yr += 1
+        self._build()
+
+    def _pick(self, dt):
+        self._sel = dt
+        self.destroy()
+        self._cb(dt)
+
+
+def cal_btn(parent, date_var, trigger_widget=None, **kw):
+    """Return a small 📅 button that opens CalendarPicker for *date_var*."""
+    def _open():
+        try:    cur = parse_date(date_var.get())
+        except: cur = date.today()
+        ref = trigger_widget or btn
+        CalendarPicker(ref, cur,
+                       lambda dt: date_var.set(dt.strftime("%d-%m-%Y")))
+    btn = tk.Button(parent, text="📅", command=_open,
+                    font=("Tahoma", 8), relief="flat", bd=0,
+                    cursor="hand2", padx=2, pady=0, **kw)
+    return btn
+
+
+
     """Proxy so that external code doing tbl.tv.bind(...) also registers
     the callback on the Canvas widget that handles all rendering."""
     def __init__(self, hidden_tv, canvas):
@@ -1152,6 +1243,7 @@ class KisanBill(Child):
     KB_DARK  = "#10367D"   # header bar, borders, labels
     KB_LIGHT = "#EBEBEB"   # main background, field bg
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
+    _sticky_date = None    # persists across new bills within same session
 
     def __init__(self,master):
         super().__init__(master,"Kisan Bill",820,460); self.centre()
@@ -1225,7 +1317,11 @@ class KisanBill(Child):
         klbl(top,"Trn. No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["trn_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         klbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
-        fld(top,self.v["trn_date"],w=12).grid(row=0,column=3,sticky="w",padx=2)
+        _td_frame=tk.Frame(top,bg=self.KB_LIGHT); _td_frame.grid(row=0,column=3,sticky="w",padx=2)
+        _td_entry=fld(_td_frame,self.v["trn_date"],w=12); _td_entry.pack(side="left")
+        cal_btn(_td_frame,self.v["trn_date"],_td_entry,bg=self.KB_LIGHT).pack(side="left",padx=(1,0))
+        self.v["trn_date"].trace_add("write",
+            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()))
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
         make_combo_clickable(self.item_cb)
@@ -1720,7 +1816,7 @@ class KisanBill(Child):
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
-        self.v["trn_date"].set(date.today().strftime("%d-%m-%Y"))
+        self.v["trn_date"].set(KisanBill._sticky_date or date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
@@ -2102,6 +2198,8 @@ class SearchKisanBill(tk.Toplevel):
 #  VYAPARI BILL
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
+    _sticky_date = None    # persists across new bills within same session
+
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
         self.resizable(True,True)
@@ -2169,10 +2267,14 @@ class VyapariBill(Child):
         lbl(top,"Bill No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["bill_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         lbl(top,"Bill Date").grid(row=0,column=2,sticky="e",padx=3)
-        self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
-        self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
+        _bd_frame=tk.Frame(top,bg=BG); _bd_frame.grid(row=0,column=3,sticky="w",padx=2)
+        self._bill_date_entry = fld(_bd_frame,self.v["bill_date"],w=12)
+        self._bill_date_entry.pack(side="left")
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
         self._bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
+        cal_btn(_bd_frame,self.v["bill_date"],self._bill_date_entry).pack(side="left",padx=(1,0))
+        self.v["bill_date"].trace_add("write",
+            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()))
         lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=52,font=FN)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
@@ -2479,7 +2581,7 @@ class VyapariBill(Child):
         self.linked_bills=[]; self.kbill_tbl.load([])
         for k in self.v: self.v[k].set("")
         self.v["bill_no"].set(next_no("vyapari_bills","bill_no"))
-        self.v["bill_date"].set(date.today().strftime("%d-%m-%Y"))
+        self.v["bill_date"].set(VyapariBill._sticky_date or date.today().strftime("%d-%m-%Y"))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
