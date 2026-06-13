@@ -832,7 +832,7 @@ class Child(tk.Toplevel):
                 existing.focus_force()
                 return
         _OPEN_WINDOWS[key] = self
-        super().__init__(master)
+        super().__init__()   # no master → no OS parent-child link; clicking home won't iconify children
         # Withdraw immediately so the OS never gets a chance to auto-iconify
         # other windows when this one appears. We deiconify at the end.
         self.withdraw()
