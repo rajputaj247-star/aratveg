@@ -1151,6 +1151,7 @@ class KisanBill(Child):
     # UI colour palette (not used in prints)
     KB_DARK  = "#10367D"   # header bar, borders, labels
     KB_LIGHT = "#EBEBEB"   # main background, field bg
+    _sticky_date = None    # persists selected date across new bills in the same session
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
@@ -1720,7 +1721,10 @@ class KisanBill(Child):
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
-        self.v["trn_date"].set(date.today().strftime("%d-%m-%Y"))
+        _d = KisanBill._sticky_date or date.today().strftime("%d-%m-%Y")
+        self.v["trn_date"].set(_d)
+        self.v["trn_date"].trace_add("write",
+            lambda *_: setattr(KisanBill, "_sticky_date", self.v["trn_date"].get()))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
@@ -2102,6 +2106,8 @@ class SearchKisanBill(tk.Toplevel):
 #  VYAPARI BILL
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
+    _sticky_date = None    # persists selected date across new bills in the same session
+
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
         self.resizable(True,True)
@@ -2479,7 +2485,10 @@ class VyapariBill(Child):
         self.linked_bills=[]; self.kbill_tbl.load([])
         for k in self.v: self.v[k].set("")
         self.v["bill_no"].set(next_no("vyapari_bills","bill_no"))
-        self.v["bill_date"].set(date.today().strftime("%d-%m-%Y"))
+        _d = VyapariBill._sticky_date or date.today().strftime("%d-%m-%Y")
+        self.v["bill_date"].set(_d)
+        self.v["bill_date"].trace_add("write",
+            lambda *_: setattr(VyapariBill, "_sticky_date", self.v["bill_date"].get()))
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
