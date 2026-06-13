@@ -2476,6 +2476,7 @@ class VyapariBill(Child):
                                width=52,font=FN,state="readonly")
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
+        self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
 
         self._refresh_vyapari_by_date()
 
