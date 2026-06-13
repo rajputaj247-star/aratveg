@@ -2053,6 +2053,9 @@ class VyapariBill(Child):
                     if i<self._vdrop.size():
                         self._vdrop.selection_clear(0,"end"); self._vdrop.selection_set(i)
                         self._vdrop.activate(i); self._vdrop.see(i)
+                else:
+                    # Open list on Down arrow without shifting focus away from entry
+                    _vdrop_show(self.vyapari_list)
                 return "break"
             if e.keysym=="Up":
                 if self._vdrop_visible:
@@ -2091,7 +2094,7 @@ class VyapariBill(Child):
         self.vcb.bind("<Return>",_vcb_enter)
         self.vcb.bind("<FocusOut>",lambda e:self.after(150,_vdrop_hide))
         self.vcb.bind("<Escape>",lambda e:_vdrop_hide())
-        self.vcb.bind("<Button-1>",lambda e:self.vcb.event_generate('<Down>'))
+        self.vcb.bind("<Button-1>",lambda e:(_vdrop_show(self.vyapari_list) if not self._vdrop_visible else _vdrop_hide()))
         self.vcb.bind("<<ComboboxSelected>>",lambda e:(
             self.vcb.selection_clear(), self.vcb.icursor("end"),
             self.vcb.__setitem__("values",self.vyapari_list),
@@ -2200,7 +2203,7 @@ class VyapariBill(Child):
 
         self._edit_mode=True
         self._new()
-        self.after(150, lambda: (self.vcb.focus(), self.vcb.event_generate('<Down>')))
+        self.after(150, lambda: self.vcb.focus())
 
     def _calc(self):
         try:
@@ -2337,7 +2340,7 @@ class VyapariBill(Child):
                 try: w.config(state="normal")
                 except: pass
         self._edit_mode=True
-        self.after(100, lambda: (self.vcb.focus(), self.vcb.event_generate('<Down>')))
+        self.after(100, lambda: self.vcb.focus())
 
     def _set_view_mode(self):
         self._edit_mode=False
