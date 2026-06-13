@@ -3253,17 +3253,24 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self._canvas=canvas
 
         conn=get_db()
-        self._vyapari_list=[r["name"] for r in conn.execute(
+        self._all_vyapari_list=[r["name"] for r in conn.execute(
             "SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
         conn.close()
+        self._vyapari_list=[]   # date-filtered subset, populated by _reload_list
 
-        # IntVar per vyapari; trace each to enforce max-4 and update counter
+        # IntVar per vyapari (all merchants); trace each for max-4 and counter
         self._vars={}
-        for name in self._vyapari_list:
+        for name in self._all_vyapari_list:
             v=tk.IntVar()
             v.trace_add("write",lambda *_, n=name: self._on_toggle(n))
             self._vars[name]=v
-        self._build_checkboxes(self._vyapari_list)
+
+        # Wire date fields + All checkbox to reload list
+        self.d1.trace_add("write", lambda *_: self.after(400, self._reload_list))
+        self.d2.trace_add("write", lambda *_: self.after(400, self._reload_list))
+        self.all_var.trace_add("write", lambda *_: self._reload_list())
+
+        self._reload_list()   # initial load
 
         # ── bill range ──
         lbl(f,"V. Bill From",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(6,4))
@@ -3273,8 +3280,39 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.vbn2=tk.StringVar()
         fld(f,self.vbn2,w=10).grid(row=4,column=3,sticky="w",padx=4)
 
+    def _reload_list(self):
+        """Fetch vyaparis who have bills in the selected date range, then rebuild."""
+        conn=get_db()
+        if self.all_var.get():
+            rows=conn.execute(
+                """SELECT DISTINCT p.name FROM vyapari_bills vb
+                   LEFT JOIN parties p ON vb.vyapari_code=p.code
+                   WHERE p.name IS NOT NULL ORDER BY p.name""").fetchall()
+        else:
+            try:
+                fd=parse_date(self.d1.get()); td=parse_date(self.d2.get())
+            except Exception:
+                conn.close(); return
+            rows=conn.execute(
+                """SELECT DISTINCT p.name FROM vyapari_bills vb
+                   LEFT JOIN parties p ON vb.vyapari_code=p.code
+                   WHERE vb.bill_date BETWEEN ? AND ? AND p.name IS NOT NULL
+                   ORDER BY p.name""", (fd, td)).fetchall()
+        conn.close()
+        self._vyapari_list=[r["name"] for r in rows]
+        # Clear selections that are no longer in the list
+        valid=set(self._vyapari_list)
+        for name,v in self._vars.items():
+            if v.get() and name not in valid:
+                v.set(0)
+        self._filter()
+
     def _build_checkboxes(self, names):
         for w in self._cb_frame.winfo_children(): w.destroy()
+        if not names:
+            tk.Label(self._cb_frame,text="No vyapari found for this date range.",
+                     bg=WHITE,fg="#888888",font=FN).pack(padx=10,pady=10)
+            return
         for name in names:
             tk.Checkbutton(self._cb_frame,text=name,variable=self._vars[name],
                            bg=WHITE,fg="black",font=FN,anchor="w",
