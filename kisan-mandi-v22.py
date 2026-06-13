@@ -1003,7 +1003,9 @@ class KisanBill(Child):
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",820,460); self.centre()
+        super().__init__(master,"Kisan Bill",760,440); self.centre()
+        self.minsize(640,400)
+        self.resizable(True,True)
         # Apply colour scheme to window and toolbar
         self.configure(bg=self.KB_LIGHT)
         self.tb.configure(bg=self.KB_DARK)
@@ -1381,7 +1383,7 @@ class KisanBill(Child):
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
         left=tk.Frame(split,bg=KL); left.pack(side="left",fill="both",expand=True,padx=(0,8))
-        right=tk.Frame(split,bg=KL,width=285); right.pack(side="right",fill="both",expand=False)
+        right=tk.Frame(split,bg=KL,width=140); right.pack(side="right",fill="both",expand=False)
 
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
@@ -1410,28 +1412,32 @@ class KisanBill(Child):
                 self._bot2_entries[key]=e
 
         # Right amounts
-        rf=tk.Frame(right,bg=KL,padx=8,pady=4); rf.pack(fill="both",expand=True)
+        rf=tk.Frame(right,bg=KL,padx=4,pady=4); rf.pack(fill="both",expand=True)
         self._rf_entries={}
         for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True),("OLD BAL.","old_bal",False),("ADVANCE","advance",False)]):
-            klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
-            e=fld(rf,self.v[key],w=12,readonly=ro); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
+            klbl(rf,label,anchor="w").grid(row=i*2,column=0,sticky="w",padx=2,pady=(2,0))
+            e=fld(rf,self.v[key],w=11,readonly=ro); e.grid(row=i*2+1,column=0,columnspan=3,sticky="w",padx=2,pady=(0,2))
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 self._rf_entries[key]=e
-        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=FN,command=self._calc).grid(row=1,column=2,sticky="w",padx=2)
+        # C-L BY NET checkbox placed directly below CC+CL field (row 3)
+        tk.Checkbutton(rf,text="C-L BY NET",variable=self.cl_by_net,bg=KL,fg=KB,font=("Tahoma",7,"bold"),command=self._calc).grid(row=3,column=0,columnspan=3,sticky="w",padx=2,pady=0)
 
-        klbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
-        fld(rf,self.v["kiraya"],w=6,readonly=True).grid(row=5,column=1,sticky="w",padx=(4,0),pady=2)
-        tk.Label(rf,text="@",bg=KL,fg=KA,font=FN_B).grid(row=5,column=2,sticky="w",padx=(2,1))
-        e_kr=fld(rf,self.v["kiraya_rate"],w=5); e_kr.grid(row=5,column=3,sticky="w",padx=(1,2),pady=2)
+        # KIRAYA row — tight margins around @
+        klbl(rf,"KIRAYA",anchor="w").grid(row=10,column=0,sticky="w",padx=2,pady=(4,0))
+        krow=tk.Frame(rf,bg=KL); krow.grid(row=11,column=0,columnspan=3,sticky="w",pady=(0,2))
+        fld(krow,self.v["kiraya"],w=6,readonly=True).pack(side="left",padx=(2,1))
+        tk.Label(krow,text="@",bg=KL,fg=KA,font=FN_B).pack(side="left",padx=2)
+        e_kr=fld(krow,self.v["kiraya_rate"],w=5); e_kr.pack(side="left",padx=(1,2))
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
-        klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
-        e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=6,column=1,sticky="w",padx=4,pady=2)
+
+        klbl(rf,"BHADA",anchor="w").grid(row=12,column=0,sticky="w",padx=2,pady=(4,0))
+        e_fr=fld(rf,self.v["freight"],w=11); e_fr.grid(row=13,column=0,columnspan=3,sticky="w",padx=2,pady=(0,2))
         e_fr.bind("<FocusOut>",lambda e:self._calc())
-        tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
-        tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
+        tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=2,pady=2).grid(row=14,column=0,sticky="w",padx=2,pady=(4,0))
+        tk.Entry(rf,textvariable=self.v["net_amt"],width=11,font=("Tahoma",10,"bold"),
+                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=15,column=0,columnspan=3,sticky="w",padx=2,pady=(0,4))
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
@@ -1948,8 +1954,9 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,620); self.centre()
-        self.minsize(760,600)
+        super().__init__(master,"Vyapari Bill",920,580); self.centre()
+        self.minsize(640,480)
+        self.resizable(True,True)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
@@ -2115,7 +2122,7 @@ class VyapariBill(Child):
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x")
+        self.kbill_tbl=Table(left,cols1,wids1,height=3); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
@@ -2186,14 +2193,14 @@ class VyapariBill(Child):
         tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=8,column=3,columnspan=3,sticky="w",padx=2,pady=4)
 
-        # ── RIGHT: kisan bag detail tables (reduced height) ───────────
+        # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
         self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=3)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,font=FN,anchor="w")
-        self.vardana_lbl.pack(anchor="w",padx=4,pady=2)
+        self.vardana_lbl.pack(anchor="w",padx=4,pady=1)
 
         cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
         wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
