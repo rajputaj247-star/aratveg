@@ -322,12 +322,12 @@ def frow(parent, label, var, row, col=0, w=18, readonly=False, show=""):
 
 class Table(tk.Frame):
     def __init__(self, parent, cols, widths=None, height=14, **kw):
-        super().__init__(parent, bg=BG, **kw)
+        super().__init__(parent, bg=BG, relief="solid", bd=1, **kw)
         st = ttk.Style()
         st.configure("M.Treeview", background=WHITE, foreground="black",
-                      rowheight=22, fieldbackground=WHITE, font=FN, borderwidth=0)
+                      rowheight=22, fieldbackground=WHITE, font=FN, borderwidth=1)
         st.configure("M.Treeview.Heading", background="#c0d8f0",
-                      foreground=BLUE, font=FN_B, relief="flat")
+                      foreground=BLUE, font=FN_B, relief="groove", borderwidth=1)
         st.map("M.Treeview", background=[("selected",SEL)], foreground=[("selected",WHITE)])
         self.tv = ttk.Treeview(self, columns=cols, show="headings",
                                 style="M.Treeview", height=height, selectmode="browse")
@@ -338,8 +338,8 @@ class Table(tk.Frame):
         vsb = ttk.Scrollbar(self, orient="vertical", command=self.tv.yview)
         hsb = ttk.Scrollbar(self, orient="horizontal", command=self.tv.xview)
         self.tv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        self.tv.tag_configure("odd", background=ROW1)
-        self.tv.tag_configure("even", background=ROW2)
+        self.tv.tag_configure("odd",  background="#ffffff")
+        self.tv.tag_configure("even", background="#f0f5ff")
         vsb.pack(side="right", fill="y")
         hsb.pack(side="bottom", fill="x")
         self.tv.pack(fill="both", expand=True)
@@ -2917,8 +2917,8 @@ class AamadResult(tk.Toplevel):
         # Use extended selectmode for multi-select
         st=ttk.Style()
         st.configure("M.Treeview",background=WHITE,foreground="black",rowheight=22,
-                      fieldbackground=WHITE,font=FN,borderwidth=0)
-        st.configure("M.Treeview.Heading",background="#c0d8f0",foreground=BLUE,font=FN_B,relief="flat")
+                      fieldbackground=WHITE,font=FN,borderwidth=1)
+        st.configure("M.Treeview.Heading",background="#c0d8f0",foreground=BLUE,font=FN_B,relief="groove",borderwidth=1)
         st.map("M.Treeview",background=[("selected",SEL)],foreground=[("selected",WHITE)])
         self.tv=ttk.Treeview(self,columns=cols,show="headings",style="M.Treeview",
                               height=18,selectmode="extended")
