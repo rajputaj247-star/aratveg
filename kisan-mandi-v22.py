@@ -849,15 +849,16 @@ class Child(tk.Toplevel):
             _MDI_TASKBAR.register(self, title)
         # Raise new window to top
         self.lift()
-        # After OS settles, restore any windows it may have auto-minimized
-        def _restore_others():
+        # If OS auto-minimizes this window (e.g. when another window opens or
+        # user clicks home screen), restore it immediately — unless user minimized it
+        def _on_os_unmap(event):
+            if event.widget is not self: return
             if _MDI_TASKBAR is None: return
-            for w, (color, container, _) in list(_MDI_TASKBAR._items.items()):
-                if w is self or not w.winfo_exists(): continue
-                # Only restore if NOT user-minimized (user-minimized = grey bg)
-                if container.cget("bg") != "#888888":
-                    w.deiconify()
-        self.after(120, _restore_others)
+            if self not in _MDI_TASKBAR._items: return
+            _, container, _ = _MDI_TASKBAR._items[self]
+            if container.cget("bg") != "#888888":   # not user-minimized
+                self.after(50, lambda: self.deiconify() if self.winfo_exists() else None)
+        self.bind("<Unmap>", _on_os_unmap)
 
     def _mdi_minimize(self):
         self.withdraw()
@@ -3875,9 +3876,6 @@ class MainWindow(tk.Tk):
         # Pack bottom frames BEFORE workspace so workspace fills the remaining middle
         self._build_statusbar(); self._build_taskbar()
         self._build_workspace()
-        # Restore child windows if OS auto-minimizes them when user clicks home screen
-        self.bind("<FocusIn>", self._restore_child_windows)
-        self.bind("<Map>",     self._restore_child_windows)
 
     def _build_menu(self):
         mb=tk.Menu(self,bg=BG,fg="black",font=FN,relief="flat",
@@ -3961,16 +3959,6 @@ class MainWindow(tk.Tk):
         inner = tk.Frame(tf, bg="#b8b8b8")
         inner.pack(side="left", fill="x", expand=True)
         _MDI_TASKBAR = _MDITaskbar(inner)
-
-    def _restore_child_windows(self, event=None):
-        """Called when main window gets focus/click — restore any OS-minimized child windows."""
-        if _MDI_TASKBAR is None: return
-        for w, (color, container, _) in list(_MDI_TASKBAR._items.items()):
-            if not w.winfo_exists(): continue
-            # Skip windows the user explicitly minimized (their button is grey)
-            if container.cget("bg") == "#888888": continue
-            w.deiconify()
-            w.lift()
 
     def _build_workspace(self):
         self.ws=tk.Frame(self,bg="#808080"); self.ws.pack(fill="both",expand=True)
