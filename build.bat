@@ -63,7 +63,7 @@ echo.
 
 :: ── Install PyInstaller ───────────────────────────────────────────
 echo Installing PyInstaller...
-%PYTHON% -m pip install pyinstaller --quiet
+%PYTHON% -m pip install pyinstaller pyinstaller-hooks-contrib --quiet
 if errorlevel 1 (
     echo ERROR: Failed to install PyInstaller.
     pause
@@ -79,11 +79,26 @@ if exist "dist"            rmdir /s /q "dist"
 if exist "KisanMandi.spec" del /q "KisanMandi.spec"
 echo [OK] Cleaned.
 
+:: ── Install pyinstaller + hooks for Windows 7 Tkinter fix ────────
+%PYTHON% -m pip install pyinstaller pyinstaller-hooks-contrib --quiet
+
+:: ── Find Python install dir for Tkinter DLLs ─────────────────────
+for /f "delims=" %%i in ('%PYTHON% -c "import sys; print(sys.prefix)"') do set PYDIR=%%i
+echo [OK] Python dir: %PYDIR%
+
 :: ── Build EXE ────────────────────────────────────────────────────
 echo.
 echo Building EXE... (this may take 1-2 minutes)
 echo.
-%PYTHON% -m PyInstaller --onefile --windowed --name "KisanMandi" kisan-mandi-v22.py
+%PYTHON% -m PyInstaller --onefile --windowed --name "KisanMandi" ^
+    --collect-all tkinter ^
+    --hidden-import tkinter ^
+    --hidden-import tkinter.ttk ^
+    --hidden-import _tkinter ^
+    --add-binary "%PYDIR%\DLLs\tcl86t.dll;." ^
+    --add-binary "%PYDIR%\DLLs\tk86t.dll;." ^
+    --add-binary "%PYDIR%\DLLs\_tkinter.pyd;." ^
+    kisan-mandi-v22.py
 
 if errorlevel 1 (
     echo.
