@@ -2472,93 +2472,10 @@ class VyapariBill(Child):
         self.v["bill_date"].trace_add("write",
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
         lbl(top,"Vyapari").grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=52,font=FN)
+        self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
+                               width=52,font=FN,state="readonly")
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-
-        # Custom search dropdown for Vyapari (type-to-filter)
-        self._vdrop=tk.Listbox(self,font=FN,bg="#ffffff",
-                               selectbackground="#10367D",selectforeground="#ffffff",height=6)
-        self._vdrop_visible=False
-
-        def _vdrop_hide():
-            if self._vdrop_visible:
-                self._vdrop.place_forget(); self._vdrop_visible=False
-
-        def _vdrop_show(items):
-            if not items: _vdrop_hide(); return
-            self._vdrop.delete(0,"end")
-            for it in items: self._vdrop.insert("end",it)
-            self._vdrop.selection_clear(0,"end"); self._vdrop.selection_set(0); self._vdrop.activate(0)
-            x=self.vcb.winfo_x(); y=self.vcb.winfo_y()+self.vcb.winfo_height()
-            w=self.vcb.winfo_width()
-            self._vdrop.configure(width=0,height=min(len(items),6))
-            self._vdrop.place(in_=top,x=x,y=y,width=w); self._vdrop.lift()
-            self._vdrop_visible=True
-
-        def _vdrop_select(disp):
-            self.v["vyapari"].set(disp); _vdrop_hide()
-            self.vcb.selection_clear(); self.vcb.icursor("end")
-            self.vcb["values"]=self.vyapari_list
-            self._auto_load_kisan_bills()
-
-        def _vcb_key(e):
-            if e.keysym=="Down":
-                if self._vdrop_visible:
-                    cur=self._vdrop.curselection(); i=(cur[0]+1) if cur else 0
-                    if i<self._vdrop.size():
-                        self._vdrop.selection_clear(0,"end"); self._vdrop.selection_set(i)
-                        self._vdrop.activate(i); self._vdrop.see(i)
-                else:
-                    # Open list on Down arrow without shifting focus away from entry
-                    _vdrop_show(self.vyapari_list)
-                return "break"
-            if e.keysym=="Up":
-                if self._vdrop_visible:
-                    cur=self._vdrop.curselection(); i=(cur[0]-1) if cur else 0
-                    if i>=0:
-                        self._vdrop.selection_clear(0,"end"); self._vdrop.selection_set(i)
-                        self._vdrop.activate(i); self._vdrop.see(i)
-                return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.vcb.get()
-            if typed:
-                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
-                self.vcb["values"]=filtered or []
-                _vdrop_show(filtered)
-            else:
-                self.vcb["values"]=self.vyapari_list; _vdrop_hide()
-
-        def _vcb_enter(e):
-            if self._vdrop_visible:
-                cur=self._vdrop.curselection()
-                if cur: _vdrop_select(self._vdrop.get(cur[0])); return "break"
-            typed=self.vcb.get().strip()
-            exact=next((x for x in self.vyapari_list if x.lower()==typed.lower() or x.split(",")[0].strip().lower()==typed.lower()),None)
-            partial=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())] if typed else []
-            if exact: _vdrop_select(exact)
-            elif partial: _vdrop_select(partial[0])
-            return "break"
-
-        def _vdrop_click(e):
-            idx=self._vdrop.nearest(e.y)
-            if idx>=0: _vdrop_select(self._vdrop.get(idx))
-            return "break"
-
-        self.vcb.bind("<KeyRelease>",_vcb_key)
-        self.vcb.bind("<Return>",_vcb_enter)
-        self.vcb.bind("<FocusOut>",lambda e:self.after(150,_vdrop_hide))
-        self.vcb.bind("<Escape>",lambda e:_vdrop_hide())
-        self.vcb.bind("<Button-1>",lambda e:(_vdrop_show(self.vyapari_list) if not self._vdrop_visible else _vdrop_hide()))
-        self.vcb.bind("<<ComboboxSelected>>",lambda e:(
-            self.vcb.selection_clear(), self.vcb.icursor("end"),
-            self.vcb.__setitem__("values",self.vyapari_list),
-            _vdrop_hide(), self._auto_load_kisan_bills()))
-        self._vdrop.bind("<Button-1>",_vdrop_click)
-        self._vdrop.bind("<ButtonRelease-1>",_vdrop_click)
-        self._vdrop.bind("<Return>",lambda e:(
-            _vdrop_select(self._vdrop.get(self._vdrop.curselection()[0]))
-            if self._vdrop.curselection() else None,"break")[-1])
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
 
         self._refresh_vyapari_by_date()
 
