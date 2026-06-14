@@ -2570,15 +2570,13 @@ class VyapariBill(Child):
         self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda: self.tk.call('ttk::combobox::Post', str(self.vcb))))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
-        # Permanently hide blinking insertion cursor
-        def _hide_cursor(*_):
-            try:
-                self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0','-cursor','')
+        # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
+        def _blur(*_):
+            try: top.focus_set()
             except Exception: pass
-        self.after(50, _hide_cursor)
-        self.vcb.bind("<FocusIn>", _hide_cursor)
-        self.vcb.bind("<<ComboboxClosed>>", lambda e: self.after(10, _hide_cursor))
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self.after(10, _hide_cursor), self._auto_load_kisan_bills()))
+        self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: self.after(10, _blur))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._auto_load_kisan_bills(), self.after(10, _blur)))
 
         self._refresh_vyapari_by_date()
 
