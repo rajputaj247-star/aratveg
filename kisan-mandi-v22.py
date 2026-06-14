@@ -2568,6 +2568,8 @@ class VyapariBill(Child):
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
+        # Block all keyboard input — list-only selection
+        self.vcb.bind("<Key>", lambda e: "break")
         # Permanently hide blinking insertion cursor — apply immediately and on every focus
         def _hide_cursor(*_):
             try: self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0')
