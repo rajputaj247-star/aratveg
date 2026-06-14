@@ -2566,17 +2566,19 @@ class VyapariBill(Child):
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=36,font=FN,state="readonly",height=8)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
         # Open dropdown on click without triggering keyboard-navigation mode
         self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda: self.tk.call('ttk::combobox::Post', str(self.vcb))))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
-        # Permanently hide blinking insertion cursor — apply immediately and on every focus
+        # Permanently hide blinking insertion cursor
         def _hide_cursor(*_):
-            try: self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0')
+            try:
+                self.tk.call(str(self.vcb)+'.entry','configure','-insertwidth','0','-cursor','')
             except Exception: pass
         self.after(50, _hide_cursor)
         self.vcb.bind("<FocusIn>", _hide_cursor)
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: self.after(10, _hide_cursor))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self.after(10, _hide_cursor), self._auto_load_kisan_bills()))
 
         self._refresh_vyapari_by_date()
 
