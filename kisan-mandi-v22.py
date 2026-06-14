@@ -2567,7 +2567,8 @@ class VyapariBill(Child):
                                width=36,font=FN,state="readonly",height=8)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.vcb.bind("<<ComboboxSelected>>", lambda e: self._auto_load_kisan_bills())
-        self.vcb.bind("<Button-1>", lambda e: self.vcb.event_generate("<Down>"))
+        # Open dropdown on click without triggering keyboard-navigation mode
+        self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda: self.tk.call('ttk::combobox::Post', str(self.vcb))))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
         # Permanently hide blinking insertion cursor — apply immediately and on every focus
