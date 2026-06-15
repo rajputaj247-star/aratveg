@@ -2216,7 +2216,106 @@ class KisanBill(Child):
         return comp,kname,vname
 
     def _print(self): self._do_print(thermal=False)
-    def _print_takpatti(self): self._do_print(thermal=True)
+    def _print_takpatti(self): self._print_takpatti_pdf()
+
+    def _print_takpatti_pdf(self):
+        try:
+            import tempfile, os, subprocess, sys
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.lib.pagesizes import portrait
+            from reportlab.pdfgen import canvas as rl_canvas
+            from reportlab.lib.styles import getSampleStyleSheet
+            from reportlab.platypus import Table, TableStyle
+
+            comp, kname, vname = self._get_bill_data()
+            kname_clean = kname.replace(", .", "").strip()
+            trn_no  = self.v["trn_no"].get()
+            trn_date = self.v["trn_date"].get()
+            net_wg  = float(self.v["net_wg"].get() or 0)
+            total_wt = sum(r["qty"] for r in self.bag_rows)
+
+            def fw(v):
+                f = float(v)
+                s = f"{f:.2f}".rstrip("0").rstrip(".")
+                return s
+
+            # Page: 80mm wide, height auto (roll) — we compute needed height
+            PAGE_W = 80 * mm
+            MARGIN = 4 * mm
+            INNER  = PAGE_W - 2 * MARGIN
+            LINE_H = 5 * mm
+            FONT   = "Helvetica"
+            FONT_B = "Helvetica-Bold"
+            FS     = 9   # font size pt
+
+            # Calculate page height based on rows
+            n_bags = len(self.bag_rows)
+            rows_count = 5 + n_bags + 5   # header lines + bag rows + footer lines
+            PAGE_H = max(rows_count * LINE_H + 20 * mm, 80 * mm)
+
+            tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False,
+                                              prefix=f"Takpatti_{trn_no}_")
+            tmp.close()
+
+            c = rl_canvas.Canvas(tmp.name, pagesize=(PAGE_W, PAGE_H))
+            y = PAGE_H - MARGIN
+
+            def sep(double=False):
+                nonlocal y
+                y -= 1*mm
+                c.setLineWidth(1.5 if double else 0.5)
+                c.line(MARGIN, y, PAGE_W - MARGIN, y)
+                if double:
+                    c.line(MARGIN, y - 1.5, PAGE_W - MARGIN, y - 1.5)
+                    y -= 1.5
+                y -= 1*mm
+
+            def row(left, right="", bold=False):
+                nonlocal y
+                y -= LINE_H
+                c.setFont(FONT_B if bold else FONT, FS)
+                c.drawString(MARGIN, y, str(left))
+                if right:
+                    c.drawRightString(PAGE_W - MARGIN, y, str(right))
+
+            sep()
+            row(f"Trn. No. : {trn_no}")
+            row(f"Kisan    : {kname_clean}")
+            row(f"Date     : {trn_date}")
+            sep()
+
+            if self.bag_rows:
+                # Header
+                y -= LINE_H
+                c.setFont(FONT_B, FS)
+                c.drawString(MARGIN, y, "Sr.")
+                c.drawRightString(PAGE_W - MARGIN, y, "Weight")
+                sep()
+                for i, r in enumerate(self.bag_rows):
+                    y -= LINE_H
+                    c.setFont(FONT, FS)
+                    c.drawString(MARGIN, y, str(i + 1))
+                    c.drawRightString(PAGE_W - MARGIN, y, fw(r["qty"]))
+                sep()
+                row("Total Weight", fw(total_wt), bold=True)
+
+            row("Net Weight", fw(net_wg), bold=True)
+            sep(double=True)
+
+            c.save()
+
+            # Open in default PDF viewer (Adobe Reader etc.)
+            if sys.platform == "win32":
+                os.startfile(tmp.name)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", tmp.name])
+            else:
+                subprocess.Popen(["xdg-open", tmp.name])
+
+        except Exception as e:
+            import traceback
+            messagebox.showerror("PDF Error", traceback.format_exc(), parent=self)
 
     def _build_receipt_text(self, thermal=False):
         """Build receipt text matching the thermal slip in Image 2."""
