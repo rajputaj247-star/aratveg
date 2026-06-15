@@ -2722,20 +2722,14 @@ class VyapariBill(Child):
             net_bags_val=total_bags-br
             conn2=get_db()
             total_bag_amt=0.0; total_bag_qty=0
+            # VARDANA AMT = sum of BagsAmt = sum of bag_rate per bag entry across all linked bills
+            vardana = 0.0
             for b in self.linked_bills:
                 if b.get("id"):
-                    for bag in conn2.execute("SELECT qty,bag_rate FROM kisan_bill_bags WHERE bill_id=?",(b["id"],)).fetchall():
-                        total_bag_amt+=bag["qty"]*bag["bag_rate"]
-                        total_bag_qty+=bag["qty"]
+                    for bag in conn2.execute("SELECT bag_rate FROM kisan_bill_bags WHERE bill_id=?",(b["id"],)).fetchall():
+                        vardana += bag["bag_rate"]
             conn2.close()
-            if total_bag_qty>0:
-                avg_bag_rate=round(total_bag_amt/total_bag_qty,4)
-                self.v["vardana_rate"].set(fn(avg_bag_rate))
-                vardana=round(net_bags_val*avg_bag_rate,2)
-            else:
-                try: vardana_rate=float(self.v["vardana_rate"].get() or 0)
-                except: vardana_rate=0
-                vardana=round(net_bags_val*vardana_rate,2)
+            vardana = round(vardana, 2)
             self.v["vardana"].set(fn(vardana))
             mandi=float(self.v["mandi_tax"].get() or 0)
             other=float(self.v["other_charges"].get() or 0)
