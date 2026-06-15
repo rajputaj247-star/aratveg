@@ -3479,8 +3479,8 @@ class AamadResult(tk.Toplevel):
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click to select multiple rows)",fg="#666666").pack(side="left",padx=8)
 
-        cols=("Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC","CL","Net Amt")
-        wids={"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
+        cols=("Sr","Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC","CL","Net Amt")
+        wids={"Sr":36,"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
               "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC":62,"CL":62,"Net Amt":78}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
@@ -3514,11 +3514,11 @@ class AamadResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
-        for r in self._rows:
+        for i,r in enumerate(self._rows):
             cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
             cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
             table_rows.append((
-                r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
+                i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
                 fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
         self.tbl.load(table_rows)
