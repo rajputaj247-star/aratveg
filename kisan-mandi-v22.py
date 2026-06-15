@@ -2748,6 +2748,8 @@ class VyapariBill(Child):
         def fn(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+        # Load bag type weights (rate = weight per bag in kg)
+        bt_wt={r["code"]:float(r["rate"]) for r in conn.execute("SELECT code,rate FROM bag_types").fetchall()}
         kd_rows=[]; bg_map={}  # bag_type -> [total_qty, total_amt, total_wg]
         for b in self.linked_bills:
             bid=b.get("id")
@@ -2763,10 +2765,11 @@ class VyapariBill(Child):
                     for bag in bags:
                         bt=bag["bag_type"] or "-"
                         amt=round(bag["qty"]*bag["bag_rate"],2)
+                        wg=bag["qty"]*bt_wt.get(bt,0.0)
                         if bt not in bg_map: bg_map[bt]=[0.0,0.0,0.0]
                         bg_map[bt][0]+=bag["qty"]
                         bg_map[bt][1]+=amt
-                        bg_map[bt][2]+=bag["qty"]
+                        bg_map[bt][2]+=wg
             else:
                 kd_rows.append((fn(b.get("total_wg",0)),"-","-",b.get("trn_no",""),"-"))
                 bt="-"
