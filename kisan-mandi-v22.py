@@ -2293,14 +2293,14 @@ class KisanBill(Child):
         lines.append(drow("NET WG.", net_wg))
         lines.append(drow("Rate", rate_disp))
         lines.append(drow("Amount", amount))
-        if old_bal_p:
-            lines.append(drow("OLD BAL", old_bal_p))
-        if advance_p:
-            lines.append(drow("ADVANCE", advance_p, "-"))
-        if kiraya_rate_p:
-            lines.append(drow("KIRAYA", kiraya_p, "-"))
         if freight_p:
             lines.append(drow("BHADA", freight_p, "-"))
+        if advance_p:
+            lines.append(drow("ADVANCE", advance_p, "-"))
+        if old_bal_p:
+            lines.append(drow("OLD BAL", old_bal_p))
+        if kiraya_rate_p:
+            lines.append(drow("KIRAYA", kiraya_p, "-"))
         if cc_cl:
             lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
