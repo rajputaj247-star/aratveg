@@ -683,8 +683,8 @@ class Table(tk.Frame):
             for (_, cx, cw), val in zip(geom, row):
                 text = str(val) if val is not None else ""
                 if bold and text:
-                    # right-align non-empty cells in bold rows
-                    cv.create_text(cx+cw-4, y+RH//2, text=text, anchor="e", fill=fg, font=font)
+                    # center-align non-empty cells in bold rows
+                    cv.create_text(cx+cw//2, y+RH//2, text=text, anchor="center", fill=fg, font=font)
                 elif text:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
