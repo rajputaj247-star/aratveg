@@ -1497,12 +1497,12 @@ class KisanBill(Child):
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind_all("<Alt-s>", lambda e: self._save())
         self.bind("<Destroy>", lambda e: self.unbind_all("<Alt-s>") if e.widget is self else None)
-        # Restyle toolbar buttons
+        # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
-                w.configure(bg=self.KB_DARK, fg="#ffffff",
+                w.configure(bg=BG, fg="#000000",
                             activebackground=self.KB_ACC, activeforeground="#000000",
-                            relief="flat", bd=0, padx=8, pady=3,
+                            relief="raised", bd=1, padx=8, pady=3,
                             font=("Tahoma",9,"bold"), cursor="hand2")
         self._refs(); self._build(); self.current_id=None
 
