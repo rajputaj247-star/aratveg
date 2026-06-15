@@ -3479,9 +3479,9 @@ class AamadResult(tk.Toplevel):
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click to select multiple rows)",fg="#666666").pack(side="left",padx=8)
 
-        cols=("Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC+CL","Net Amt")
+        cols=("Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC","CL","Net Amt")
         wids={"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
-              "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC+CL":66,"Net Amt":78}
+              "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC":62,"CL":62,"Net Amt":78}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -3515,10 +3515,12 @@ class AamadResult(tk.Toplevel):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
         for r in self._rows:
+            cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
+            cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
             table_rows.append((
                 r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
-                fn(r["rate"]),fn(r['amount']),fn(r['cc_cl']),fn(r['net_amt'])))
+                fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
         self.tbl.load(table_rows)
 
         tw=sum(r["net_wg"] for r in self._rows); ta=sum(r["net_amt"] for r in self._rows)
@@ -3562,7 +3564,8 @@ class AamadResult(tk.Toplevel):
                 f"Vyapari : {r['vname']}",
                 f"Bags    : {r['total_bags']}   Wt: {r['total_wg']:.2f}  Net Wt: {r['net_wg']:.3f}",
                 f"Rate    : {r['rate']}   Amount : Rs.{r['amount']:.2f}",
-                f"CC+CL   : Rs.{r['cc_cl']:.2f}",
+                f"CC      : Rs.{round(float(r['amount'] or 0)*float(r['cc_pct'] or 0)/100,2):.2f}",
+                f"CL      : Rs.{round(float(r['total_wg'] or 0)*float(r['cl_rate'] or 0)/100,2):.2f}",
                 f"Net Amt : Rs.{r['net_amt']:.0f}",
                 sep,
             ]
