@@ -3559,9 +3559,9 @@ class AamadResult(tk.Toplevel):
         if not sel: return []
         selected=[]
         for vals in sel:
-            trn_no=str(vals[0])
+            trn_no=str(vals[1])  # vals[0]=Sr, vals[1]=Trn No
             for r in self._rows:
-                if r["trn_no"]==trn_no: selected.append(r); break
+                if str(r["trn_no"])==trn_no: selected.append(r); break
         return selected
 
     def _print_selected(self):
@@ -3575,6 +3575,13 @@ class AamadResult(tk.Toplevel):
         self._do_print(list(self._rows))
 
     def _do_print(self,rows):
+        try:
+            self._do_print_html(rows)
+        except Exception as e:
+            import traceback
+            messagebox.showerror("Print Error", traceback.format_exc(), parent=self)
+
+    def _do_print_html(self,rows):
         import tempfile, webbrowser, os, html as _html
         comp = get_company()
 
