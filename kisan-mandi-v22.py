@@ -678,24 +678,39 @@ class Table(tk.Frame):
             y    = H + i * RH
             sel  = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
             fg   = WHITE if sel else "black"
-            font = FN_B if i in self._bold_rows else FN
+            bold = i in self._bold_rows
+            font = FN_B if bold else FN
             for (_, cx, cw), val in zip(geom, row):
-                cv.create_text(cx+6, y+RH//2,
-                               text=str(val) if val is not None else "",
-                               anchor="w", fill=fg, font=font)
+                text = str(val) if val is not None else ""
+                if bold and text:
+                    # right-align non-empty cells in bold rows
+                    cv.create_text(cx+cw-4, y+RH//2, text=text, anchor="e", fill=fg, font=font)
+                elif text:
+                    cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
         # ── pass 3: grid borders on top (covers text overflow) ──
-        # vertical lines
-        x = 0
-        for _, cx, cw in geom:
-            cv.create_line(cx,    0, cx,    total_h, fill=B)
-            cv.create_line(cx+cw, 0, cx+cw, total_h, fill=B)
-        # horizontal: top, heading-bottom, then every row
-        cv.create_line(0, 0,      total_w, 0,      fill=B)
-        cv.create_line(0, H,      total_w, H,      fill=B, width=2)  # header separator
+        cv.create_line(0, 0, total_w, 0, fill=B)
+        cv.create_line(0, H, total_w, H, fill=B, width=2)  # header separator
         for i in range(len(self._rows) + 1):
             y = H + i * RH
-            cv.create_line(0, y, total_w, y, fill=B)
+            if i not in self._bold_rows:
+                cv.create_line(0, y, total_w, y, fill=B)
+        # vertical lines — skip bold rows (draw per segment)
+        for _, cx, cw in geom:
+            for i in range(len(self._rows)):
+                if i in self._bold_rows: continue
+                y0 = H + i * RH; y1 = y0 + RH
+                cv.create_line(cx, y0, cx, y1, fill=B)
+                cv.create_line(cx+cw, y0, cx+cw, y1, fill=B)
+            # always draw header vertical lines
+            cv.create_line(cx, 0, cx, H, fill=B)
+            cv.create_line(cx+cw, 0, cx+cw, H, fill=B)
+        # double underline below each bold row
+        for i in self._bold_rows:
+            if 0 <= i < len(self._rows):
+                y = H + (i + 1) * RH
+                cv.create_line(0, y-4, total_w, y-4, fill="#333333", width=1)
+                cv.create_line(0, y-1, total_w, y-1, fill="#333333", width=1)
 
     # ── event helpers ──────────────────────────────────────────────
     def _row_at(self, y_widget):
@@ -3528,12 +3543,12 @@ class AamadResult(tk.Toplevel):
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
                 fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
-        # Totals row — bold, "TOTAL" in Trn No column (wider)
+        # Totals row — bold, no borders, double underline
         bold_idx = set()
         if table_rows:
             bold_idx.add(len(table_rows))
             table_rows.append((
-                "","TOTAL","","","","",
+                "","","","","","TOTAL :",
                 t_bags,fn(t_total_wg),fn(t_net_wg),
                 "",fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
         self.tbl.load(table_rows, bold_rows=bold_idx)
