@@ -11,7 +11,13 @@ pip install pyinstaller reportlab
 :: Step 2: Build the EXE
 echo.
 echo [2/3] Building EXE with PyInstaller...
-pyinstaller --onefile --windowed --name "KisanMandi" --icon=NONE "kisan-mandi-v22.py"
+pyinstaller --onefile --windowed --name "KisanMandi" ^
+  --collect-all reportlab ^
+  --hidden-import reportlab ^
+  --hidden-import reportlab.lib ^
+  --hidden-import reportlab.platypus ^
+  --hidden-import reportlab.pdfgen ^
+  "kisan-mandi-v22.py"
 
 :: Step 3: Done
 echo.
