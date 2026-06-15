@@ -608,9 +608,8 @@ class Table(tk.Frame):
         vsb.pack(side="right",  fill="y")
         hsb.pack(side="bottom", fill="x")
 
-        cw = sum(self._widths.get(c, 100) for c in cols)
         ch = self._HEAD_H + height * self._ROW_H
-        self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=cw, height=ch)
+        self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=1, height=ch)
         self._cv.pack(fill="both", expand=True)
         self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
         self._cv.bind("<Configure>",       lambda e: self._redraw())
@@ -2494,7 +2493,7 @@ class VyapariBill(Child):
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
         self.resizable(True,True)
-        self.minsize(820, 500)
+        self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
         self.tb.configure(bg=self.VB_DARK)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
