@@ -2262,7 +2262,9 @@ class KisanBill(Child):
         def drow(label, val, prefix=""):
             """Format: LABEL   :        VALUE"""
             s = prefix + fmt_n(val)
-            return f"{label:<9}: {s:>{VAL_W}}"
+            lbl_w = max(len(label), 9)   # allow longer labels like "Net Amount"
+            val_w = W - lbl_w - 2        # 2 for ": "
+            return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
         lines = []
         lines.append(SEP)
