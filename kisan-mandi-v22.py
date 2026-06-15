@@ -2239,7 +2239,7 @@ class KisanBill(Child):
             if av == int(av):
                 s = str(int(av))
             else:
-                s = f"{av:.3f}".rstrip("0").rstrip(".")
+                s = f"{av:.2f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
         W = 42  # receipt width — 80mm thermal paper fits ~42 chars at Font A
