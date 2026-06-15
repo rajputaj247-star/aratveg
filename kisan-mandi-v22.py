@@ -3794,7 +3794,6 @@ class VyapariPurchaseRegister(tk.Toplevel):
         selected=self._selected()
         self.destroy()
         VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),selected,self.all_var.get())
-        VyapariPurchaseResult(self.master,self.d1.get(),self.d2.get(),selected,self.all_var.get())
 
 
 class VyapariPurchaseResult(tk.Toplevel):
