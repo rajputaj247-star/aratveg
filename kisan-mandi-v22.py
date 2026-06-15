@@ -3614,7 +3614,7 @@ class AamadResult(tk.Toplevel):
             t_freight += float(r["freight"] or 0)
             t_net  += float(r["net_amt"] or 0)
             cells = [i, r["trn_no"], fmt_date(r["trn_date"]),
-                     r["kname"], r.get("iname",""), r["total_bags"],
+                     r["kname"], r["iname"], r["total_bags"],
                      fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
                      fn(r["amount"]), r["vname"], fn(cc), fn(cl),
                      fn(r["old_bal"]), fn(r["advance"]), fn(r["kiraya"]),
