@@ -3514,13 +3514,23 @@ class AamadResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
+        t_bags=0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_net_amt=0.0
         for i,r in enumerate(self._rows):
             cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
             cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
+            t_bags+=r["total_bags"]; t_total_wg+=float(r["total_wg"] or 0)
+            t_net_wg+=float(r["net_wg"] or 0); t_amount+=float(r["amount"] or 0)
+            t_cc+=cc; t_cl+=cl; t_net_amt+=float(r["net_amt"] or 0)
             table_rows.append((
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
                 fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
+        # Totals row
+        if table_rows:
+            table_rows.append((
+                "TOTAL","","","","","",
+                t_bags,fn(t_total_wg),fn(t_net_wg),
+                "",fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
         self.tbl.load(table_rows)
 
         tw=sum(r["net_wg"] for r in self._rows); ta=sum(r["net_amt"] for r in self._rows)
