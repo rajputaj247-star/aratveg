@@ -682,10 +682,7 @@ class Table(tk.Frame):
             font = FN_B if bold else FN
             for (_, cx, cw), val in zip(geom, row):
                 text = str(val) if val is not None else ""
-                if bold and text:
-                    # center-align non-empty cells in bold rows
-                    cv.create_text(cx+cw//2, y+RH//2, text=text, anchor="center", fill=fg, font=font)
-                elif text:
+                if text:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
         # ── pass 3: grid borders on top (covers text overflow) ──
