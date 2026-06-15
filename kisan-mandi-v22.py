@@ -2980,6 +2980,9 @@ class VyapariBill(Child):
         only if a vyapari is already properly selected (exact match)."""
         self._refs()
         self._refresh_vyapari_by_date()
+        # If a saved bill is loaded, do NOT recalculate — keep saved values
+        if self.current_id:
+            return
         vs = self.v["vyapari"].get().strip()
         if vs and vs in self.vyapari_map:
             self._auto_load_kisan_bills()
