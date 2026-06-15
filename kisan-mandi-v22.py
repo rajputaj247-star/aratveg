@@ -3639,7 +3639,7 @@ class AamadResult(tk.Toplevel):
         header_html = "".join(f"<th>{h}</th>" for h in headers)
         rows_html   = "\n".join(row_htmls)
 
-        ROWS_PER_PAGE = 30
+        ROWS_PER_PAGE = 12
         pages = []
         for start in range(0, len(row_htmls), ROWS_PER_PAGE):
             chunk = row_htmls[start:start+ROWS_PER_PAGE]
