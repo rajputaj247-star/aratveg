@@ -690,7 +690,8 @@ class Table(tk.Frame):
         cv.create_line(0, H, total_w, H, fill=B, width=2)  # header separator
         for i in range(len(self._rows) + 1):
             y = H + i * RH
-            if i not in self._bold_rows:
+            # Skip only lines that are the bottom of a bold row (i-1 in bold_rows)
+            if i == 0 or (i - 1) not in self._bold_rows:
                 cv.create_line(0, y, total_w, y, fill=B)
         # vertical lines — skip bold rows (draw per segment)
         for _, cx, cw in geom:
