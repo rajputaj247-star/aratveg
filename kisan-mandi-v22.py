@@ -3127,7 +3127,7 @@ class VyapariBill(Child):
             else:
                 return f"{s:>{WI}}    "          # "   12    " (4 spaces = dot+3)
 
-        def r2(v): return f"{float(v):.2f}"
+        def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
         CW = WI + 1 + WD   # total weight column width = 9
         # right edge of the Amount column — summary values align here
@@ -3148,7 +3148,7 @@ class VyapariBill(Child):
         lines.append(f"{'Qty':<{CQ}}  {'Weight':>{CW}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {amt:>{CA}.2f}")
+            lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
         lines.append(SEP)
         # summary — values right-aligned under Amount column
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
