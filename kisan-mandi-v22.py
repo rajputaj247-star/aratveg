@@ -593,6 +593,7 @@ class Table(tk.Frame):
         self._cols        = cols
         self._widths      = widths or {}
         self._rows        = []
+        self._bold_rows   = set()       # row indices to draw bold
         self._sel_idx     = None        # single-select index
         self._sel_set     = set()       # multi-select indices
         self._last_click  = None        # for Shift+click range
@@ -674,13 +675,14 @@ class Table(tk.Frame):
         for col, cx, _ in geom:
             cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
         for i, row in enumerate(self._rows):
-            y   = H + i * RH
-            sel = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
-            fg  = WHITE if sel else "black"
+            y    = H + i * RH
+            sel  = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
+            fg   = WHITE if sel else "black"
+            font = FN_B if i in self._bold_rows else FN
             for (_, cx, cw), val in zip(geom, row):
                 cv.create_text(cx+6, y+RH//2,
                                text=str(val) if val is not None else "",
-                               anchor="w", fill=fg, font=FN)
+                               anchor="w", fill=fg, font=font)
 
         # ── pass 3: grid borders on top (covers text overflow) ──
         # vertical lines
@@ -734,8 +736,9 @@ class Table(tk.Frame):
                 self.after(0, lambda f=cb: f(event))
 
     # ── public API ─────────────────────────────────────────────────
-    def load(self, rows):
+    def load(self, rows, bold_rows=()):
         self._rows       = [list(r) for r in rows]
+        self._bold_rows  = set(bold_rows)
         self._sel_idx    = None
         self._sel_set    = set()
         self._last_click = None
@@ -3525,13 +3528,15 @@ class AamadResult(tk.Toplevel):
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
                 r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
                 fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
-        # Totals row
+        # Totals row — bold, "TOTAL" in Trn No column (wider)
+        bold_idx = set()
         if table_rows:
+            bold_idx.add(len(table_rows))
             table_rows.append((
-                "TOTAL","","","","","",
+                "","TOTAL","","","","",
                 t_bags,fn(t_total_wg),fn(t_net_wg),
                 "",fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
-        self.tbl.load(table_rows)
+        self.tbl.load(table_rows, bold_rows=bold_idx)
 
         tw=sum(r["net_wg"] for r in self._rows); ta=sum(r["net_amt"] for r in self._rows)
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Wt: {tw:.3f} KG   Net Amt: Rs.{ta:,.0f}   |   Select rows to print")
