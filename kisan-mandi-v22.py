@@ -3139,8 +3139,8 @@ class VyapariBill(Child):
         lbl(ff,"Date:").pack(side="left")
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
-        cols=("Bill No","Date","Vyapari","Net Wg","Net Amt")
-        wids={"Bill No":80,"Date":85,"Vyapari":220,"Net Wg":80,"Net Amt":90}
+        cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
+        wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
 
@@ -3150,22 +3150,24 @@ class VyapariBill(Child):
             try: parsed=parse_date(date_str)
             except: parsed=None
             if parsed:
-                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_wg,vb.net_amt
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     WHERE vb.bill_date=? ORDER BY vb.id DESC""",(parsed,)).fetchall()
             else:
-                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_wg,vb.net_amt
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     ORDER BY vb.id DESC LIMIT 300""").fetchall()
             conn.close()
-            tbl.load([(r["bill_no"],fmt_date(r["bill_date"]),r["name"],f"{r['net_wg']:.0f}",f"{r['net_amt']:.0f}") for r in rows])
+            tbl.load([(i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
+                       r["net_bags"] or 0, f"{r['total_wg']:.0f}", f"{r['net_amt']:.0f}")
+                      for i,r in enumerate(rows)])
             rows_cache[0]=rows
 
         def select(e=None):
             s=tbl.selected()
             if not s or not rows_cache[0]: return
             for r in rows_cache[0]:
-                if str(r["bill_no"])==str(s[0]):
+                if str(r["bill_no"])==str(s[1]):
                     win.destroy()
                     self._load_bill(r["id"])
                     return
