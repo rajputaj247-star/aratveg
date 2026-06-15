@@ -2485,8 +2485,8 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     _sticky_date = None    # persists selected date across new bills in the same session
-    VB_DARK  = "#4A0072"   # toolbar colour (deep purple)
-    VB_LIGHT = "#F3E5F5"   # window background
+    VB_DARK  = "#10367D"   # toolbar colour (same as KisanBill)
+    VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
