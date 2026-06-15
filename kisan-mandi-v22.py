@@ -1558,7 +1558,9 @@ class KisanBill(Child):
         klbl(top,"Trn. No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["trn_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         klbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
-        fld(top,self.v["trn_date"],w=12).grid(row=0,column=3,sticky="w",padx=2)
+        _date_e = fld(top,self.v["trn_date"],w=12)
+        _date_e.grid(row=0,column=3,sticky="w",padx=2)
+        _date_e.bind("<Return>", lambda e: self.kisan_cb.focus())
         self.v["trn_date"].trace_add("write",
             lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
