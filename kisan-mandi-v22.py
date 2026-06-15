@@ -3673,10 +3673,10 @@ class AamadResult(tk.Toplevel):
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
-  th {{ background: #10367D; color: white; text-align: center; font-size: 6.5pt; }}
-  td {{ text-align: right; }}
+  th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
+  td {{ text-align: right; background: white; }}
   td:nth-child(4), td:nth-child(5), td:nth-child(11) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #f5f5f5; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; }}
 </style>
 </head>
 <body>
@@ -4068,10 +4068,10 @@ class VyapariPurchaseResult(tk.Toplevel):
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
-  th {{ background: #10367D; color: white; text-align: center; font-size: 6.5pt; }}
-  td {{ text-align: right; }}
+  th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
+  td {{ text-align: right; background: white; }}
   td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #f5f5f5; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; }}
 </style>
 </head>
 <body>
