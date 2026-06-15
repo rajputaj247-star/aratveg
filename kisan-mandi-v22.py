@@ -2581,6 +2581,8 @@ class VyapariBill(Child):
         self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda: self.tk.call('ttk::combobox::Post', str(self.vcb))))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
+        # Mark already-billed vyaparis with ✓ in red when dropdown opens
+        self.vcb.bind("<<ComboboxOpened>>", lambda e: self.after(20, self._mark_billed_in_dropdown))
         # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
         def _blur(*_):
             try: top.focus_set()
@@ -2782,7 +2784,40 @@ class VyapariBill(Child):
         self.kdetail_tbl.load(kd_rows)
         self.bags_sum_tbl.load(bg_rows)
 
+    def _get_billed_codes(self):
+        date_str = self.v["bill_date"].get().strip()
+        try:
+            parsed = parse_date(date_str)
+            conn = get_db()
+            rows = conn.execute("SELECT vyapari_code FROM vyapari_bills WHERE bill_date=?", (parsed,)).fetchall()
+            conn.close()
+            return {r["vyapari_code"] for r in rows}
+        except Exception:
+            return set()
+
+    def _mark_billed_in_dropdown(self):
+        try:
+            billed_codes = self._get_billed_codes()
+            popdown = self.tk.call('ttk::combobox::PopdownWindow', str(self.vcb))
+            lb = self.nametowidget(str(popdown) + '.f.l')
+            lb.delete(0, "end")
+            for name in self.vcb["values"]:
+                code = self.vyapari_map.get(name)
+                if code in billed_codes:
+                    lb.insert("end", "✓ " + name)
+                    lb.itemconfig("end", fg="red", selectforeground="red")
+                else:
+                    lb.insert("end", name)
+                    lb.itemconfig("end", fg="black", selectforeground="white")
+        except Exception:
+            pass
+
     def _on_vyapari_selected(self):
+        # Strip ✓ prefix if present (added by _mark_billed_in_dropdown)
+        vs = self.v["vyapari"].get()
+        if vs.startswith("✓ "):
+            vs = vs[2:]
+            self.v["vyapari"].set(vs)
         vs = self.v["vyapari"].get()
         date_str = self.v["bill_date"].get().strip()
         try:
