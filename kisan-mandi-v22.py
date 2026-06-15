@@ -630,9 +630,14 @@ class Table(tk.Frame):
 
     # ── geometry helpers ───────────────────────────────────────────
     def _col_geom(self):
+        base_widths = [self._widths.get(c, 100) for c in self._cols]
+        total = sum(base_widths)
+        canvas_w = self._cv.winfo_width()
+        # Scale columns up to fill canvas; never shrink below base widths
+        scale = max(1.0, canvas_w / total) if total > 0 else 1.0
         x, result = 0, []
-        for c in self._cols:
-            w = self._widths.get(c, 100)
+        for c, bw in zip(self._cols, base_widths):
+            w = int(bw * scale)
             result.append((c, x, w))
             x += w
         return result
