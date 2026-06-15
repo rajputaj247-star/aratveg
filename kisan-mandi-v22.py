@@ -2577,26 +2577,26 @@ class VyapariBill(Child):
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=36,font=FN,state="readonly",height=8)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        # Open dropdown on click without triggering keyboard-navigation mode
-        self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda: self.tk.call('ttk::combobox::Post', str(self.vcb))))
+        # Open dropdown: inject ✓ prefix for billed vyaparis then post
+        def _open_with_marks():
+            billed = self._get_billed_codes()
+            marked = ["✓ " + n if self.vyapari_map.get(n) in billed else n
+                      for n in self.vyapari_list]
+            self.vcb["values"] = marked
+            self.tk.call('ttk::combobox::Post', str(self.vcb))
+        self.vcb.bind("<Button-1>", lambda e: self.after(10, _open_with_marks))
+        # Restore plain values when dropdown closes
+        def _restore_values(*_):
+            self.vcb["values"] = self.vyapari_list
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, _restore_values)))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
-        # Mark already-billed vyaparis with ✓ in red when dropdown opens
-        def _on_opened(e):
-            try:
-                popdown = self.tk.call('ttk::combobox::PopdownWindow', str(self.vcb))
-                pw = self.nametowidget(popdown)
-                pw.bind("<Map>", lambda ev: self._mark_billed_in_dropdown(), add="+")
-            except Exception:
-                pass
-        self.vcb.bind("<<ComboboxOpened>>", _on_opened)
         # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
         def _blur(*_):
             try: top.focus_set()
             except Exception: pass
         self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
-        self.vcb.bind("<<ComboboxClosed>>", lambda e: self.after(10, _blur))
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, _blur)))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, _blur), self.after(20, _restore_values)))
 
         self._refresh_vyapari_by_date()
 
@@ -2801,23 +2801,6 @@ class VyapariBill(Child):
             return {r["vyapari_code"] for r in rows}
         except Exception:
             return set()
-
-    def _mark_billed_in_dropdown(self):
-        try:
-            billed_codes = self._get_billed_codes()
-            popdown = self.tk.call('ttk::combobox::PopdownWindow', str(self.vcb))
-            lb = self.nametowidget(str(popdown) + '.f.l')
-            lb.delete(0, "end")
-            for name in self.vcb["values"]:
-                code = self.vyapari_map.get(name)
-                if code in billed_codes:
-                    lb.insert("end", "✓ " + name)
-                    lb.itemconfig("end", fg="red", selectforeground="red")
-                else:
-                    lb.insert("end", name)
-                    lb.itemconfig("end", fg="black", selectforeground="white")
-        except Exception:
-            pass
 
     def _on_vyapari_selected(self):
         # Strip ✓ prefix if present (added by _mark_billed_in_dropdown)
