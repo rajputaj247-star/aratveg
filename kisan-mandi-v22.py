@@ -3721,9 +3721,11 @@ class AamadResult(tk.Toplevel):
 
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle("title", fontName="Helvetica-Bold",
-                                     fontSize=13, alignment=TA_CENTER, underline=True)
+                                     fontSize=13, alignment=TA_CENTER, underline=True,
+                                     spaceAfter=4)
         date_style  = ParagraphStyle("date", fontName="Helvetica",
-                                     fontSize=8, alignment=TA_CENTER, spaceAfter=4)
+                                     fontSize=8, alignment=TA_CENTER,
+                                     spaceBefore=2, spaceAfter=6)
 
         headers = ["S.No","KBN No","Date","Kisan Name","Item","Bags","Rate",
                    "Total Wg","Net Wg","Amount","Vyapari Name","CC","CL",
