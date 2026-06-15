@@ -2080,13 +2080,14 @@ class KisanBill(Child):
         if hasattr(self,'_btn_add'):
             self._btn_add.config(state="normal"); self._btn_rem.config(state="normal")
         self._edit_mode=True
-        # Default item to "." and focus item field
+        # Default item to "."
         if "." in self.item_list:
             self.v["item"].set(".")
         elif self.item_list:
             self.v["item"].set(self.item_list[0])
-        self.item_cb.focus()
-        self.item_cb.icursor("end")
+        # Focus kisan name field on open
+        self.kisan_cb.focus()
+        self.kisan_cb.icursor("end")
 
     def _resolve(self,val,mapping):
         if val in mapping: return mapping[val]
