@@ -2582,7 +2582,14 @@ class VyapariBill(Child):
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
         # Mark already-billed vyaparis with ✓ in red when dropdown opens
-        self.vcb.bind("<<ComboboxOpened>>", lambda e: self.after(20, self._mark_billed_in_dropdown))
+        def _on_opened(e):
+            try:
+                popdown = self.tk.call('ttk::combobox::PopdownWindow', str(self.vcb))
+                pw = self.nametowidget(popdown)
+                pw.bind("<Map>", lambda ev: self._mark_billed_in_dropdown(), add="+")
+            except Exception:
+                pass
+        self.vcb.bind("<<ComboboxOpened>>", _on_opened)
         # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
         def _blur(*_):
             try: top.focus_set()
