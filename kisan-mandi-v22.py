@@ -3495,6 +3495,13 @@ class AamadResult(tk.Toplevel):
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click to select multiple rows)",fg="#666666").pack(side="left",padx=8)
 
+        # Header: register name + date range
+        hf=tk.Frame(self,bg=BG); hf.pack(fill="x",pady=(6,0))
+        tk.Label(hf,text="Aamad Register",font=("Tahoma",14,"bold","underline"),
+                 bg=BG,fg=BLUE).pack()
+        date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
+        tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
+
         cols=("Sr","Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC","CL","Net Amt")
         wids={"Sr":36,"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
               "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC":62,"CL":62,"Net Amt":78}
@@ -3888,6 +3895,13 @@ class VyapariPurchaseResult(tk.Toplevel):
         tbtn(tb,"Print All",self._print_all).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click for multiple)",fg="#666666").pack(side="left",padx=8)
+
+        # Header: register name + date range
+        hf=tk.Frame(self,bg=BG); hf.pack(fill="x",pady=(6,0))
+        tk.Label(hf,text="Vyapari Purchase Register",font=("Tahoma",14,"bold","underline"),
+                 bg=BG,fg=BLUE).pack()
+        date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
+        tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
         cols=("Sr","Bill No","Date","Vyapari","T.Bags","Ret","Net Bags","Total Wg","Net Wg","Amount","CC","CL","Vardana","Mandi Tax","Other","Total Amt","Less","Jaali","Net Amt")
         wids={"Sr":34,"Bill No":72,"Date":78,"Vyapari":160,"T.Bags":56,"Ret":46,"Net Bags":68,"Total Wg":72,"Net Wg":72,"Amount":82,"CC":66,"CL":66,"Vardana":70,"Mandi Tax":75,"Other":60,"Total Amt":82,"Less":60,"Jaali":60,"Net Amt":82}
