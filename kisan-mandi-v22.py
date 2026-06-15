@@ -3809,8 +3809,8 @@ class VyapariPurchaseResult(tk.Toplevel):
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click for multiple)",fg="#666666").pack(side="left",padx=8)
 
-        cols=("Sr","Bill No","Date","Vyapari","Total Bags","Net Wg","Amount","CC","CL","Net Amt")
-        wids={"Sr":36,"Bill No":80,"Date":82,"Vyapari":200,"Total Bags":72,"Net Wg":80,"Amount":90,"CC":75,"CL":75,"Net Amt":90}
+        cols=("Sr","Bill No","Date","Vyapari","T.Bags","Ret","Net Bags","Total Wg","Net Wg","Amount","CC","CL","Vardana","Mandi Tax","Other","Total Amt","Less","Jaali","Net Amt")
+        wids={"Sr":34,"Bill No":72,"Date":78,"Vyapari":160,"T.Bags":56,"Ret":46,"Net Bags":68,"Total Wg":72,"Net Wg":72,"Amount":82,"CC":66,"CL":66,"Vardana":70,"Mandi Tax":75,"Other":60,"Total Amt":82,"Less":60,"Jaali":60,"Net Amt":82}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -3820,9 +3820,10 @@ class VyapariPurchaseResult(tk.Toplevel):
         tk.Label(sb,textvariable=self.tv_lbl,bg=CREAM,fg=BLUE,font=FN_B).pack(side="left",padx=8)
 
         conn=get_db()
-        q="""SELECT vb.bill_no,vb.bill_date,p.name,vb.total_bags,vb.net_wg,
-            vb.amount,vb.cc_amt,vb.cl_amt,vb.net_amt,vb.cc_amt_pct,vb.cl_amt_pct,
-            vb.vardana,vb.mandi_tax,vb.other_charges,vb.total_amt,vb.less_amt
+        q="""SELECT vb.bill_no,vb.bill_date,p.name,vb.total_bags,vb.bags_return,vb.net_bags,
+            vb.total_wg,vb.net_wg,vb.amount,vb.cc_amt,vb.cl_amt,vb.net_amt,
+            vb.cc_amt_pct,vb.cl_amt_pct,vb.vardana,vb.mandi_tax,vb.other_charges,
+            vb.total_amt,vb.less_amt,vb.jaali_amt
             FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE 1=1"""
         params=[]
         if not all_dates:
@@ -3839,21 +3840,34 @@ class VyapariPurchaseResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
-        t_bags=0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_net_amt=0.0
+        t_bags=0; t_ret=0; t_net_bags=0; t_total_wg=0.0; t_net_wg=0.0
+        t_amount=0.0; t_cc=0.0; t_cl=0.0; t_vardana=0.0; t_mandi=0.0
+        t_other=0.0; t_total_amt=0.0; t_less=0.0; t_jaali=0.0; t_net_amt=0.0
         for i,r in enumerate(self._rows):
-            t_bags+=r["total_bags"]; t_net_wg+=float(r["net_wg"] or 0)
-            t_amount+=float(r["amount"] or 0); t_cc+=float(r["cc_amt"] or 0)
-            t_cl+=float(r["cl_amt"] or 0); t_net_amt+=float(r["net_amt"] or 0)
+            t_bags+=r["total_bags"]; t_ret+=int(r["bags_return"] or 0)
+            t_net_bags+=int(r["net_bags"] or 0); t_total_wg+=float(r["total_wg"] or 0)
+            t_net_wg+=float(r["net_wg"] or 0); t_amount+=float(r["amount"] or 0)
+            t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
+            t_vardana+=float(r["vardana"] or 0); t_mandi+=float(r["mandi_tax"] or 0)
+            t_other+=float(r["other_charges"] or 0); t_total_amt+=float(r["total_amt"] or 0)
+            t_less+=float(r["less_amt"] or 0); t_jaali+=float(r["jaali_amt"] or 0)
+            t_net_amt+=float(r["net_amt"] or 0)
             table_rows.append((
-                i+1,r["bill_no"],fmt_date(r["bill_date"]),r["name"],r["total_bags"],
-                fn(r['net_wg']),fn(r['amount']),
-                fn(r['cc_amt']),fn(r['cl_amt']),fn(r['net_amt'])))
+                i+1,r["bill_no"],fmt_date(r["bill_date"]),r["name"],
+                r["total_bags"],int(r["bags_return"] or 0),int(r["net_bags"] or 0),
+                fn(r["total_wg"]),fn(r["net_wg"]),fn(r["amount"]),
+                fn(r["cc_amt"]),fn(r["cl_amt"]),fn(r["vardana"]),fn(r["mandi_tax"]),
+                fn(r["other_charges"]),fn(r["total_amt"]),fn(r["less_amt"]),
+                fn(r["jaali_amt"]),fn(r["net_amt"])))
         bold_idx=set()
         if table_rows:
             bold_idx.add(len(table_rows))
             table_rows.append((
-                "","TOTAL :","","",t_bags,
-                fn(t_net_wg),fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
+                "","TOTAL :","","",t_bags,t_ret,t_net_bags,
+                fn(t_total_wg),fn(t_net_wg),fn(t_amount),
+                fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_vardana,2)),fn(round(t_mandi,2)),
+                fn(round(t_other,2)),fn(round(t_total_amt,2)),fn(round(t_less,2)),
+                fn(round(t_jaali,2)),fn(round(t_net_amt,2))))
         self.tbl.load(table_rows, bold_rows=bold_idx)
 
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{t_net_amt:,.0f}   |   Select rows to print")
