@@ -2587,7 +2587,7 @@ class VyapariBill(Child):
             except Exception: pass
         self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
         self.vcb.bind("<<ComboboxClosed>>", lambda e: self.after(10, _blur))
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._auto_load_kisan_bills(), self.after(10, _blur)))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, _blur)))
 
         self._refresh_vyapari_by_date()
 
@@ -2781,6 +2781,40 @@ class VyapariBill(Child):
         bg_rows=[(bt,fn(v[0]),fn(v[1]),fn(v[2])) for bt,v in sorted(bg_map.items())]
         self.kdetail_tbl.load(kd_rows)
         self.bags_sum_tbl.load(bg_rows)
+
+    def _on_vyapari_selected(self):
+        vs = self.v["vyapari"].get()
+        date_str = self.v["bill_date"].get().strip()
+        try:
+            parsed = parse_date(date_str)
+            conn = get_conn()
+            vc = self.vyapari_map.get(vs)
+            already = conn.execute(
+                "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=?",
+                (vc, parsed)).fetchone() if vc else None
+            conn.close()
+        except Exception:
+            already = None
+
+        if already:
+            # Custom red-bold popup
+            dlg = tk.Toplevel(self)
+            dlg.title("Bill Exists")
+            dlg.resizable(False, False)
+            dlg.grab_set()
+            dlg.configure(bg="white")
+            tk.Label(dlg, text="Already Billed", font=("Tahoma", 16, "bold"),
+                     fg="red", bg="white", padx=30, pady=20).pack()
+            tk.Button(dlg, text="OK", font=("Tahoma", 10, "bold"),
+                      bg="#10367D", fg="white", relief="flat", padx=20, pady=4,
+                      command=dlg.destroy).pack(pady=(0, 16))
+            dlg.update_idletasks()
+            x = self.winfo_x() + (self.winfo_width()  - dlg.winfo_width())  // 2
+            y = self.winfo_y() + (self.winfo_height() - dlg.winfo_height()) // 2
+            dlg.geometry(f"+{x}+{y}")
+            self.v["vyapari"].set("")
+            return
+        self._auto_load_kisan_bills()
 
     def _auto_load_kisan_bills(self, event=None):
         """Auto-fetch all kisan bills for selected vyapari on bill_date."""
