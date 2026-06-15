@@ -2679,8 +2679,8 @@ class VyapariBill(Child):
                                   font=("Tahoma",10),anchor="w")
         self.vardana_lbl.pack(anchor="w",padx=4,pady=0)
 
-        cols_bg=("BagsQty","BagType","BagsAmt","BagsWg")
-        wids_bg={"BagsQty":65,"BagType":90,"BagsAmt":80,"BagsWg":70}
+        cols_bg=("BagType","BagsQty","BagsAmt","BagsWg")
+        wids_bg={"BagType":90,"BagsQty":65,"BagsAmt":80,"BagsWg":70}
         self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=2)
         self.bags_sum_tbl.pack(fill="x",expand=False,padx=2,pady=(0,2))
 
@@ -2748,7 +2748,7 @@ class VyapariBill(Child):
         def fn(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        kd_rows=[]; bg_rows=[]
+        kd_rows=[]; bg_map={}  # bag_type -> [total_qty, total_amt, total_wg]
         for b in self.linked_bills:
             bid=b.get("id")
             if bid:
@@ -2761,12 +2761,22 @@ class VyapariBill(Child):
                         kd_rows.append((fn(bag["qty"]),bag["bag_type"],fn(bag["bag_rate"]),
                                         krow["trn_no"],krow["kname"] or ""))
                     for bag in bags:
-                        bg_rows.append((fn(bag["qty"]),bag["bag_type"],
-                                        fn(round(bag["qty"]*bag["bag_rate"],2)),fn(bag["qty"])))
+                        bt=bag["bag_type"] or "-"
+                        amt=round(bag["qty"]*bag["bag_rate"],2)
+                        if bt not in bg_map: bg_map[bt]=[0.0,0.0,0.0]
+                        bg_map[bt][0]+=bag["qty"]
+                        bg_map[bt][1]+=amt
+                        bg_map[bt][2]+=bag["qty"]
             else:
                 kd_rows.append((fn(b.get("total_wg",0)),"-","-",b.get("trn_no",""),"-"))
-                bg_rows.append((fn(b.get("qty_bags",0)),"-",fn(b.get("amt",0)),fn(b.get("total_wg",0))))
+                bt="-"
+                if bt not in bg_map: bg_map[bt]=[0.0,0.0,0.0]
+                bg_map[bt][0]+=b.get("qty_bags",0)
+                bg_map[bt][1]+=b.get("amt",0)
+                bg_map[bt][2]+=b.get("total_wg",0)
         conn.close()
+        # One row per bag type: BagType | BagsQty | BagsAmt | BagsWg
+        bg_rows=[(bt,fn(v[0]),fn(v[1]),fn(v[2])) for bt,v in sorted(bg_map.items())]
         self.kdetail_tbl.load(kd_rows)
         self.bags_sum_tbl.load(bg_rows)
 
