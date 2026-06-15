@@ -3639,9 +3639,7 @@ class AamadResult(tk.Toplevel):
             is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
             pages.append(
                 f'<div class="page">'
-                f'<div class="page-header"><b>{_html.escape(comp.get("name",""))}</b>'
-                f' &nbsp;&nbsp; {_html.escape(comp.get("address",""))}'
-                f' &nbsp;&mdash;&nbsp; <b>AAMAD REGISTER</b></div>'
+                f'<div class="page-header"><b>AAMAD REGISTER</b></div>'
                 f'<table><thead><tr>{header_html}</tr></thead><tbody>'
                 + "\n".join(chunk)
                 + (total_row if is_last else "")
