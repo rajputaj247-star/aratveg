@@ -2589,8 +2589,10 @@ class VyapariBill(Child):
 
         # ── Main split: left form | right kisan-detail panel ──────────
         split=tk.Frame(main,bg=BG); split.pack(fill="both",expand=True,pady=2)
-        right=tk.Frame(split,bg=BG,width=420); right.pack(side="right",fill="both",expand=True)
-        left=tk.Frame(split,bg=BG); left.pack(side="left",fill="both",expand=True,padx=(0,4))
+        split.columnconfigure(0,weight=3); split.columnconfigure(1,weight=2)
+        split.rowconfigure(0,weight=1)
+        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="nsew",padx=(0,4))
+        right=tk.Frame(split,bg=BG); right.grid(row=0,column=1,sticky="nsew")
 
         # ── LEFT: linked kisan bills grid (reduced height) ────────────
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
