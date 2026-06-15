@@ -3486,7 +3486,7 @@ class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
         self.configure(bg=BG); self.geometry("1100x600")
-        self._rows=[]
+        self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         # Toolbar with Print Selected button
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -3639,7 +3639,10 @@ class AamadResult(tk.Toplevel):
             is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
             pages.append(
                 f'<div class="page">'
-                f'<div class="page-header"><b>AAMAD REGISTER</b></div>'
+                f'<div class="page-header">'
+                f'<div class="reg-title">Aamad Register</div>'
+                + (f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>' if not self._all_dates else '')
+                + f'</div>'
                 f'<table><thead><tr>{header_html}</tr></thead><tbody>'
                 + "\n".join(chunk)
                 + (total_row if is_last else "")
@@ -3658,7 +3661,9 @@ class AamadResult(tk.Toplevel):
   }}
   body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 0; padding: 0; }}
   .page {{ padding: 2mm; }}
-  .page-header {{ font-size: 8pt; margin-bottom: 2mm; }}
+  .page-header {{ text-align: center; margin-bottom: 3mm; }}
+  .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
+  .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
   th {{ background: #10367D; color: white; text-align: center; font-size: 6.5pt; }}
@@ -3876,7 +3881,7 @@ class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.configure(bg=BG); self.geometry("1000x580")
-        self._rows=[]
+        self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"Print Selected",self._print_selected).pack(side="left",padx=4,pady=3)
@@ -3952,7 +3957,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         if not sel: return []
         selected=[]
         for vals in sel:
-            bill_no=str(vals[0])
+            bill_no=str(vals[1])  # vals[0]=Sr, vals[1]=Bill No
             for r in self._rows:
                 if r["bill_no"]==bill_no: selected.append(r); break
         return selected
@@ -3968,24 +3973,102 @@ class VyapariPurchaseResult(tk.Toplevel):
         self._do_print(list(self._rows))
 
     def _do_print(self,rows):
-        comp=get_company()
-        sep="-"*48
-        lines=[comp.get("name",""),comp.get("address",""),
-               "="*48,f"{'VYAPARI PURCHASE REGISTER':^48}","="*48]
-        total_net=0
-        for r in rows:
-            lines+=[
-                f"Bill No : {r['bill_no']:<15} Date: {fmt_date(r['bill_date'])}",
-                f"Vyapari : {r['name']}",
-                f"Bags    : {r['total_bags']}   Net Wt: {r['net_wg']:.3f} KG",
-                f"Amount  : Rs.{r['amount']:.2f}",
-                f"CC({r['cc_amt_pct']}%): Rs.{r['cc_amt']:.2f}   CL({r['cl_amt_pct']}%): Rs.{r['cl_amt']:.2f}",
-                f"Net Amt : Rs.{r['net_amt']:.0f}",sep,
-            ]
-            total_net+=r["net_amt"]
-        lines+=[f"TOTAL BILLS: {len(rows)}   TOTAL NET AMOUNT: Rs.{total_net:,.0f}","="*48]
-        text="\n".join(lines)
-        self._show_print_win(text,f"VyapariBill_{len(rows)}bills")
+        try:
+            self._do_print_html(rows)
+        except Exception as e:
+            import traceback
+            messagebox.showerror("Print Error", traceback.format_exc(), parent=self)
+
+    def _do_print_html(self,rows):
+        import tempfile, webbrowser, html as _html
+        def fn(v):
+            try:
+                f=float(v)
+                if f==int(f): return str(int(f))
+                return f"{f:.2f}".rstrip("0").rstrip(".")
+            except: return str(v) if v is not None else ""
+
+        headers=["S.No","Bill No","Date","Vyapari","T.Bags","Ret","Net Bags",
+                 "Total Wg","Net Wg","Amount","CC","CL","Vardana","Mandi Tax",
+                 "Other","Total Amt","Less","Jaali","Net Amt"]
+
+        t_bags=t_ret=t_nbags=0; t_twg=t_nwg=t_amt=t_cc=t_cl=0.0
+        t_vard=t_mandi=t_other=t_total=t_less=t_jaali=t_net=0.0
+
+        row_htmls=[]
+        for i,r in enumerate(rows,1):
+            t_bags+=int(r["total_bags"] or 0); t_ret+=int(r["bags_return"] or 0)
+            t_nbags+=int(r["net_bags"] or 0); t_twg+=float(r["total_wg"] or 0)
+            t_nwg+=float(r["net_wg"] or 0); t_amt+=float(r["amount"] or 0)
+            t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
+            t_vard+=float(r["vardana"] or 0); t_mandi+=float(r["mandi_tax"] or 0)
+            t_other+=float(r["other_charges"] or 0); t_total+=float(r["total_amt"] or 0)
+            t_less+=float(r["less_amt"] or 0); t_jaali+=float(r["jaali_amt"] or 0)
+            t_net+=float(r["net_amt"] or 0)
+            cells=[i,r["bill_no"],fmt_date(r["bill_date"]),r["name"],
+                   r["total_bags"],int(r["bags_return"] or 0),int(r["net_bags"] or 0),
+                   fn(r["total_wg"]),fn(r["net_wg"]),fn(r["amount"]),
+                   fn(r["cc_amt"]),fn(r["cl_amt"]),fn(r["vardana"]),fn(r["mandi_tax"]),
+                   fn(r["other_charges"]),fn(r["total_amt"]),fn(r["less_amt"]),
+                   fn(r["jaali_amt"]),fn(r["net_amt"])]
+            tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
+            row_htmls.append(f"<tr>{tds}</tr>")
+
+        total_cells=["","","","TOTAL:",t_bags,t_ret,t_nbags,
+                     fn(t_twg),fn(t_nwg),fn(t_amt),fn(t_cc),fn(t_cl),
+                     fn(t_vard),fn(t_mandi),fn(t_other),fn(t_total),
+                     fn(t_less),fn(t_jaali),fn(t_net)]
+        total_tds="".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
+        total_row=f'<tr class="total">{total_tds}</tr>'
+
+        header_html="".join(f"<th>{h}</th>" for h in headers)
+        date_line=(f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
+                   if not self._all_dates else '')
+
+        ROWS_PER_PAGE=30
+        pages=[]
+        for start in range(0,len(row_htmls),ROWS_PER_PAGE):
+            chunk=row_htmls[start:start+ROWS_PER_PAGE]
+            is_last=(start+ROWS_PER_PAGE>=len(row_htmls))
+            pages.append(
+                f'<div class="page">'
+                f'<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>'
+                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
+                +"\n".join(chunk)
+                +(total_row if is_last else "")
+                +'</tbody></table></div>'
+            )
+
+        html=f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  @media print {{
+    @page {{ size: landscape; margin: 3mm; }}
+    .page {{ page-break-after: always; }}
+    .page:last-child {{ page-break-after: avoid; }}
+  }}
+  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 0; padding: 0; }}
+  .page {{ padding: 2mm; }}
+  .page-header {{ text-align: center; margin-bottom: 3mm; }}
+  .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
+  .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
+  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
+  th {{ background: #10367D; color: white; text-align: center; font-size: 6.5pt; }}
+  td {{ text-align: right; }}
+  td:nth-child(4) {{ text-align: left; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #f5f5f5; }}
+</style>
+</head>
+<body>
+{"".join(pages)}
+<script>window.onload=function(){{window.print();}}</script>
+</body></html>"""
+
+        tmp=tempfile.NamedTemporaryFile(mode="w",suffix=".html",delete=False,
+                                        encoding="utf-8",prefix="vyapari_reg_")
+        tmp.write(html); tmp.close()
+        webbrowser.open("file://"+tmp.name)
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
