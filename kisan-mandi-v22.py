@@ -609,7 +609,7 @@ class Table(tk.Frame):
         hsb.pack(side="bottom", fill="x")
 
         ch = self._HEAD_H + height * self._ROW_H
-        self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=1, height=ch)
+        self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=2, height=ch)
         self._cv.pack(fill="both", expand=True)
         self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
         self._cv.bind("<Configure>",       lambda e: self._redraw())
