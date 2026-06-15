@@ -2485,11 +2485,15 @@ class SearchKisanBill(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class VyapariBill(Child):
     _sticky_date = None    # persists selected date across new bills in the same session
+    VB_DARK  = "#4A0072"   # toolbar colour (deep purple)
+    VB_LIGHT = "#F3E5F5"   # window background
 
     def __init__(self,master):
         super().__init__(master,"Vyapari Bill",920,580); self.centre()
         self.resizable(True,True)
         self.minsize(820, 500)
+        self.configure(bg=self.VB_LIGHT)
+        self.tb.configure(bg=self.VB_DARK)
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
