@@ -2765,10 +2765,9 @@ class VyapariBill(Child):
                                         krow["trn_no"],krow["kname"] or ""))
                     for bag in bags:
                         bt=bag["bag_type"] or "-"
-                        amt=round(bag["qty"]*bag["bag_rate"],2)
-                        if bt not in bg_map: bg_map[bt]=[0.0,0.0,0.0]
-                        bg_map[bt][0]+=bag["qty"]
-                        bg_map[bt][1]+=amt
+                        if bt not in bg_map: bg_map[bt]=[0,0.0,0.0]
+                        bg_map[bt][0]+=1                           # count of bags
+                        bg_map[bt][1]+=bag["bag_rate"]             # sum of rates (1 bag × rate each)
                         bg_map[bt][2]+=bill_total_wg   # total_wg appears under each bag type
             else:
                 kd_rows.append((fn(b.get("total_wg",0)),"-","-",b.get("trn_no",""),"-"))
