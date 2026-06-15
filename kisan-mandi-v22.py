@@ -3685,16 +3685,21 @@ class AamadResult(tk.Toplevel):
         if not self._rows: return
         self._do_print(list(self._rows))
 
-    def _do_print(self,rows):
+    def _do_print(self, rows):
         try:
-            self._do_print_html(rows)
+            self._do_print_pdf(rows)
         except Exception as e:
             import traceback
             messagebox.showerror("Print Error", traceback.format_exc(), parent=self)
 
-    def _do_print_html(self,rows):
-        import tempfile, webbrowser, os, html as _html
-        comp = get_company()
+    def _do_print_pdf(self, rows):
+        import tempfile, os, sys, subprocess
+        from reportlab.lib.units import mm
+        from reportlab.lib.pagesizes import landscape, A4
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 
         def fn(v):
             try:
@@ -3703,95 +3708,100 @@ class AamadResult(tk.Toplevel):
                 return f"{f:.2f}".rstrip("0").rstrip(".")
             except: return str(v) if v is not None else ""
 
+        # Page size: landscape, wide enough for all columns
+        PAGE = landscape(A4)  # 297x210mm landscape
+        MARGIN = 6 * mm
+
+        tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False, prefix="aamad_reg_")
+        tmp.close()
+
+        doc = SimpleDocTemplate(tmp.name, pagesize=PAGE,
+                                leftMargin=MARGIN, rightMargin=MARGIN,
+                                topMargin=MARGIN, bottomMargin=MARGIN)
+
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle("title", fontName="Helvetica-Bold",
+                                     fontSize=13, alignment=TA_CENTER, underline=True)
+        date_style  = ParagraphStyle("date", fontName="Helvetica",
+                                     fontSize=8, alignment=TA_CENTER, spaceAfter=4)
+
         headers = ["S.No","KBN No","Date","Kisan Name","Item","Bags","Rate",
                    "Total Wg","Net Wg","Amount","Vyapari Name","CC","CL",
                    "Old Bal","Advance","Rent","Freight","Net Amt"]
 
-        t_bags=t_twg=t_nwg=t_amt=t_cc=t_cl=t_old=t_adv=t_rent=t_freight=t_net=0
+        t_bags=t_twg=t_nwg=t_amt=t_cc=t_cl=t_old=t_adv=t_rent=t_freight=t_net=0.0
 
-        row_htmls = []
+        data = [headers]
         for i, r in enumerate(rows, 1):
-            cc  = round(float(r["amount"] or 0)*float(r["cc_pct"] or 0)/100, 2)
-            cl  = round(float(r["total_wg"] or 0)*float(r["cl_rate"] or 0)/100, 2)
+            cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
+            cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
             t_bags += int(r["total_bags"] or 0)
-            t_twg  += float(r["total_wg"] or 0)
-            t_nwg  += float(r["net_wg"] or 0)
-            t_amt  += float(r["amount"] or 0)
-            t_cc   += cc
-            t_cl   += cl
-            t_old  += float(r["old_bal"] or 0)
-            t_adv  += float(r["advance"] or 0)
-            t_rent += float(r["kiraya"] or 0)
-            t_freight += float(r["freight"] or 0)
+            t_twg  += float(r["total_wg"] or 0);  t_nwg += float(r["net_wg"] or 0)
+            t_amt  += float(r["amount"] or 0);     t_cc  += cc;  t_cl += cl
+            t_old  += float(r["old_bal"] or 0);    t_adv += float(r["advance"] or 0)
+            t_rent += float(r["kiraya"] or 0);     t_freight += float(r["freight"] or 0)
             t_net  += float(r["net_amt"] or 0)
-            cells = [i, r["trn_no"], fmt_date(r["trn_date"]),
-                     r["kname"], r["iname"], r["total_bags"],
-                     fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
-                     fn(r["amount"]), r["vname"], fn(cc), fn(cl),
-                     fn(r["old_bal"]), fn(r["advance"]), fn(r["kiraya"]),
-                     fn(r["freight"]), fn(r["net_amt"])]
-            tds = "".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
-            row_htmls.append(f"<tr>{tds}</tr>")
+            data.append([
+                str(i), str(r["trn_no"]), fmt_date(r["trn_date"]),
+                str(r["kname"] or ""), str(r["iname"] or ""), str(r["total_bags"]),
+                fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
+                fn(r["amount"]), str(r["vname"] or ""), fn(cc), fn(cl),
+                fn(r["old_bal"]), fn(r["advance"]), fn(r["kiraya"]),
+                fn(r["freight"]), fn(r["net_amt"])
+            ])
 
         # TOTAL row
-        total_cells = ["","","","","","TOTAL:", "", fn(t_twg), fn(t_nwg),
-                       fn(t_amt), "", fn(t_cc), fn(t_cl),
-                       fn(t_old), fn(t_adv), fn(t_rent), fn(t_freight), fn(t_net)]
-        total_tds = "".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
-        total_row = f'<tr class="total">{total_tds}</tr>'
+        data.append(["","","","","","TOTAL:", "", fn(t_twg), fn(t_nwg),
+                     fn(t_amt), "", fn(round(t_cc,2)), fn(round(t_cl,2)),
+                     fn(round(t_old,2)), fn(round(t_adv,2)), fn(round(t_rent,2)),
+                     fn(round(t_freight,2)), fn(round(t_net,2))])
+        total_row_idx = len(data) - 1
 
-        header_html = "".join(f"<th>{h}</th>" for h in headers)
-        rows_html   = "\n".join(row_htmls)
+        # Column widths (mm) — total ~281mm for A4 landscape body
+        col_w = [8,14,16,28,16,9,13,14,14,18,28,12,12,12,12,12,12,16]
+        col_w_pts = [w*mm for w in col_w]
 
-        ROWS_PER_PAGE = 12
-        pages = []
-        for start in range(0, len(row_htmls), ROWS_PER_PAGE):
-            chunk = row_htmls[start:start+ROWS_PER_PAGE]
-            is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
-            pages.append(
-                f'<div class="page">'
-                f'<div class="page-header">'
-                f'<div class="reg-title">Aamad Register</div>'
-                + (f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>' if not self._all_dates else '')
-                + f'</div>'
-                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
-                + "\n".join(chunk)
-                + (total_row if is_last else "")
-                + '</tbody></table></div>'
-            )
+        FS = 6.5  # font size for table
 
-        html_body = "\n".join(pages)
+        tbl = Table(data, colWidths=col_w_pts, repeatRows=1)
+        tbl.setStyle(TableStyle([
+            # Header row
+            ("FONTNAME",   (0,0), (-1,0),              "Helvetica-Bold"),
+            ("FONTSIZE",   (0,0), (-1,0),              FS),
+            ("ALIGN",      (0,0), (-1,0),              "CENTER"),
+            ("VALIGN",     (0,0), (-1,-1),             "MIDDLE"),
+            ("GRID",       (0,0), (-1,total_row_idx-1), 0.4, colors.black),
+            # Data rows
+            ("FONTNAME",   (0,1), (-1,total_row_idx-1), "Helvetica"),
+            ("FONTSIZE",   (0,1), (-1,-1),              FS),
+            ("ALIGN",      (0,1), (-1,-1),              "RIGHT"),
+            ("ALIGN",      (3,1), (3,-1),               "LEFT"),   # Kisan Name
+            ("ALIGN",      (4,1), (4,-1),               "LEFT"),   # Item
+            ("ALIGN",      (10,1),(10,-1),              "LEFT"),   # Vyapari Name
+            # TOTAL row
+            ("FONTNAME",   (0,total_row_idx), (-1,total_row_idx), "Helvetica-Bold"),
+            ("LINEABOVE",  (0,total_row_idx), (-1,total_row_idx), 1.2, colors.black),
+            ("LINEBELOW",  (0,total_row_idx), (-1,total_row_idx), 1.2, colors.black),
+            ("TOPPADDING", (0,0), (-1,-1), 1),
+            ("BOTTOMPADDING",(0,0),(-1,-1),1),
+        ]))
 
-        html = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<style>
-  @media print {{
-    @page {{ size: landscape; margin: 3mm; }}
-    .page {{ page-break-after: always; }}
-    .page:last-child {{ page-break-after: avoid; }}
-  }}
-  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 0; padding: 0; }}
-  .page {{ padding: 2mm; }}
-  .page-header {{ text-align: center; margin-bottom: 3mm; }}
-  .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
-  .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
-  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
-  th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
-  td {{ text-align: right; background: white; }}
-  td:nth-child(4), td:nth-child(5), td:nth-child(11) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; }}
-</style>
-</head>
-<body>
-{html_body}
-<script>window.onload=function(){{window.print();}}</script>
-</body></html>"""
+        date_line = (f"from Date  {self._d1}  to  {self._d2}") if not self._all_dates else "All Dates"
+        story = [
+            Paragraph("<u>Aamad Register</u>", title_style),
+            Paragraph(date_line, date_style),
+            Spacer(1, 2*mm),
+            tbl,
+        ]
 
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False,
-                                          encoding="utf-8", prefix="aamad_reg_")
-        tmp.write(html); tmp.close()
-        webbrowser.open("file://" + tmp.name)
+        doc.build(story)
+
+        if sys.platform == "win32":
+            os.startfile(tmp.name)
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", tmp.name])
+        else:
+            subprocess.Popen(["xdg-open", tmp.name])
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
