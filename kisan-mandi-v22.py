@@ -2566,7 +2566,7 @@ class VyapariBill(Child):
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
-        self._bill_date_entry.bind("<Return>", self._refresh_vyapari_by_date)
+        self._bill_date_entry.bind("<Return>", lambda e: (self._refresh_vyapari_by_date(), self.vcb.focus()))
         self.v["bill_date"].trace_add("write",
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
