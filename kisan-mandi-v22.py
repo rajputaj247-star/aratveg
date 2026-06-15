@@ -2759,17 +2759,17 @@ class VyapariBill(Child):
                     (bid,)).fetchone()
                 bags=conn.execute("SELECT * FROM kisan_bill_bags WHERE bill_id=?",(bid,)).fetchall()
                 if krow:
+                    bill_total_wg=float(krow["total_wg"] or 0)
                     for bag in bags:
                         kd_rows.append((fn(bag["qty"]),bag["bag_type"],fn(bag["bag_rate"]),
                                         krow["trn_no"],krow["kname"] or ""))
                     for bag in bags:
                         bt=bag["bag_type"] or "-"
                         amt=round(bag["qty"]*bag["bag_rate"],2)
-                        wg=bag["qty"]*bt_wt.get(bt,0.0)
                         if bt not in bg_map: bg_map[bt]=[0.0,0.0,0.0]
                         bg_map[bt][0]+=bag["qty"]
                         bg_map[bt][1]+=amt
-                        bg_map[bt][2]+=wg
+                        bg_map[bt][2]+=bill_total_wg   # total_wg appears under each bag type
             else:
                 kd_rows.append((fn(b.get("total_wg",0)),"-","-",b.get("trn_no",""),"-"))
                 bt="-"
