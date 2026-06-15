@@ -2787,7 +2787,7 @@ class VyapariBill(Child):
         date_str = self.v["bill_date"].get().strip()
         try:
             parsed = parse_date(date_str)
-            conn = get_conn()
+            conn = get_db()
             vc = self.vyapari_map.get(vs)
             already = conn.execute(
                 "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=?",
