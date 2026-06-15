@@ -3809,8 +3809,8 @@ class VyapariPurchaseResult(tk.Toplevel):
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click for multiple)",fg="#666666").pack(side="left",padx=8)
 
-        cols=("Bill No","Date","Vyapari","Total Bags","Net Wg","Amount","CC","CL","Net Amt")
-        wids={"Bill No":80,"Date":82,"Vyapari":200,"Total Bags":72,"Net Wg":80,"Amount":90,"CC":75,"CL":75,"Net Amt":90}
+        cols=("Sr","Bill No","Date","Vyapari","Total Bags","Net Wg","Amount","CC","CL","Net Amt")
+        wids={"Sr":36,"Bill No":80,"Date":82,"Vyapari":200,"Total Bags":72,"Net Wg":80,"Amount":90,"CC":75,"CL":75,"Net Amt":90}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -3839,15 +3839,24 @@ class VyapariPurchaseResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
-        for r in self._rows:
+        t_bags=0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_net_amt=0.0
+        for i,r in enumerate(self._rows):
+            t_bags+=r["total_bags"]; t_net_wg+=float(r["net_wg"] or 0)
+            t_amount+=float(r["amount"] or 0); t_cc+=float(r["cc_amt"] or 0)
+            t_cl+=float(r["cl_amt"] or 0); t_net_amt+=float(r["net_amt"] or 0)
             table_rows.append((
-                r["bill_no"],fmt_date(r["bill_date"]),r["name"],r["total_bags"],
+                i+1,r["bill_no"],fmt_date(r["bill_date"]),r["name"],r["total_bags"],
                 fn(r['net_wg']),fn(r['amount']),
                 fn(r['cc_amt']),fn(r['cl_amt']),fn(r['net_amt'])))
-        self.tbl.load(table_rows)
+        bold_idx=set()
+        if table_rows:
+            bold_idx.add(len(table_rows))
+            table_rows.append((
+                "","TOTAL :","","",t_bags,
+                fn(t_net_wg),fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
+        self.tbl.load(table_rows, bold_rows=bold_idx)
 
-        ta=sum(r["net_amt"] for r in self._rows)
-        self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{ta:,.0f}   |   Select rows to print")
+        self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{t_net_amt:,.0f}   |   Select rows to print")
 
     def _get_selected_rows(self):
         sel=self.tbl.selected_items()
