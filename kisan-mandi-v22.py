@@ -3283,7 +3283,7 @@ class VyapariBill(Child):
         if other_chg:
             lines.append(trow("Other Chg :", other_chg))
         if less_amt:
-            lines.append(trow("(-) Less Amt :", -abs(less_amt)))
+            lines.append(trow("Less Amt  :", -abs(less_amt)))
         if jaali_amt:
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
