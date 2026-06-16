@@ -3229,6 +3229,7 @@ class VyapariBill(Child):
         less_amt   = float(self.v["less_amt"].get() or 0)
         jaali_amt  = float(self.v["jaali_amt"].get() or 0)
         net_amt    = float(self.v["net_amt"].get() or 0)
+        narration  = self.v["narration"].get().strip()
 
         # ── Build thermal-ready plain-text bill ───────────────────────
         # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
@@ -3287,6 +3288,8 @@ class VyapariBill(Child):
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
         lines.append(trow("Net Amount:", int(round(float(net_amt or 0)))))
+        if narration:
+            lines.append(f"NOTE: {narration}")
         lines.append(SEP2)
         bill_text = "\n".join(lines)
 
