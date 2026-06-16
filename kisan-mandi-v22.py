@@ -3288,9 +3288,9 @@ class VyapariBill(Child):
             lines.append(trow("Jaali Amt :", jaali_amt))
         lines.append(SEP)
         lines.append(trow("Net Amount:", int(round(float(net_amt or 0)))))
+        lines.append(SEP2)
         if narration:
             lines.append(f"NOTE: {narration}")
-        lines.append(SEP2)
         bill_text = "\n".join(lines)
 
         # ── Print preview window ──────────────────────────────────────
