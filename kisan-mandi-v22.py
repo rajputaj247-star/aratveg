@@ -3184,20 +3184,14 @@ class VyapariBill(Child):
                     return
 
         def _print_bills_direct(bill_ids):
-            import tempfile, subprocess, sys, time
-            count=0
+            conn2 = get_db()
             for bid in bill_ids:
-                text=self._build_bill_text(bid)
+                text = self._build_bill_text(bid)
                 if not text: continue
-                tmp=tempfile.NamedTemporaryFile(mode='w',suffix='.txt',delete=False,encoding='utf-8',prefix=f"VyapariBill_{bid}_")
-                tmp.write(text); tmp.close()
-                try:
-                    if sys.platform=="win32": os.startfile(tmp.name,"print")
-                    else: subprocess.Popen(["lp",tmp.name])
-                    count+=1
-                except: pass
-                if len(bill_ids)>1: time.sleep(1)
-            messagebox.showinfo("Print",f"Printed {count} bill(s).",parent=win)
+                b = conn2.execute("SELECT bill_no FROM vyapari_bills WHERE id=?", (bid,)).fetchone()
+                bno = b["bill_no"] if b else str(bid)
+                self._show_print_preview(text, bno)
+            conn2.close()
 
         def print_selected():
             s=tbl.selected()
@@ -3297,6 +3291,90 @@ class VyapariBill(Child):
         lines.append(SEP2)
         if narration: lines.append(f"NOTE: {narration}")
         return "\n".join(lines)
+
+    def _show_print_preview(self, bill_text, bill_no):
+        """Open a print preview window for a given bill_text string."""
+        import tempfile, subprocess, sys
+        comp_name = get_company().get("name", COMP_NAME)
+        win = tk.Toplevel(self)
+        win.title(f"Vyapari Bill Print — {bill_no}")
+        win.configure(bg=WHITE)
+        win.geometry("560x560")
+        win.resizable(True, True)
+
+        hf = tk.Frame(win, bg=BLUE, pady=4)
+        hf.pack(fill="x")
+        tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
+                 font=("Courier New", 10, "bold")).pack()
+
+        _sf = tk.Frame(win, bg=WHITE); _sf.pack(fill="both", expand=True)
+        _sb = tk.Scrollbar(_sf, orient="vertical"); _sb.pack(side="right", fill="y")
+        txt = tk.Text(_sf, font=("Courier New", 10), bg=WHITE, fg="black",
+                      padx=10, pady=10, relief="flat", width=46,
+                      yscrollcommand=_sb.set, wrap="none")
+        txt.pack(side="left", fill="both", expand=True)
+        _sb.config(command=txt.yview)
+        txt.insert("1.0", bill_text)
+        txt.config(state="disabled")
+
+        def do_save():
+            from tkinter import filedialog
+            fname = filedialog.asksaveasfilename(parent=win, title="Save Vyapari Bill",
+                defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
+                filetypes=[("Text File","*.txt"),("All Files","*.*")])
+            if fname:
+                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
+                messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
+
+        def do_print():
+            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                      encoding='utf-8', prefix=f"VyapariBill_{bill_no}_")
+            tmp.write(bill_text); tmp.close()
+            try:
+                if sys.platform == "win32":
+                    os.startfile(tmp.name, "print")
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+                else:
+                    subprocess.Popen(["lp", tmp.name])
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+            except Exception as e:
+                messagebox.showerror("Print Error", f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
+
+        def do_notepad():
+            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                      encoding='utf-8', prefix=f"VyapariBill_{bill_no}_")
+            tmp.write(bill_text); tmp.close()
+            try:
+                if sys.platform == "win32": subprocess.Popen(["notepad.exe", tmp.name])
+                else: subprocess.Popen(["gedit", tmp.name])
+            except: messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
+
+        bf = tk.Frame(win, bg="#f0f0f0", pady=6)
+        bf.pack(fill="x")
+        tk.Button(bf, text="System Print",
+                  command=lambda: _html_system_print(bill_text, "Vyapari Bill", comp_name),
+                  bg="#00796B", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=8, cursor="hand2").pack(side="left", padx=4)
+        tk.Button(bf, text="Direct Print",
+                  command=lambda: _do_escpos(win, bill_text),
+                  bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="🖨  Print", command=do_print,
+                  bg="#2196F3", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="💾  Save TXT", command=do_save,
+                  bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="📝  Notepad", command=do_notepad,
+                  bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="⚙ Printer",
+                  command=lambda: _ask_printer_name(win),
+                  bg="#607D8B", fg=WHITE, font=FN,
+                  relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="✖  Close", command=win.destroy,
+                  bg=BTN, fg="black", font=FN, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="right", padx=4)
 
     def _print(self):
         """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
@@ -3416,92 +3494,7 @@ class VyapariBill(Child):
         if narration:
             lines.append(f"NOTE: {narration}")
         bill_text = "\n".join(lines)
-
-        # ── Print preview window ──────────────────────────────────────
-        win = tk.Toplevel(self)
-        win.title("Vyapari Bill Print")
-        win.configure(bg=WHITE)
-        win.geometry("560x560")
-        win.resizable(True, True)
-
-        hf = tk.Frame(win, bg=BLUE, pady=4)
-        hf.pack(fill="x")
-        tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
-                 font=("Courier New", 10, "bold")).pack()
-
-        _sf = tk.Frame(win, bg=WHITE); _sf.pack(fill="both", expand=True)
-        _sb = tk.Scrollbar(_sf, orient="vertical"); _sb.pack(side="right", fill="y")
-        txt = tk.Text(_sf, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=10, pady=10, relief="flat", width=46,
-                      yscrollcommand=_sb.set, wrap="none")
-        txt.pack(side="left", fill="both", expand=True)
-        _sb.config(command=txt.yview)
-        txt.insert("1.0", bill_text)
-        txt.config(state="disabled")
-
-        def do_save():
-            from tkinter import filedialog
-            fname = filedialog.asksaveasfilename(parent=win, title="Save Vyapari Bill",
-                defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
-                filetypes=[("Text File","*.txt"),("All Files","*.*")])
-            if fname:
-                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
-                messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
-
-        def do_print():
-            tmp = tempfile.NamedTemporaryFile(
-                mode='w', suffix='.txt', delete=False, encoding='utf-8',
-                prefix=f"VyapariBill_{bill_no}_")
-            tmp.write(bill_text); tmp.close()
-            try:
-                if sys.platform == "win32":
-                    os.startfile(tmp.name, "print")
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
-                else:
-                    subprocess.Popen(["lp", tmp.name])
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
-            except Exception as e:
-                messagebox.showerror("Print Error",
-                    f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
-
-        def do_notepad():
-            tmp = tempfile.NamedTemporaryFile(
-                mode='w', suffix='.txt', delete=False, encoding='utf-8',
-                prefix=f"VyapariBill_{bill_no}_")
-            tmp.write(bill_text); tmp.close()
-            try:
-                if sys.platform == "win32": subprocess.Popen(["notepad.exe", tmp.name])
-                else: subprocess.Popen(["gedit", tmp.name])
-            except:
-                messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
-
-        comp_name = get_company().get("name", COMP_NAME)
-        bf = tk.Frame(win, bg="#f0f0f0", pady=6)
-        bf.pack(fill="x")
-        tk.Button(bf, text="System Print",
-                  command=lambda: _html_system_print(bill_text, "Vyapari Bill", comp_name),
-                  bg="#00796B", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=8, cursor="hand2").pack(side="left", padx=4)
-        tk.Button(bf, text="Direct Print",
-                  command=lambda: _do_escpos(win, bill_text),
-                  bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=6, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="🖨  Print", command=do_print,
-                  bg="#2196F3", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=6, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="💾  Save TXT", command=do_save,
-                  bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=6, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="📝  Notepad", command=do_notepad,
-                  bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
-                  padx=6, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="⚙ Printer",
-                  command=lambda: _ask_printer_name(win),
-                  bg="#607D8B", fg=WHITE, font=FN,
-                  relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
-        tk.Button(bf, text="✖  Close", command=win.destroy,
-                  bg=BTN, fg="black", font=FN, relief="raised", bd=2,
-                  padx=6, cursor="hand2").pack(side="right", padx=4)
+        self._show_print_preview(bill_text, bill_no)
 
 
 
