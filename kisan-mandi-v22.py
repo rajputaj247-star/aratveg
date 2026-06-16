@@ -2614,7 +2614,7 @@ class VyapariBill(Child):
     VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,580); self.centre()
+        super().__init__(master,"Vyapari Bill",920,500); self.centre()
         self.resizable(True,True)
         self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
@@ -2798,7 +2798,7 @@ class VyapariBill(Child):
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
-        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=2)
+        self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=1)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,
