@@ -4145,8 +4145,8 @@ class VyapariPurchaseResult(tk.Toplevel):
         date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
-        cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Commission","Labor","Vardana","Other","Less Amt")
-        wids={"Sr":34,"Bill No":72,"Date":78,"Vyapari":160,"T.Bags":56,"Net Amt":82,"Commission":80,"Labor":60,"Vardana":70,"Other":60,"Less Amt":66}
+        cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt")
+        wids={"Sr":30,"Bill No":66,"Date":74,"Vyapari":140,"T.Bags":50,"Net Amt":72,"Total Wg":66,"Net Wg":62,"Amount":72,"Commission":74,"Lever":56,"Vardana":62,"Mandi Tax":66,"Other":56,"Less Amt":62}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -4176,27 +4176,32 @@ class VyapariPurchaseResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.2f}".rstrip("0").rstrip(".")
         table_rows=[]
-        t_bags=0; t_cc=0.0; t_cl=0.0; t_vardana=0.0
-        t_other=0.0; t_less=0.0; t_net_amt=0.0
+        t_bags=0; t_cc=0.0; t_cl=0.0; t_vardana=0.0; t_mandi=0.0
+        t_other=0.0; t_less=0.0; t_net_amt=0.0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0
         for i,r in enumerate(self._rows):
             t_bags+=int(r["total_bags"] or 0)
+            t_total_wg+=float(r["total_wg"] or 0); t_net_wg+=float(r["net_wg"] or 0)
+            t_amount+=float(r["amount"] or 0)
             t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
             t_vardana+=float(r["vardana"] or 0)
+            t_mandi+=float(r["mandi_tax"] or 0)
             t_other+=float(r["other_charges"] or 0)
             t_less+=float(r["less_amt"] or 0)
             t_net_amt+=float(r["net_amt"] or 0)
             table_rows.append((
                 i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                 r["total_bags"], fn(r["net_amt"]),
+                fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
                 fn(r["cc_amt"]), fn(r["cl_amt"]), fn(r["vardana"]),
-                fn(r["other_charges"]), fn(r["less_amt"])))
+                fn(r["mandi_tax"]), fn(r["other_charges"]), fn(r["less_amt"])))
         bold_idx=set()
         if table_rows:
             bold_idx.add(len(table_rows))
             table_rows.append((
                 "","TOTAL :","","", t_bags, fn(round(t_net_amt,2)),
+                fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
-                fn(round(t_other,2)), fn(round(t_less,2))))
+                fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))))
         self.tbl.load(table_rows, bold_rows=bold_idx)
 
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{t_net_amt:,.0f}   |   Select rows to print")
@@ -4238,28 +4243,33 @@ class VyapariPurchaseResult(tk.Toplevel):
             except: return str(v) if v is not None else ""
 
         headers=["S.No","Bill No","Date","Vyapari","T.Bags",
-                 "Net Amt","Commission","Labor","Vardana","Other","Less Amt"]
+                 "Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt"]
 
-        t_bags=0; t_cc=t_cl=t_vard=t_other=t_less=t_net=0.0
+        t_bags=0; t_cc=t_cl=t_vard=t_mandi=t_other=t_less=t_net=t_twg=t_nwg=t_amt=0.0
 
         row_htmls=[]
         for i,r in enumerate(rows,1):
             t_bags+=int(r["total_bags"] or 0)
+            t_twg+=float(r["total_wg"] or 0); t_nwg+=float(r["net_wg"] or 0)
+            t_amt+=float(r["amount"] or 0)
             t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
             t_vard+=float(r["vardana"] or 0)
+            t_mandi+=float(r["mandi_tax"] or 0)
             t_other+=float(r["other_charges"] or 0)
             t_less+=float(r["less_amt"] or 0)
             t_net+=float(r["net_amt"] or 0)
             cells=[i, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                    r["total_bags"], fn(r["net_amt"]),
+                   fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
                    fn(r["cc_amt"]), fn(r["cl_amt"]), fn(r["vardana"]),
-                   fn(r["other_charges"]), fn(r["less_amt"])]
+                   fn(r["mandi_tax"]), fn(r["other_charges"]), fn(r["less_amt"])]
             tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
         total_cells=["","","","TOTAL:", t_bags, fn(round(t_net,2)),
+                     fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)),
                      fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vard,2)),
-                     fn(round(t_other,2)), fn(round(t_less,2))]
+                     fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))]
         total_tds="".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
         total_row=f'<tr class="total">{total_tds}</tr>'
 
