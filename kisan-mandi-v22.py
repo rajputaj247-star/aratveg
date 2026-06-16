@@ -2220,12 +2220,19 @@ class KisanBill(Child):
 
     def _print_takpatti_pdf(self):
         try:
-            import tempfile, webbrowser, html as _html
+            import tempfile, os, subprocess, sys
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.lib.pagesizes import portrait
+            from reportlab.pdfgen import canvas as rl_canvas
+            from reportlab.lib.styles import getSampleStyleSheet
+            from reportlab.platypus import Table, TableStyle
+
             comp, kname, vname = self._get_bill_data()
             kname_clean = kname.replace(", .", "").strip()
-            trn_no   = self.v["trn_no"].get()
+            trn_no  = self.v["trn_no"].get()
             trn_date = self.v["trn_date"].get()
-            net_wg   = float(self.v["net_wg"].get() or 0)
+            net_wg  = float(self.v["net_wg"].get() or 0)
             total_wt = sum(r["qty"] for r in self.bag_rows)
 
             def fw(v):
@@ -2233,59 +2240,77 @@ class KisanBill(Child):
                 s = f"{f:.2f}".rstrip("0").rstrip(".")
                 return s
 
-            bag_rows_html = ""
-            for i, r in enumerate(self.bag_rows, 1):
-                bag_rows_html += f"<tr><td>{i}</td><td>{fw(r['qty'])}</td></tr>"
+            PAGE_W = 80 * mm
+            MARGIN = 4 * mm
+            LINE_H = 5 * mm
+            FONT   = "Helvetica"
+            FONT_B = "Helvetica-Bold"
+            FS     = 9
 
-            html = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<style>
-  @media print {{
-    @page {{ size: 80mm auto; margin: 3mm; }}
-  }}
-  body {{ font-family: 'Courier New', monospace; font-size: 10pt;
-          width: 72mm; margin: 0 auto; padding: 0; }}
-  .sep  {{ border: none; border-top: 1px solid #000; margin: 3px 0; }}
-  .sep2 {{ border: none; border-top: 3px double #000; margin: 3px 0; }}
-  table {{ width: 100%; border-collapse: collapse; }}
-  td {{ padding: 1px 2px; }}
-  td:last-child {{ text-align: right; }}
-  .bold {{ font-weight: bold; }}
-  .info td {{ padding: 1px 0; }}
-</style>
-</head>
-<body>
-<hr class="sep">
-<table class="info">
-  <tr><td>Trn. No. : {_html.escape(str(trn_no))}</td></tr>
-  <tr><td>Kisan    : {_html.escape(kname_clean)}</td></tr>
-  <tr><td>Date     : {_html.escape(str(trn_date))}</td></tr>
-</table>
-<hr class="sep">
-<table>
-  <tr><td><b>Sr.</b></td><td><b>Weight</b></td></tr>
-</table>
-<hr class="sep">
-<table>
-  {bag_rows_html}
-</table>
-<hr class="sep">
-<table>
-  <tr class="bold"><td><b>Total Weight</b></td><td><b>{fw(total_wt)}</b></td></tr>
-  <tr class="bold"><td><b>Net Weight</b></td><td><b>{fw(net_wg)}</b></td></tr>
-</table>
-<hr class="sep2">
-<script>window.onload=function(){{window.print();}}</script>
-</body></html>"""
+            n_bags = len(self.bag_rows)
+            rows_count = 5 + n_bags + 5
+            PAGE_H = max(rows_count * LINE_H + 20 * mm, 80 * mm)
 
-            tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False,
-                                              encoding="utf-8", prefix=f"Takpatti_{trn_no}_")
-            tmp.write(html); tmp.close()
-            webbrowser.open("file://" + tmp.name)
+            tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False,
+                                              prefix=f"Takpatti_{trn_no}_")
+            tmp.close()
+
+            c = rl_canvas.Canvas(tmp.name, pagesize=(PAGE_W, PAGE_H))
+            y = PAGE_H - MARGIN
+
+            def sep(double=False):
+                nonlocal y
+                y -= 1*mm
+                c.setLineWidth(1.5 if double else 0.5)
+                c.line(MARGIN, y, PAGE_W - MARGIN, y)
+                if double:
+                    c.line(MARGIN, y - 1.5, PAGE_W - MARGIN, y - 1.5)
+                    y -= 1.5
+                y -= 1*mm
+
+            def row(left, right="", bold=False):
+                nonlocal y
+                y -= LINE_H
+                c.setFont(FONT_B if bold else FONT, FS)
+                c.drawString(MARGIN, y, str(left))
+                if right:
+                    c.drawRightString(PAGE_W - MARGIN, y, str(right))
+
+            sep()
+            row(f"Trn. No. : {trn_no}")
+            row(f"Kisan    : {kname_clean}")
+            row(f"Date     : {trn_date}")
+            sep()
+
+            if self.bag_rows:
+                y -= LINE_H
+                c.setFont(FONT_B, FS)
+                c.drawString(MARGIN, y, "Sr.")
+                c.drawRightString(PAGE_W - MARGIN, y, "Weight")
+                sep()
+                for i, r in enumerate(self.bag_rows):
+                    y -= LINE_H
+                    c.setFont(FONT, FS)
+                    c.drawString(MARGIN, y, str(i + 1))
+                    c.drawRightString(PAGE_W - MARGIN, y, fw(r["qty"]))
+                sep()
+                row("Total Weight", fw(total_wt), bold=True)
+
+            row("Net Weight", fw(net_wg), bold=True)
+            sep(double=True)
+
+            c.save()
+
+            if sys.platform == "win32":
+                os.startfile(tmp.name)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", tmp.name])
+            else:
+                subprocess.Popen(["xdg-open", tmp.name])
 
         except Exception as e:
             import traceback
-            messagebox.showerror("Print Error", traceback.format_exc(), parent=self)
+            messagebox.showerror("PDF Error", traceback.format_exc(), parent=self)
 
     def _build_receipt_text(self, thermal=False):
         """Build receipt text matching the thermal slip in Image 2."""
