@@ -3915,7 +3915,7 @@ class AamadResult(tk.Toplevel):
             ("ALIGN",      (10,1),(10,-1),              "LEFT"),   # Vyapari Name
             # TOTAL row
             ("FONTNAME",   (0,total_row_idx), (-1,total_row_idx), "Helvetica-Bold"),
-            ("BACKGROUND", (0,total_row_idx), (-1,total_row_idx), colors.HexColor("#1a5faa")),
+            ("BACKGROUND", (0,total_row_idx), (-1,total_row_idx), colors.white),
             ("TEXTCOLOR",  (0,total_row_idx), (-1,total_row_idx), colors.black),
             ("ALIGN",      (0,total_row_idx), (-1,total_row_idx), "CENTER"),
             ("FONTSIZE",   (0,total_row_idx), (-1,total_row_idx), FS+1),
@@ -4320,7 +4320,7 @@ class VyapariPurchaseResult(tk.Toplevel):
   th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
   td {{ text-align: right; background: white; }}
   td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: #000000; font-size: 8pt; font-weight: 900; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; text-align: center; }}
 </style>
 </head>
 <body>
