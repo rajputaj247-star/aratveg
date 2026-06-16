@@ -3183,38 +3183,6 @@ class VyapariBill(Child):
                     self._load_bill(r["id"])
                     return
 
-        tbl.on_double(select)
-        tbl.tv.bind("<Return>", select)
-        de.bind("<Return>", load)
-        de.bind("<FocusOut>", load)
-        btn(ff,"Search",load,w=8).pack(side="left",padx=4)
-        load()
-
-        def _print_bills_direct(bill_ids):
-            import tempfile, subprocess, sys, time
-            count = 0
-            for bill_id in bill_ids:
-                text = self._build_bill_text(bill_id)
-                if not text: continue
-                tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
-                          encoding='utf-8', prefix=f"VyapariBill_{bill_id}_")
-                tmp.write(text); tmp.close()
-                try:
-                    if sys.platform == "win32": os.startfile(tmp.name, "print")
-                    else: subprocess.Popen(["lp", tmp.name])
-                except Exception: pass
-                count += 1
-                if bill_id != bill_ids[-1]: time.sleep(1)
-            messagebox.showinfo("Printed", f"Printed {count} bill(s)", parent=win)
-
-        def print_selected():
-            s = tbl.selected()
-            if not s or not rows_cache[0]: return
-            for r in rows_cache[0]:
-                if r["bill_no"] == s[0]:
-                    _print_bills_direct([r["id"]])
-                    return
-
         def _print_bills_direct(bill_ids):
             import tempfile, subprocess, sys, time
             count=0
@@ -3343,8 +3311,7 @@ class VyapariBill(Child):
         comp    = get_company()
         comp_name = comp.get("name", COMP_NAME)
         bill_no = self.v["bill_no"].get()
-        bill_text_plain = self._build_bill_text(self.current_id)
-        if not bill_text_plain: return
+        if not bill_no: messagebox.showinfo("Print", "No bill loaded.", parent=self); return
 
         vname   = self.v["vyapari"].get().replace(", .", "").strip()
         bill_dt = self.v["bill_date"].get()
