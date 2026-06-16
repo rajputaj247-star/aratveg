@@ -1523,6 +1523,7 @@ class KisanBill(Child):
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Alt-s>", lambda e: self._save())
+        self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
