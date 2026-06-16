@@ -9,8 +9,15 @@ from tkinter import ttk, messagebox, simpledialog
 import sqlite3, hashlib, os, shutil, sys
 from datetime import datetime, date
 
-# When running as a PyInstaller .exe, __file__ doesn't exist — use the exe's location instead
+# Detect if running as compiled EXE (PyInstaller or Nuitka)
 if getattr(sys, 'frozen', False):
+    # PyInstaller
+    BASE_DIR = os.path.dirname(sys.executable)
+elif hasattr(sys, '_MEIPASS'):
+    # PyInstaller onefile (fallback)
+    BASE_DIR = os.path.dirname(sys.executable)
+elif '__compiled__' in dir():
+    # Nuitka
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
