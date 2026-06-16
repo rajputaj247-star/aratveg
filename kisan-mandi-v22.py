@@ -3741,9 +3741,9 @@ class AamadResult(tk.Toplevel):
         date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
-        cols=("Sr","Trn No","Date","Kisan","Vyapari","Item","Bags","Total Wt","Net Wt","Rate","Amount","CC","CL","Net Amt")
-        wids={"Sr":36,"Trn No":72,"Date":82,"Kisan":130,"Vyapari":130,"Item":70,"Bags":42,
-              "Total Wt":70,"Net Wt":70,"Rate":62,"Amount":82,"CC":62,"CL":62,"Net Amt":78}
+        cols=("Sr","Bill No","Date","Kisan","Item","Bags","Rate","Total Wt","Net Wt","Amount","Vyapari","CC","CL","Old Bal","Advance")
+        wids={"Sr":32,"Bill No":68,"Date":78,"Kisan":130,"Item":66,"Bags":42,"Rate":58,
+              "Total Wt":68,"Net Wt":66,"Amount":78,"Vyapari":130,"CC":58,"CL":58,"Old Bal":66,"Advance":62}
 
         self.tbl=Table(self,cols,wids,height=18,multiselect=True)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -3776,29 +3776,31 @@ class AamadResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
-        t_bags=0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_net_amt=0.0
+        t_bags=0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_old=0.0; t_adv=0.0
         for i,r in enumerate(self._rows):
             cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
             cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
             t_bags+=r["total_bags"]; t_total_wg+=float(r["total_wg"] or 0)
             t_net_wg+=float(r["net_wg"] or 0); t_amount+=float(r["amount"] or 0)
-            t_cc+=cc; t_cl+=cl; t_net_amt+=float(r["net_amt"] or 0)
+            t_cc+=cc; t_cl+=cl
+            t_old+=float(r["old_bal"] or 0); t_adv+=float(r["advance"] or 0)
             table_rows.append((
-                i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["iname"],
-                r["total_bags"],fn(r['total_wg']),fn(r['net_wg']),
-                fn(r["rate"]),fn(r['amount']),fn(cc),fn(cl),fn(r['net_amt'])))
-        # Totals row — bold, no borders, double underline
-        bold_idx = set()
+                i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["iname"],
+                r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
+                fn(r['amount']),r["vname"],fn(cc),fn(cl),
+                fn(r["old_bal"]),fn(r["advance"])))
+        hi_idx = set()
         if table_rows:
-            bold_idx.add(len(table_rows))
+            hi_idx.add(len(table_rows))
             table_rows.append((
-                "","","","","","TOTAL :",
-                t_bags,fn(t_total_wg),fn(t_net_wg),
-                "",fn(t_amount),fn(round(t_cc,2)),fn(round(t_cl,2)),fn(round(t_net_amt,2))))
-        self.tbl.load(table_rows, bold_rows=bold_idx)
+                "","","","TOTAL :","",
+                t_bags,"",fn(t_total_wg),fn(t_net_wg),
+                fn(t_amount),"",fn(round(t_cc,2)),fn(round(t_cl,2)),
+                fn(round(t_old,2)),fn(round(t_adv,2))))
+        self.tbl.load(table_rows, highlight_rows=hi_idx)
 
-        tw=sum(r["net_wg"] for r in self._rows); ta=sum(r["net_amt"] for r in self._rows)
-        self.tv_lbl.set(f"Total: {len(self._rows)}   Net Wt: {tw:.3f} KG   Net Amt: Rs.{ta:,.0f}   |   Select rows to print")
+        tw=sum(float(r["net_wg"] or 0) for r in self._rows); ta=sum(float(r["amount"] or 0) for r in self._rows)
+        self.tv_lbl.set(f"Total: {len(self._rows)}   Net Wt: {tw:.3f} KG   Amount: Rs.{ta:,.0f}   |   Select rows to print")
 
     def _get_selected_rows(self):
         sel=self.tbl.selected_items()
@@ -3862,11 +3864,11 @@ class AamadResult(tk.Toplevel):
                                      fontSize=8, alignment=TA_CENTER,
                                      spaceBefore=2, spaceAfter=6)
 
-        headers = ["S.No","KBN No","Date","Kisan Name","Item","Bags","Rate",
+        headers = ["S.No","Bill No","Date","Kisan Name","Item","Bags","Rate",
                    "Total Wg","Net Wg","Amount","Vyapari Name","CC","CL",
-                   "Old Bal","Advance","Rent","Freight","Net Amt"]
+                   "Old Bal","Advance"]
 
-        t_bags=t_twg=t_nwg=t_amt=t_cc=t_cl=t_old=t_adv=t_rent=t_freight=t_net=0.0
+        t_bags=t_twg=t_nwg=t_amt=t_cc=t_cl=t_old=t_adv=0.0
 
         data = [headers]
         for i, r in enumerate(rows, 1):
@@ -3876,26 +3878,22 @@ class AamadResult(tk.Toplevel):
             t_twg  += float(r["total_wg"] or 0);  t_nwg += float(r["net_wg"] or 0)
             t_amt  += float(r["amount"] or 0);     t_cc  += cc;  t_cl += cl
             t_old  += float(r["old_bal"] or 0);    t_adv += float(r["advance"] or 0)
-            t_rent += float(r["kiraya"] or 0);     t_freight += float(r["freight"] or 0)
-            t_net  += float(r["net_amt"] or 0)
             data.append([
                 str(i), str(r["trn_no"]), fmt_date(r["trn_date"]),
                 str(r["kname"] or ""), str(r["iname"] or ""), str(r["total_bags"]),
                 fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
                 fn(r["amount"]), str(r["vname"] or ""), fn(cc), fn(cl),
-                fn(r["old_bal"]), fn(r["advance"]), fn(r["kiraya"]),
-                fn(r["freight"]), fn(r["net_amt"])
+                fn(r["old_bal"]), fn(r["advance"]),
             ])
 
         # TOTAL row
-        data.append(["","","","","","TOTAL:", "", fn(t_twg), fn(t_nwg),
+        data.append(["","","","TOTAL :","", fn(t_bags), "", fn(t_twg), fn(t_nwg),
                      fn(t_amt), "", fn(round(t_cc,2)), fn(round(t_cl,2)),
-                     fn(round(t_old,2)), fn(round(t_adv,2)), fn(round(t_rent,2)),
-                     fn(round(t_freight,2)), fn(round(t_net,2))])
+                     fn(round(t_old,2)), fn(round(t_adv,2))])
         total_row_idx = len(data) - 1
 
-        # Column widths (mm) — total ~281mm for A4 landscape body
-        col_w = [8,14,16,28,16,9,13,14,14,18,28,12,12,12,12,12,12,16]
+        # Column widths (mm)
+        col_w = [8,14,16,30,16,9,13,15,15,18,30,12,12,14,14]
         col_w_pts = [w*mm for w in col_w]
 
         FS = 6.5  # font size for table
@@ -3917,6 +3915,10 @@ class AamadResult(tk.Toplevel):
             ("ALIGN",      (10,1),(10,-1),              "LEFT"),   # Vyapari Name
             # TOTAL row
             ("FONTNAME",   (0,total_row_idx), (-1,total_row_idx), "Helvetica-Bold"),
+            ("BACKGROUND", (0,total_row_idx), (-1,total_row_idx), colors.HexColor("#1a5faa")),
+            ("TEXTCOLOR",  (0,total_row_idx), (-1,total_row_idx), colors.black),
+            ("ALIGN",      (0,total_row_idx), (-1,total_row_idx), "CENTER"),
+            ("FONTSIZE",   (0,total_row_idx), (-1,total_row_idx), FS+1),
             ("LINEABOVE",  (0,total_row_idx), (-1,total_row_idx), 1.2, colors.black),
             ("LINEBELOW",  (0,total_row_idx), (-1,total_row_idx), 1.2, colors.black),
             ("TOPPADDING", (0,0), (-1,-1), 1),
