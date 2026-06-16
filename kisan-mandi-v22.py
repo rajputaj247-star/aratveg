@@ -3190,7 +3190,11 @@ class VyapariBill(Child):
                 if not text: continue
                 b = conn2.execute("SELECT bill_no FROM vyapari_bills WHERE id=?", (bid,)).fetchone()
                 bno = b["bill_no"] if b else str(bid)
-                self._show_print_preview(text, bno)
+                win.grab_release()
+                pv = self._show_print_preview(text, bno)
+                if pv:
+                    win.wait_window(pv)
+                win.grab_set()
             conn2.close()
 
         def print_selected():
@@ -3375,6 +3379,7 @@ class VyapariBill(Child):
         tk.Button(bf, text="✖  Close", command=win.destroy,
                   bg=BTN, fg="black", font=FN, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="right", padx=4)
+        return win
 
     def _print(self):
         """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
