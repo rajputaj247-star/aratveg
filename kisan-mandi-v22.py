@@ -3349,6 +3349,49 @@ class VyapariBill(Child):
                 else: subprocess.Popen(["gedit", tmp.name])
             except: messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
+        def do_save_pdf():
+            from tkinter import filedialog
+            fname = filedialog.asksaveasfilename(parent=win, title="Save as PDF",
+                defaultextension=".pdf", initialfile=f"VyapariBill_{bill_no}.pdf",
+                filetypes=[("PDF File","*.pdf"),("All Files","*.*")])
+            if not fname: return
+            try:
+                from reportlab.lib.pagesizes import A4
+                from reportlab.pdfgen import canvas as rl_canvas
+                from reportlab.lib.units import mm
+                c = rl_canvas.Canvas(fname, pagesize=A4)
+                c.setFont("Courier", 9)
+                w, h = A4
+                x, y = 15*mm, h - 15*mm
+                line_h = 4.5*mm
+                for line in bill_text.splitlines():
+                    c.drawString(x, y, line)
+                    y -= line_h
+                    if y < 15*mm:
+                        c.showPage()
+                        c.setFont("Courier", 9)
+                        y = h - 15*mm
+                c.save()
+                messagebox.showinfo("PDF Saved", f"PDF saved to:\n{fname}", parent=win)
+                try:
+                    if sys.platform == "win32": os.startfile(fname)
+                    else: subprocess.Popen(["xdg-open", fname])
+                except: pass
+            except ImportError:
+                # fallback: save as txt and open with system PDF printer
+                tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                          encoding='utf-8', prefix=f"VyapariBill_{bill_no}_")
+                tmp.write(bill_text); tmp.close()
+                try:
+                    if sys.platform == "win32":
+                        subprocess.Popen(["mspaint", tmp.name])  # won't produce PDF but opens file
+                    else:
+                        subprocess.Popen(["enscript", "-p", fname, tmp.name])
+                except: pass
+                messagebox.showinfo("PDF",
+                    "reportlab not installed.\nInstall it with: pip install reportlab\n"
+                    f"Text file saved at:\n{tmp.name}", parent=win)
+
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
         tk.Button(bf, text="System Print",
@@ -3364,6 +3407,9 @@ class VyapariBill(Child):
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT", command=do_save,
                   bg="#4CAF50", fg=WHITE, font=FN_B, relief="raised", bd=2,
+                  padx=6, cursor="hand2").pack(side="left", padx=2)
+        tk.Button(bf, text="📄  Save PDF", command=do_save_pdf,
+                  bg="#E53935", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="📝  Notepad", command=do_notepad,
                   bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
