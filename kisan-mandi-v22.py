@@ -3429,153 +3429,15 @@ class VyapariBill(Child):
         tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
                  font=("Courier New", 10, "bold")).pack()
 
-        inner = tk.Frame(outer, bg=WHITE_, bd=1, relief="flat")
-        inner.pack(fill="both", expand=True, padx=2, pady=2)
-
-        # ── Company header ────────────────────────────────────────────
-        hdr = tk.Frame(inner, bg=PURPLE)
-        hdr.pack(fill="x")
-        tk.Label(hdr, text=comp_name, bg=PURPLE, fg=WHITE_,
-                 font=("Tahoma", 11, "bold"), pady=6).pack()
-
-        # ── Bill info (Date / Bill No / Vyapari) ──────────────────────
-        info = tk.Frame(inner, bg=WHITE_, padx=10, pady=6)
-        info.pack(fill="x")
-
-        def info_row(parent, label, value, row):
-            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE,
-                     font=("Tahoma", 9, "bold"), anchor="w", width=10
-                     ).grid(row=row, column=0, sticky="w")
-            tk.Label(parent, text=":", bg=WHITE_, fg=BLACK_,
-                     font=("Tahoma", 9), width=1
-                     ).grid(row=row, column=1, sticky="w")
-            tk.Label(parent, text=value, bg=WHITE_, fg=BLACK_,
-                     font=("Tahoma", 9), anchor="w"
-                     ).grid(row=row, column=2, sticky="w", padx=4)
-
-        info_row(info, "Date",    bill_dt,  0)
-        info_row(info, "Bill No", bill_no,  1)
-        info_row(info, "Vyapari", vname,    2)
-
-        # ── Purple separator ──────────────────────────────────────────
-        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
-
-        # ── Table header ──────────────────────────────────────────────
-        col_ws = [8, 14, 10, 14]   # relative widths
-        cols   = ["Qty", "Weight", "Rate", "Amount"]
-
-        th = tk.Frame(inner, bg=PURPLE)
-        th.pack(fill="x")
-        for i, (c, w) in enumerate(zip(cols, col_ws)):
-            anchor = "e" if i > 0 else "center"
-            tk.Label(th, text=c, bg=PURPLE, fg=WHITE_,
-                     font=("Tahoma", 9, "bold"),
-                     width=w, anchor=anchor, pady=3
-                     ).grid(row=0, column=i, sticky="ew")
-        for i, w in enumerate(col_ws):
-            th.columnconfigure(i, weight=w)
-
-        # ── Table rows (scrollable) ────────────────────────────────────
-        canvas = tk.Canvas(inner, bg=WHITE_, highlightthickness=0)
-        vsb    = tk.Scrollbar(inner, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        vsb.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-
-        tbody = tk.Frame(canvas, bg=WHITE_)
-        tbody_win = canvas.create_window((0, 0), window=tbody, anchor="nw")
-
-        def _on_resize(e):
-            canvas.itemconfig(tbody_win, width=e.width)
-        canvas.bind("<Configure>", _on_resize)
-
-        def _on_scroll(e):
-            canvas.yview_scroll(int(-1*(e.delta/120)), "units")
-        canvas.bind_all("<MouseWheel>", _on_scroll)
-
-        for ri, (qty, wg, rate, amt) in enumerate(table_rows):
-            bg = WHITE_ if ri % 2 == 0 else LIGHT_P
-            vals = [str(qty), fv(wg), fv(rate, 0), f"{amt:.2f}"]
-            for ci, (val, cw) in enumerate(zip(vals, col_ws)):
-                anchor = "e" if ci > 0 else "center"
-                tk.Label(tbody, text=val, bg=bg, fg=BLACK_,
-                         font=("Tahoma", 9), width=cw, anchor=anchor,
-                         pady=4, padx=4
-                         ).grid(row=ri, column=ci, sticky="ew")
-            for ci, cw in enumerate(col_ws):
-                tbody.columnconfigure(ci, weight=cw)
-
-        tbody.update_idletasks()
-        canvas.configure(scrollregion=canvas.bbox("all"))
-
-        # limit canvas height so totals always visible
-        row_h  = 28
-        max_h  = min(len(table_rows) * row_h + 4, 200)
-        canvas.configure(height=max_h)
-
-        # ── Purple separator ──────────────────────────────────────────
-        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
-
-        # ── Totals section ────────────────────────────────────────────
-        tot = tk.Frame(inner, bg=WHITE_, padx=10, pady=4)
-        tot.pack(fill="x")
-
-        def tot_row(parent, label, value, row, bold=False, color=BLACK_):
-            font = ("Tahoma", 9, "bold") if bold else ("Tahoma", 9)
-            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE if bold else "#555555",
-                     font=font, anchor="w"
-                     ).grid(row=row, column=0, sticky="w", pady=1)
-            tk.Label(parent, text=value, bg=WHITE_, fg=color,
-                     font=font, anchor="e"
-                     ).grid(row=row, column=1, sticky="e", pady=1, padx=4)
-        tot.columnconfigure(0, weight=1)
-        tot.columnconfigure(1, weight=0)
-
-        tot_row(tot, f"Total W :",        fv(total_wg),          0)
-        tot_row(tot, f"Net W :",          fv(net_wg),            1)
-        tot_row(tot, f"Total Qty :",      str(total_qty),        2)
-        tot_row(tot, f"CC + CL :",        f"{cc_cl:.2f}",        3)
-        tot_row(tot, f"Vardana {{{total_qty}}} :", f"{vardana:.2f}", 4)
-        if mandi_tax:
-            tot_row(tot, "Mandi Tax :",   f"{mandi_tax:.2f}",    5)
-            next_row = 6
-        else:
-            next_row = 5
-
-        # Double-line separator before Amount
-        tk.Frame(tot, bg=PURPLE, height=1).grid(
-            row=next_row, column=0, columnspan=2, sticky="ew", pady=(4,1))
-        tk.Frame(tot, bg=PURPLE, height=2).grid(
-            row=next_row+1, column=0, columnspan=2, sticky="ew", pady=(0,4))
-
-        # Net Amount — large bold
-        tk.Label(tot, text="Amount :", bg=WHITE_, fg=PURPLE,
-                 font=("Tahoma", 11, "bold"), anchor="w"
-                 ).grid(row=next_row+2, column=0, sticky="w", pady=2)
-        tk.Label(tot, text=f"{net_amt:.2f}", bg=WHITE_, fg=PURPLE,
-                 font=("Tahoma", 11, "bold"), anchor="e"
-                 ).grid(row=next_row+2, column=1, sticky="e", pady=2, padx=4)
-
-        tk.Frame(tot, bg=PURPLE, height=2).grid(
-            row=next_row+3, column=0, columnspan=2, sticky="ew", pady=(2,0))
-        tk.Frame(tot, bg=PURPLE, height=1).grid(
-            row=next_row+4, column=0, columnspan=2, sticky="ew", pady=(1,0))
-
-        # ── Button bar ────────────────────────────────────────────────
-        bf = tk.Frame(win, bg=GRAY_, pady=6)
-        bf.pack(fill="x")
-
-        def do_print():
-            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
-                      encoding='utf-8', prefix=f"VB_{bill_no}_")
-            tmp.write(bill_text_plain); tmp.close()
-            try:
-                if sys.platform == "win32": os.startfile(tmp.name, "print")
-                else: subprocess.Popen(["lp", tmp.name])
-                messagebox.showinfo("Print", "Sent to printer!", parent=win)
-            except Exception as e:
-                messagebox.showerror("Print Error",
-                    f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
+        _sf = tk.Frame(win, bg=WHITE); _sf.pack(fill="both", expand=True)
+        _sb = tk.Scrollbar(_sf, orient="vertical"); _sb.pack(side="right", fill="y")
+        txt = tk.Text(_sf, font=("Courier New", 10), bg=WHITE, fg="black",
+                      padx=10, pady=10, relief="flat", width=46,
+                      yscrollcommand=_sb.set, wrap="none")
+        txt.pack(side="left", fill="both", expand=True)
+        _sb.config(command=txt.yview)
+        txt.insert("1.0", bill_text)
+        txt.config(state="disabled")
 
         def do_save():
             from tkinter import filedialog
@@ -3583,15 +3445,13 @@ class VyapariBill(Child):
                 defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
                 filetypes=[("Text File","*.txt"),("All Files","*.*")])
             if fname:
-                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text_plain)
+                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
         def do_print():
-            import tempfile, subprocess, sys
             tmp = tempfile.NamedTemporaryFile(
                 mode='w', suffix='.txt', delete=False, encoding='utf-8',
-                prefix=f"VyapariBill_{bill_no}_"
-            )
+                prefix=f"VyapariBill_{bill_no}_")
             tmp.write(bill_text); tmp.close()
             try:
                 if sys.platform == "win32":
@@ -3602,24 +3462,20 @@ class VyapariBill(Child):
                     messagebox.showinfo("Print", "Sent to printer!", parent=win)
             except Exception as e:
                 messagebox.showerror("Print Error",
-                    f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
-                    parent=win)
+                    f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
 
         def do_notepad():
-            import tempfile, subprocess, sys
             tmp = tempfile.NamedTemporaryFile(
                 mode='w', suffix='.txt', delete=False, encoding='utf-8',
-                prefix=f"VyapariBill_{bill_no}_"
-            )
+                prefix=f"VyapariBill_{bill_no}_")
             tmp.write(bill_text); tmp.close()
             try:
-                if sys.platform == "win32":
-                    subprocess.Popen(["notepad.exe", tmp.name])
-                else:
-                    subprocess.Popen(["gedit", tmp.name])
+                if sys.platform == "win32": subprocess.Popen(["notepad.exe", tmp.name])
+                else: subprocess.Popen(["gedit", tmp.name])
             except:
                 messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
+        comp_name = get_company().get("name", COMP_NAME)
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
         tk.Button(bf, text="System Print",
