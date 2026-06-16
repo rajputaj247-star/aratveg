@@ -1859,6 +1859,7 @@ class KisanBill(Child):
         self.rate_entry=fld(top,self.v["rate"],w=12); self.rate_entry.grid(row=3,column=1,sticky="w",padx=2)
         self.rate_entry.bind("<FocusOut>",lambda e:self._calc())
         self.rate_entry.bind("<Return>",lambda e:(self._calc(), self.wt_entry.focus()))
+        self.rate_entry.bind("<KeyRelease>",lambda e:self._calc())
 
         # Bag input row — dark header strip + input row
         bfr_wrap=tk.Frame(main,bg=KB,bd=1,relief="flat"); bfr_wrap.pack(fill="x",pady=(4,2))
