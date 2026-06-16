@@ -4318,7 +4318,7 @@ class VyapariPurchaseResult(tk.Toplevel):
   th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
   td {{ text-align: right; background: white; }}
   td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: white; font-size: 8pt; font-weight: bold; text-align: center; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: #000000; font-size: 8pt; font-weight: 900; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 </style>
 </head>
 <body>
