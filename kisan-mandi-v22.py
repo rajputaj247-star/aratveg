@@ -3185,17 +3185,24 @@ class VyapariBill(Child):
 
         def _print_bills_direct(bill_ids):
             conn2 = get_db()
+            parts = []
+            label_parts = []
             for bid in bill_ids:
                 text = self._build_bill_text(bid)
                 if not text: continue
                 b = conn2.execute("SELECT bill_no FROM vyapari_bills WHERE id=?", (bid,)).fetchone()
                 bno = b["bill_no"] if b else str(bid)
-                win.grab_release()
-                pv = self._show_print_preview(text, bno)
-                if pv:
-                    win.wait_window(pv)
-                win.grab_set()
+                parts.append(text)
+                label_parts.append(bno)
             conn2.close()
+            if not parts: return
+            combined = ("\n\n" + "~"*42 + "\n\n").join(parts)
+            title = ", ".join(label_parts) if len(label_parts) <= 3 else f"{label_parts[0]} … ({len(label_parts)} bills)"
+            win.grab_release()
+            pv = self._show_print_preview(combined, title)
+            if pv:
+                win.wait_window(pv)
+            win.grab_set()
 
         def print_selected():
             s=tbl.selected()
