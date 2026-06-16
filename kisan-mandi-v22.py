@@ -695,9 +695,8 @@ class Table(tk.Frame):
             for j, ((_, cx, cw), val) in enumerate(zip(geom, row)):
                 text = str(val) if val is not None else ""
                 if not text: continue
-                # right-align numeric cols and the TOTAL label on highlight rows
-                if hi and j > 0:
-                    cv.create_text(cx+cw-6, y+RH//2, text=text, anchor="e", fill=fg, font=font)
+                if hi:
+                    cv.create_text(cx+cw//2, y+RH//2, text=text, anchor="center", fill=fg, font=font)
                 else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
@@ -4208,7 +4207,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         if table_rows:
             hi_idx.add(len(table_rows))
             table_rows.append((
-                "","TOTAL :","","", t_bags, fn(round(t_net_amt,2)),
+                "","","","TOTAL :", t_bags, fn(round(t_net_amt,2)),
                 fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
                 fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))))
@@ -4276,7 +4275,7 @@ class VyapariPurchaseResult(tk.Toplevel):
             tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
-        total_cells=["","","","TOTAL:", t_bags, fn(round(t_net,2)),
+        total_cells=["","","","TOTAL :", t_bags, fn(round(t_net,2)),
                      fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)),
                      fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vard,2)),
                      fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))]
@@ -4319,7 +4318,7 @@ class VyapariPurchaseResult(tk.Toplevel):
   th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
   td {{ text-align: right; background: white; }}
   td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: white; font-size: 8pt; font-weight: bold; text-align: right; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: white; font-size: 8pt; font-weight: bold; text-align: center; }}
 </style>
 </head>
 <body>
