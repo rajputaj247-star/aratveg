@@ -2199,29 +2199,54 @@ class VyapariBill(Child):
                     _print_bills_direct([r["id"]])
                     return
 
+        def _print_bills_direct(bill_ids):
+            import tempfile, subprocess, sys, time
+            count=0
+            for bid in bill_ids:
+                text=self._build_bill_text(bid)
+                if not text: continue
+                tmp=tempfile.NamedTemporaryFile(mode='w',suffix='.txt',delete=False,encoding='utf-8',prefix=f"VyapariBill_{bid}_")
+                tmp.write(text); tmp.close()
+                try:
+                    if sys.platform=="win32": os.startfile(tmp.name,"print")
+                    else: subprocess.Popen(["lp",tmp.name])
+                    count+=1
+                except: pass
+                if len(bill_ids)>1: time.sleep(1)
+            messagebox.showinfo("Print",f"Printed {count} bill(s).",parent=win)
+
+        def print_selected():
+            s=tbl.selected()
+            if not s or not rows_cache[0]: return
+            for r in rows_cache[0]:
+                if str(r["bill_no"])==str(s[1]):
+                    _print_bills_direct([r["id"]]); return
+
         def print_all():
             if not rows_cache[0]: return
-            all_ids = [r["id"] for r in rows_cache[0]]
-            _print_bills_direct(all_ids)
+            _print_bills_direct([r["id"] for r in rows_cache[0]])
 
-        btn(ff,"Print Selected",print_selected,w=14).pack(side="left",padx=4)
-        btn(ff,"Print All",print_all,w=10).pack(side="left",padx=4)
+        tbl.on_double(select)
+        tbl.tv.bind("<Return>", select)
+        de.bind("<Return>", load)
+        de.bind("<FocusOut>", load)
+        btn(ff,"Search",load,w=8).pack(side="left",padx=4)
+        btn(ff,"Print Selected",print_selected,w=13).pack(side="left",padx=4)
+        btn(ff,"Print All",print_all,w=9).pack(side="left",padx=4)
+        load()
 
     def _build_bill_text(self, bill_id):
-        """Build and return the plain-text bill string for the given bill_id, or None if not found."""
+        """Build plain-text bill string for a given vyapari_bill id."""
+        if not bill_id: return None
         conn = get_db()
-        b = conn.execute("""SELECT vb.*, p.name as vname FROM vyapari_bills vb
-            LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?""", (bill_id,)).fetchone()
-        if not b:
-            conn.close()
-            return None
-        items = conn.execute("""SELECT vi.*, kb.rate FROM vyapari_bill_items vi
-            LEFT JOIN kisan_bills kb ON vi.kisan_bill_id=kb.id WHERE vi.vbill_id=?""", (bill_id,)).fetchall()
+        b = conn.execute(
+            "SELECT vb.*,p.name as vname FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?",
+            (bill_id,)).fetchone()
+        if not b: conn.close(); return None
+        items = conn.execute(
+            "SELECT vi.*,kb.rate FROM vyapari_bill_items vi LEFT JOIN kisan_bills kb ON vi.kisan_bill_id=kb.id WHERE vi.vbill_id=?",
+            (bill_id,)).fetchall()
         conn.close()
-
-        vname     = (b["vname"] or "").strip()
-        bill_no   = b["bill_no"] or ""
-        bill_dt   = fmt_date(b["bill_date"])
 
         def fv(v, dec=3):
             try:
@@ -2230,65 +2255,72 @@ class VyapariBill(Child):
                 return f"{f:.{dec}f}".rstrip("0").rstrip(".")
             except: return str(v) if v else "0"
 
-        table_rows = []
-        for row in items:
-            qty  = int(row["qty_bags"] or 0)
-            wg   = float(row["total_wg"] or 0)
-            amt  = float(row["amt"] or 0)
-            rate = float(row["rate"] or 0) if row["rate"] is not None else 0
-            table_rows.append((qty, wg, rate, amt))
-
+        table_rows = [(int(r["qty_bags"]), float(r["total_wg"]), float(r["rate"] or 0), float(r["amt"])) for r in items]
         total_qty  = sum(r[0] for r in table_rows)
         total_wg   = float(b["total_wg"] or 0)
         net_wg     = float(b["net_wg"] or 0)
         given_bags = int(float(b["bags_return"] or 0))
         amount     = float(b["amount"] or 0)
-        cc_amt     = float(b["cc_amt"] or 0)
-        cl_amt     = float(b["cl_amt"] or 0)
-        cc_cl      = cc_amt + cl_amt
+        cc_cl      = float(b["cc_amt"] or 0) + float(b["cl_amt"] or 0)
         vardana    = float(b["vardana"] or 0)
         mandi_tax  = float(b["mandi_tax"] or 0)
         other_chg  = float(b["other_charges"] or 0)
         less_amt   = float(b["less_amt"] or 0)
-        jaali_amt  = float(b["jaali_amt"] or 0) if b["jaali_amt"] else 0
+        jaali_amt  = float(b["jaali_amt"] or 0)
         net_amt    = float(b["net_amt"] or 0)
         narration  = (b["narration"] or "").strip()
+        vname      = (b["vname"] or "").replace(", .", "").strip()
+        bill_no    = b["bill_no"]
+        bill_dt    = fmt_date(b["bill_date"])
 
-        W    = 32
-        SEP  = "-" * W
-        SEP2 = "=" * W
+        W=42; SEP="-"*W; SEP2="="*W
+        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
+        DATA_W=CQ+2+CW+2+CR+2+CA
 
-        def r2(v): return fv(float(v), 2)
+        def fmt_wt(v):
+            s=fv(float(v))
+            if "." in s:
+                i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
+            else: return f"{s:>{WI}}    "
 
-        lines = []
+        def r2(v): return fv(float(v),2)
+
+        def trow(label,val):
+            s=r2(val); pad=DATA_W-len(label)-len(s)
+            return label+" "*max(pad,1)+s
+
+        lines=[]
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}")
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        lines.append(f"{'Qty':^5} {'Weight':>8} {'Rate':>7} {'Amount':>9}")
-        lines.append(SEP)
-        for qty, wg, rate, amt in table_rows:
-            lines.append(f"{qty:^5} {fv(wg):>8} {fv(rate,0):>7} {amt:>9.2f}")
-        lines.append(SEP)
-        lines.append(f"Total W  : {fv(total_wg):>10}   {amount:>10.2f}")
-        lines.append(f"Net W    : {fv(net_wg):>10}   {cc_cl:>10.2f}")
-        lines.append(f"Total Qty: {total_qty:>10}   {vardana:>10.2f}")
+        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
+        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        for qty,wg,rate,amt in table_rows:
+            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
+        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
+        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}",amount))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}",cc_cl))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}",vardana))
         lines.append(f"Given Bags: {given_bags}")
-        if mandi_tax:
-            lines.append(f"Mandi Tax:             {mandi_tax:>10.2f}")
-        if other_chg:
-            lines.append(f"Other Chg:             {other_chg:>10.2f}")
-        if jaali_amt:
-            lines.append(f"Jaali Amt:             {jaali_amt:>10.2f}")
-        if less_amt:
-            lines.append(f"Less Amt :             {-abs(less_amt):>10.2f}")
+        if mandi_tax: lines.append(trow("Mandi Tax :",mandi_tax))
+        if other_chg: lines.append(trow("Other Chg :",other_chg))
+        if jaali_amt: lines.append(trow("Jaali Amt :",jaali_amt))
+        if less_amt:  lines.append(trow("Less Amt  :",-abs(less_amt)))
+        lines.append(SEP)
+        lines.append(trow("Net Amount:",int(round(net_amt))))
         lines.append(SEP2)
-        lines.append(f"Amount   :             {int(round(float(net_amt or 0))):>10}")
-        lines.append(SEP2)
-        if narration:
-            lines.append(f"NOTE: {narration}")
+        if narration: lines.append(f"NOTE: {narration}")
         return "\n".join(lines)
+
+    def _print(self):
+        """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
+        import tempfile, subprocess, sys
+
+        bill_no  = self.v["bill_no"].get()
+        bill_text = self._build_bill_text(self.current_id)
+        if not bill_text: return
 
     def _print(self):
         """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
