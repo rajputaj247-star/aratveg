@@ -3190,15 +3190,180 @@ class VyapariBill(Child):
         btn(ff,"Search",load,w=8).pack(side="left",padx=4)
         load()
 
+        def _print_bills_direct(bill_ids):
+            import tempfile, subprocess, sys, time
+            count = 0
+            for bill_id in bill_ids:
+                text = self._build_bill_text(bill_id)
+                if not text: continue
+                tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                          encoding='utf-8', prefix=f"VyapariBill_{bill_id}_")
+                tmp.write(text); tmp.close()
+                try:
+                    if sys.platform == "win32": os.startfile(tmp.name, "print")
+                    else: subprocess.Popen(["lp", tmp.name])
+                except Exception: pass
+                count += 1
+                if bill_id != bill_ids[-1]: time.sleep(1)
+            messagebox.showinfo("Printed", f"Printed {count} bill(s)", parent=win)
+
+        def print_selected():
+            s = tbl.selected()
+            if not s or not rows_cache[0]: return
+            for r in rows_cache[0]:
+                if r["bill_no"] == s[0]:
+                    _print_bills_direct([r["id"]])
+                    return
+
+        def _print_bills_direct(bill_ids):
+            import tempfile, subprocess, sys, time
+            count=0
+            for bid in bill_ids:
+                text=self._build_bill_text(bid)
+                if not text: continue
+                tmp=tempfile.NamedTemporaryFile(mode='w',suffix='.txt',delete=False,encoding='utf-8',prefix=f"VyapariBill_{bid}_")
+                tmp.write(text); tmp.close()
+                try:
+                    if sys.platform=="win32": os.startfile(tmp.name,"print")
+                    else: subprocess.Popen(["lp",tmp.name])
+                    count+=1
+                except: pass
+                if len(bill_ids)>1: time.sleep(1)
+            messagebox.showinfo("Print",f"Printed {count} bill(s).",parent=win)
+
+        def print_selected():
+            s=tbl.selected()
+            if not s or not rows_cache[0]: return
+            for r in rows_cache[0]:
+                if str(r["bill_no"])==str(s[1]):
+                    _print_bills_direct([r["id"]]); return
+
+        def print_all():
+            if not rows_cache[0]: return
+            _print_bills_direct([r["id"] for r in rows_cache[0]])
+
+        tbl.on_double(select)
+        tbl.tv.bind("<Return>", select)
+        de.bind("<Return>", load)
+        de.bind("<FocusOut>", load)
+        btn(ff,"Search",load,w=8).pack(side="left",padx=4)
+        btn(ff,"Print Selected",print_selected,w=13).pack(side="left",padx=4)
+        btn(ff,"Print All",print_all,w=9).pack(side="left",padx=4)
+        load()
+
+    def _build_bill_text(self, bill_id):
+        """Build plain-text bill string for a given vyapari_bill id."""
+        if not bill_id: return None
+        conn = get_db()
+        b = conn.execute(
+            "SELECT vb.*,p.name as vname FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?",
+            (bill_id,)).fetchone()
+        if not b: conn.close(); return None
+        items = conn.execute(
+            "SELECT vi.*,kb.rate FROM vyapari_bill_items vi LEFT JOIN kisan_bills kb ON vi.kisan_bill_id=kb.id WHERE vi.vbill_id=?",
+            (bill_id,)).fetchall()
+        conn.close()
+
+        def fv(v, dec=3):
+            try:
+                f = float(v)
+                if f == int(f): return str(int(f))
+                return f"{f:.{dec}f}".rstrip("0").rstrip(".")
+            except: return str(v) if v else "0"
+
+        table_rows = [(int(r["qty_bags"]), float(r["total_wg"]), float(r["rate"] or 0), float(r["amt"])) for r in items]
+        total_qty  = sum(r[0] for r in table_rows)
+        total_wg   = float(b["total_wg"] or 0)
+        net_wg     = float(b["net_wg"] or 0)
+        given_bags = int(float(b["bags_return"] or 0))
+        amount     = float(b["amount"] or 0)
+        cc_cl      = float(b["cc_amt"] or 0) + float(b["cl_amt"] or 0)
+        vardana    = float(b["vardana"] or 0)
+        mandi_tax  = float(b["mandi_tax"] or 0)
+        other_chg  = float(b["other_charges"] or 0)
+        less_amt   = float(b["less_amt"] or 0)
+        jaali_amt  = float(b["jaali_amt"] or 0)
+        net_amt    = float(b["net_amt"] or 0)
+        narration  = (b["narration"] or "").strip()
+        vname      = (b["vname"] or "").replace(", .", "").strip()
+        bill_no    = b["bill_no"]
+        bill_dt    = fmt_date(b["bill_date"])
+
+        W=42; SEP="-"*W; SEP2="="*W
+        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
+        DATA_W=CQ+2+CW+2+CR+2+CA
+
+        def fmt_wt(v):
+            s=fv(float(v))
+            if "." in s:
+                i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
+            else: return f"{s:>{WI}}    "
+
+        def r2(v): return fv(float(v),2)
+
+        def trow(label,val):
+            s=r2(val); pad=DATA_W-len(label)-len(s)
+            return label+" "*max(pad,1)+s
+
+        lines=[]
+        lines.append(SEP)
+        lines.append(f"Date    : {bill_dt}")
+        lines.append(f"Bill No.: {bill_no}")
+        lines.append(f"Vyapari : {vname}")
+        lines.append(SEP)
+        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
+        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        for qty,wg,rate,amt in table_rows:
+            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
+        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
+        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}",amount))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}",cc_cl))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}",vardana))
+        lines.append(f"Given Bags: {given_bags}")
+        if mandi_tax: lines.append(trow("Mandi Tax :",mandi_tax))
+        if other_chg: lines.append(trow("Other Chg :",other_chg))
+        if jaali_amt: lines.append(trow("Jaali Amt :",jaali_amt))
+        if less_amt:  lines.append(trow("Less Amt  :",-abs(less_amt)))
+        lines.append(SEP)
+        lines.append(trow("Net Amount:",int(round(net_amt))))
+        lines.append(SEP2)
+        if narration: lines.append(f"NOTE: {narration}")
+        return "\n".join(lines)
+
     def _print(self):
         """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
         import tempfile, subprocess, sys
 
+        bill_no  = self.v["bill_no"].get()
+        bill_text = self._build_bill_text(self.current_id)
+        if not bill_text: return
+
+    def _print(self):
+        """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
+        import tempfile, subprocess, sys
+
+<<<<<<< HEAD
         comp     = get_company()
         comp_name= comp.get("name", COMP_NAME)
         vname    = self.v["vyapari"].get().replace(", .", "").strip()
         bill_no  = self.v["bill_no"].get()
         bill_dt  = self.v["bill_date"].get()
+=======
+        PURPLE  = "#93488f"
+        WHITE_  = "#ffffff"
+        LIGHT_P = "#f5eef4"   # very light purple for alternate rows
+        BLACK_  = "#000000"
+        GRAY_   = "#f0f0f0"
+
+        comp    = get_company()
+        comp_name = comp.get("name", COMP_NAME)
+        bill_no = self.v["bill_no"].get()
+        bill_text_plain = self._build_bill_text(self.current_id)
+        if not bill_text_plain: return
+
+        vname   = self.v["vyapari"].get().replace(", .", "").strip()
+        bill_dt = self.v["bill_date"].get()
+>>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
 
         def fv(v, dec=3):
             try:
@@ -3313,6 +3478,7 @@ class VyapariBill(Child):
         tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
                  font=("Courier New", 10, "bold")).pack()
 
+<<<<<<< HEAD
         _sf2 = tk.Frame(win, bg=WHITE); _sf2.pack(fill="both", expand=True)
         _sb2 = tk.Scrollbar(_sf2, orient="vertical"); _sb2.pack(side="right", fill="y")
         txt = tk.Text(_sf2, font=("Courier New", 10), bg=WHITE, fg="black",
@@ -3322,6 +3488,155 @@ class VyapariBill(Child):
         _sb2.config(command=txt.yview)
         txt.insert("1.0", bill_text)
         txt.config(state="disabled")
+=======
+        inner = tk.Frame(outer, bg=WHITE_, bd=1, relief="flat")
+        inner.pack(fill="both", expand=True, padx=2, pady=2)
+
+        # ── Company header ────────────────────────────────────────────
+        hdr = tk.Frame(inner, bg=PURPLE)
+        hdr.pack(fill="x")
+        tk.Label(hdr, text=comp_name, bg=PURPLE, fg=WHITE_,
+                 font=("Tahoma", 11, "bold"), pady=6).pack()
+
+        # ── Bill info (Date / Bill No / Vyapari) ──────────────────────
+        info = tk.Frame(inner, bg=WHITE_, padx=10, pady=6)
+        info.pack(fill="x")
+
+        def info_row(parent, label, value, row):
+            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE,
+                     font=("Tahoma", 9, "bold"), anchor="w", width=10
+                     ).grid(row=row, column=0, sticky="w")
+            tk.Label(parent, text=":", bg=WHITE_, fg=BLACK_,
+                     font=("Tahoma", 9), width=1
+                     ).grid(row=row, column=1, sticky="w")
+            tk.Label(parent, text=value, bg=WHITE_, fg=BLACK_,
+                     font=("Tahoma", 9), anchor="w"
+                     ).grid(row=row, column=2, sticky="w", padx=4)
+
+        info_row(info, "Date",    bill_dt,  0)
+        info_row(info, "Bill No", bill_no,  1)
+        info_row(info, "Vyapari", vname,    2)
+
+        # ── Purple separator ──────────────────────────────────────────
+        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
+
+        # ── Table header ──────────────────────────────────────────────
+        col_ws = [8, 14, 10, 14]   # relative widths
+        cols   = ["Qty", "Weight", "Rate", "Amount"]
+
+        th = tk.Frame(inner, bg=PURPLE)
+        th.pack(fill="x")
+        for i, (c, w) in enumerate(zip(cols, col_ws)):
+            anchor = "e" if i > 0 else "center"
+            tk.Label(th, text=c, bg=PURPLE, fg=WHITE_,
+                     font=("Tahoma", 9, "bold"),
+                     width=w, anchor=anchor, pady=3
+                     ).grid(row=0, column=i, sticky="ew")
+        for i, w in enumerate(col_ws):
+            th.columnconfigure(i, weight=w)
+
+        # ── Table rows (scrollable) ────────────────────────────────────
+        canvas = tk.Canvas(inner, bg=WHITE_, highlightthickness=0)
+        vsb    = tk.Scrollbar(inner, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+
+        tbody = tk.Frame(canvas, bg=WHITE_)
+        tbody_win = canvas.create_window((0, 0), window=tbody, anchor="nw")
+
+        def _on_resize(e):
+            canvas.itemconfig(tbody_win, width=e.width)
+        canvas.bind("<Configure>", _on_resize)
+
+        def _on_scroll(e):
+            canvas.yview_scroll(int(-1*(e.delta/120)), "units")
+        canvas.bind_all("<MouseWheel>", _on_scroll)
+
+        for ri, (qty, wg, rate, amt) in enumerate(table_rows):
+            bg = WHITE_ if ri % 2 == 0 else LIGHT_P
+            vals = [str(qty), fv(wg), fv(rate, 0), f"{amt:.2f}"]
+            for ci, (val, cw) in enumerate(zip(vals, col_ws)):
+                anchor = "e" if ci > 0 else "center"
+                tk.Label(tbody, text=val, bg=bg, fg=BLACK_,
+                         font=("Tahoma", 9), width=cw, anchor=anchor,
+                         pady=4, padx=4
+                         ).grid(row=ri, column=ci, sticky="ew")
+            for ci, cw in enumerate(col_ws):
+                tbody.columnconfigure(ci, weight=cw)
+
+        tbody.update_idletasks()
+        canvas.configure(scrollregion=canvas.bbox("all"))
+
+        # limit canvas height so totals always visible
+        row_h  = 28
+        max_h  = min(len(table_rows) * row_h + 4, 200)
+        canvas.configure(height=max_h)
+
+        # ── Purple separator ──────────────────────────────────────────
+        tk.Frame(inner, bg=PURPLE, height=2).pack(fill="x")
+
+        # ── Totals section ────────────────────────────────────────────
+        tot = tk.Frame(inner, bg=WHITE_, padx=10, pady=4)
+        tot.pack(fill="x")
+
+        def tot_row(parent, label, value, row, bold=False, color=BLACK_):
+            font = ("Tahoma", 9, "bold") if bold else ("Tahoma", 9)
+            tk.Label(parent, text=label, bg=WHITE_, fg=PURPLE if bold else "#555555",
+                     font=font, anchor="w"
+                     ).grid(row=row, column=0, sticky="w", pady=1)
+            tk.Label(parent, text=value, bg=WHITE_, fg=color,
+                     font=font, anchor="e"
+                     ).grid(row=row, column=1, sticky="e", pady=1, padx=4)
+        tot.columnconfigure(0, weight=1)
+        tot.columnconfigure(1, weight=0)
+
+        tot_row(tot, f"Total W :",        fv(total_wg),          0)
+        tot_row(tot, f"Net W :",          fv(net_wg),            1)
+        tot_row(tot, f"Total Qty :",      str(total_qty),        2)
+        tot_row(tot, f"CC + CL :",        f"{cc_cl:.2f}",        3)
+        tot_row(tot, f"Vardana {{{total_qty}}} :", f"{vardana:.2f}", 4)
+        if mandi_tax:
+            tot_row(tot, "Mandi Tax :",   f"{mandi_tax:.2f}",    5)
+            next_row = 6
+        else:
+            next_row = 5
+
+        # Double-line separator before Amount
+        tk.Frame(tot, bg=PURPLE, height=1).grid(
+            row=next_row, column=0, columnspan=2, sticky="ew", pady=(4,1))
+        tk.Frame(tot, bg=PURPLE, height=2).grid(
+            row=next_row+1, column=0, columnspan=2, sticky="ew", pady=(0,4))
+
+        # Net Amount — large bold
+        tk.Label(tot, text="Amount :", bg=WHITE_, fg=PURPLE,
+                 font=("Tahoma", 11, "bold"), anchor="w"
+                 ).grid(row=next_row+2, column=0, sticky="w", pady=2)
+        tk.Label(tot, text=f"{net_amt:.2f}", bg=WHITE_, fg=PURPLE,
+                 font=("Tahoma", 11, "bold"), anchor="e"
+                 ).grid(row=next_row+2, column=1, sticky="e", pady=2, padx=4)
+
+        tk.Frame(tot, bg=PURPLE, height=2).grid(
+            row=next_row+3, column=0, columnspan=2, sticky="ew", pady=(2,0))
+        tk.Frame(tot, bg=PURPLE, height=1).grid(
+            row=next_row+4, column=0, columnspan=2, sticky="ew", pady=(1,0))
+
+        # ── Button bar ────────────────────────────────────────────────
+        bf = tk.Frame(win, bg=GRAY_, pady=6)
+        bf.pack(fill="x")
+
+        def do_print():
+            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                      encoding='utf-8', prefix=f"VB_{bill_no}_")
+            tmp.write(bill_text_plain); tmp.close()
+            try:
+                if sys.platform == "win32": os.startfile(tmp.name, "print")
+                else: subprocess.Popen(["lp", tmp.name])
+                messagebox.showinfo("Print", "Sent to printer!", parent=win)
+            except Exception as e:
+                messagebox.showerror("Print Error",
+                    f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
+>>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
 
         def do_save():
             from tkinter import filedialog
@@ -3329,7 +3644,11 @@ class VyapariBill(Child):
                 defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
                 filetypes=[("Text File","*.txt"),("All Files","*.*")])
             if fname:
+<<<<<<< HEAD
                 with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
+=======
+                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text_plain)
+>>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
         def do_print():
