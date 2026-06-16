@@ -3267,12 +3267,12 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        # header row
-        lines.append(f"{'Qty':<{CQ}}  {'Weight':>{CW}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
-        lines.append(SEP)
+        # header row with solid borders
+        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
+        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{qty:<{CQ}}  {fmt_wt(wg)}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
-        lines.append(SEP)
+            lines.append(f"|{str(qty):<{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):>{CR}}|{fv(amt,2):>{CA}}|")
+        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
         # summary — values right-aligned under Amount column
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
