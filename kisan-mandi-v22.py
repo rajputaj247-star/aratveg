@@ -3331,24 +3331,9 @@ class VyapariBill(Child):
         return "\n".join(lines)
 
     def _print(self):
-        """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
+        """Print Vyapari Bill - GUI table format matching image, #93488f theme."""
         import tempfile, subprocess, sys
 
-        bill_no  = self.v["bill_no"].get()
-        bill_text = self._build_bill_text(self.current_id)
-        if not bill_text: return
-
-    def _print(self):
-        """Print Vyapari Bill — plain monospaced receipt matching the sample image."""
-        import tempfile, subprocess, sys
-
-<<<<<<< HEAD
-        comp     = get_company()
-        comp_name= comp.get("name", COMP_NAME)
-        vname    = self.v["vyapari"].get().replace(", .", "").strip()
-        bill_no  = self.v["bill_no"].get()
-        bill_dt  = self.v["bill_date"].get()
-=======
         PURPLE  = "#93488f"
         WHITE_  = "#ffffff"
         LIGHT_P = "#f5eef4"   # very light purple for alternate rows
@@ -3363,7 +3348,6 @@ class VyapariBill(Child):
 
         vname   = self.v["vyapari"].get().replace(", .", "").strip()
         bill_dt = self.v["bill_date"].get()
->>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
 
         def fv(v, dec=3):
             try:
@@ -3478,17 +3462,6 @@ class VyapariBill(Child):
         tk.Label(hf, text="VYAPARI BILL", bg=BLUE, fg=WHITE,
                  font=("Courier New", 10, "bold")).pack()
 
-<<<<<<< HEAD
-        _sf2 = tk.Frame(win, bg=WHITE); _sf2.pack(fill="both", expand=True)
-        _sb2 = tk.Scrollbar(_sf2, orient="vertical"); _sb2.pack(side="right", fill="y")
-        txt = tk.Text(_sf2, font=("Courier New", 10), bg=WHITE, fg="black",
-                      padx=10, pady=10, relief="flat", width=46,
-                      yscrollcommand=_sb2.set, wrap="none")
-        txt.pack(side="left", fill="both", expand=True)
-        _sb2.config(command=txt.yview)
-        txt.insert("1.0", bill_text)
-        txt.config(state="disabled")
-=======
         inner = tk.Frame(outer, bg=WHITE_, bd=1, relief="flat")
         inner.pack(fill="both", expand=True, padx=2, pady=2)
 
@@ -3636,7 +3609,6 @@ class VyapariBill(Child):
             except Exception as e:
                 messagebox.showerror("Print Error",
                     f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
->>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
 
         def do_save():
             from tkinter import filedialog
@@ -3644,11 +3616,7 @@ class VyapariBill(Child):
                 defaultextension=".txt", initialfile=f"VyapariBill_{bill_no}.txt",
                 filetypes=[("Text File","*.txt"),("All Files","*.*")])
             if fname:
-<<<<<<< HEAD
-                with open(fname, "w", encoding="utf-8") as f: f.write(bill_text)
-=======
                 with open(fname, "w", encoding="utf-8") as f: f.write(bill_text_plain)
->>>>>>> f5bb52a53837a924598865743bdb46824c6b90fc
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
         def do_print():
