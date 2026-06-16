@@ -3271,7 +3271,7 @@ class VyapariBill(Child):
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
         lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"|{str(qty):<{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):>{CR}}|{fv(amt,2):>{CA}}|")
+            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
         lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
         # summary — values right-aligned under Amount column
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
