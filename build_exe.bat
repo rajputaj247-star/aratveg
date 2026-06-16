@@ -14,19 +14,24 @@ echo [2/3] Building EXE with Nuitka (this may take 5-10 minutes)...
 
 python -m nuitka ^
   --onefile ^
-  --windows-disable-console ^
-  --windows-product-name="Kisan Mandi" ^
+  --windows-console-mode=disable ^
+  --windows-product-name="KisanMandi" ^
+  --windows-file-version=1.0.0.0 ^
+  --windows-product-version=1.0.0.0 ^
   --output-filename=KisanMandi.exe ^
   --include-package=reportlab ^
   --include-package=sqlite3 ^
   --include-package=tkinter ^
   "kisan-mandi-v22.py"
 
-:: Step 3: Done
+:: Check if EXE was created
 echo.
-echo [3/3] Done!
-echo.
-echo Your EXE is: KisanMandi.exe (in the same folder)
+if exist KisanMandi.exe (
+    echo [3/3] Done! KisanMandi.exe created successfully.
+) else (
+    echo [3/3] ERROR: KisanMandi.exe was NOT created. See errors above.
+)
+
 echo.
 echo IMPORTANT: Copy mandi_data.db to the same folder as KisanMandi.exe
 echo.
