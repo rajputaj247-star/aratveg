@@ -601,6 +601,7 @@ class Table(tk.Frame):
         self._widths      = widths or {}
         self._rows        = []
         self._bold_rows   = set()       # row indices to draw bold
+        self._hi_rows     = set()       # row indices: blue bg, white large text
         self._sel_idx     = None        # single-select index
         self._sel_set     = set()       # multi-select indices
         self._last_click  = None        # for Shift+click range
@@ -681,15 +682,23 @@ class Table(tk.Frame):
         # ── pass 2: text ──
         for col, cx, _ in geom:
             cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        HI_FONT = ("Tahoma", 10, "bold")
         for i, row in enumerate(self._rows):
             y    = H + i * RH
             sel  = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
-            fg   = WHITE if sel else "black"
-            bold = i in self._bold_rows
-            font = FN_B if bold else FN
-            for (_, cx, cw), val in zip(geom, row):
+            hi   = i in self._hi_rows
+            if hi:
+                cv.create_rectangle(0, y, total_w, y+RH, fill=BLUE, outline="")
+            fg   = WHITE if (sel or hi) else "black"
+            bold = i in self._bold_rows or hi
+            font = HI_FONT if hi else (FN_B if bold else FN)
+            for j, ((_, cx, cw), val) in enumerate(zip(geom, row)):
                 text = str(val) if val is not None else ""
-                if text:
+                if not text: continue
+                # right-align numeric cols and the TOTAL label on highlight rows
+                if hi and j > 0:
+                    cv.create_text(cx+cw-6, y+RH//2, text=text, anchor="e", fill=fg, font=font)
+                else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
         # ── pass 3: grid borders on top (covers text overflow) ──
@@ -756,9 +765,10 @@ class Table(tk.Frame):
                 self.after(0, lambda f=cb: f(event))
 
     # ── public API ─────────────────────────────────────────────────
-    def load(self, rows, bold_rows=()):
+    def load(self, rows, bold_rows=(), highlight_rows=()):
         self._rows       = [list(r) for r in rows]
         self._bold_rows  = set(bold_rows)
+        self._hi_rows    = set(highlight_rows)
         self._sel_idx    = None
         self._sel_set    = set()
         self._last_click = None
@@ -4194,15 +4204,15 @@ class VyapariPurchaseResult(tk.Toplevel):
                 fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
                 fn(r["cc_amt"]), fn(r["cl_amt"]), fn(r["vardana"]),
                 fn(r["mandi_tax"]), fn(r["other_charges"]), fn(r["less_amt"])))
-        bold_idx=set()
+        hi_idx=set()
         if table_rows:
-            bold_idx.add(len(table_rows))
+            hi_idx.add(len(table_rows))
             table_rows.append((
                 "","TOTAL :","","", t_bags, fn(round(t_net_amt,2)),
                 fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
                 fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))))
-        self.tbl.load(table_rows, bold_rows=bold_idx)
+        self.tbl.load(table_rows, highlight_rows=hi_idx)
 
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{t_net_amt:,.0f}   |   Select rows to print")
 
@@ -4309,7 +4319,7 @@ class VyapariPurchaseResult(tk.Toplevel):
   th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
   td {{ text-align: right; background: white; }}
   td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: #1a5faa; color: white; font-size: 8pt; font-weight: bold; text-align: right; }}
 </style>
 </head>
 <body>
