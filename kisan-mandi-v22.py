@@ -1957,7 +1957,7 @@ class KisanBill(Child):
         e_kr.bind("<Return>",lambda e:self._calc())
         tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
-                 bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
+                 bg=KA,fg="#cc0000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
