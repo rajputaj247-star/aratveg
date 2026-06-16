@@ -1932,24 +1932,29 @@ class KisanBill(Child):
         # Right amounts
         rf=tk.Frame(right,bg=KL,padx=8,pady=4); rf.pack(fill="both",expand=True)
         self._rf_entries={}
-        for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True),("OLD BAL.","old_bal",False),("ADVANCE","advance",False)]):
+        for i,(label,key,ro) in enumerate([("AMOUNT","amount",True),("CC+CL","cc_cl",True),("T-AMOUNT","t_amount",True)]):
             klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
             e=fld(rf,self.v[key],w=12,readonly=ro); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
-            if not ro:
-                e.bind("<FocusOut>",lambda ev:self._calc())
-                self._rf_entries[key]=e
         tk.Checkbutton(rf,text="C-L\nBY\nNET",variable=self.cl_by_net,bg=KL,fg=KB,font=("Tahoma",7,"bold"),command=self._calc,justify="center").grid(row=1,column=2,sticky="w",padx=2)
 
-        klbl(rf,"KIRAYA",anchor="w").grid(row=5,column=0,sticky="w",padx=4,pady=2)
-        krow=tk.Frame(rf,bg=KL); krow.grid(row=5,column=1,columnspan=3,sticky="w",pady=2)
+        klbl(rf,"BHADA",anchor="w").grid(row=3,column=0,sticky="w",padx=4,pady=2)
+        e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=3,column=1,sticky="w",padx=4,pady=2)
+        e_fr.bind("<FocusOut>",lambda e:self._calc())
+        self._rf_entries["freight"]=e_fr
+
+        for i,(label,key) in enumerate([("ADVANCE","advance"),("OLD BAL.","old_bal")],start=4):
+            klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
+            e=fld(rf,self.v[key],w=12); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
+            e.bind("<FocusOut>",lambda ev:self._calc())
+            self._rf_entries[key]=e
+
+        klbl(rf,"KIRAYA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
+        krow=tk.Frame(rf,bg=KL); krow.grid(row=6,column=1,columnspan=3,sticky="w",pady=2)
         fld(krow,self.v["kiraya"],w=6,readonly=True).pack(side="left",padx=(0,0))
         tk.Label(krow,text="@",bg=KL,fg=KA,font=FN_B).pack(side="left",padx=1)
         e_kr=fld(krow,self.v["kiraya_rate"],w=5); e_kr.pack(side="left",padx=(0,0))
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
-        klbl(rf,"BHADA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
-        e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=6,column=1,sticky="w",padx=4,pady=2)
-        e_fr.bind("<FocusOut>",lambda e:self._calc())
         tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=KA,fg="#000000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
@@ -2398,7 +2403,7 @@ class KisanBill(Child):
         if advance_p:
             lines.append(drow("ADVANCE", advance_p, "-"))
         if old_bal_p:
-            lines.append(drow("OLD BAL", old_bal_p))
+            lines.append(drow("OLD BAL", old_bal_p, "-"))
         if kiraya_rate_p:
             lines.append(drow("KIRAYA", kiraya_p, "-"))
         if cc_cl:
