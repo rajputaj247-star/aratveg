@@ -2629,6 +2629,7 @@ class VyapariBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
         self.bind("<Alt-s>", lambda e: self._save())
+        self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
