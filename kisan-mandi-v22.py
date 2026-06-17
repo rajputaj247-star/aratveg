@@ -874,6 +874,8 @@ class Child(tk.Toplevel):
         self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.protocol("WM_ICONIFY_WINDOW", self._mdi_minimize)
+        self.bind("<Unmap>", self._on_os_minimize)
         self.title(title)
         self._mdi_title = title
         self.configure(bg=BG)
@@ -919,11 +921,16 @@ class Child(tk.Toplevel):
             _WIN_STACK.append(self)
 
     def _mdi_minimize(self):
-        # Set flag BEFORE withdraw so the Unmap handler knows it's intentional
         self._user_minimized = True
         self.withdraw()
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR._set_dim(self, True)
+
+    def _on_os_minimize(self, event):
+        # Intercept OS minimize button — redirect to MDI taskbar instead
+        if event.widget is not self: return
+        if self._user_minimized: return   # already handled by _mdi_minimize
+        self.after_idle(self._mdi_minimize)
 
     def _on_close(self):
         key = self.__class__.__name__
