@@ -436,6 +436,7 @@ def _html_system_print(text, title="Print", company=""):
 
     /* Print styles — only the receipt content, no page chrome */
     @media print {{
+      @page {{ margin: 0; }}
       body {{
         background: none;
         padding: 0;
@@ -444,7 +445,7 @@ def _html_system_print(text, title="Print", company=""):
       .receipt {{
         box-shadow: none;
         border-radius: 0;
-        padding: 0;
+        padding: 2mm;
         max-width: 100%;
         font-size: 11px;
         line-height: 1.4;
@@ -2317,22 +2318,8 @@ class KisanBill(Child):
 
     def _print(self): self._do_print(thermal=False)
     def _print_takpatti(self):
-        import tempfile, subprocess, sys
         bill_text = self._build_receipt_text(thermal=True)
-        trn_no = self.v["trn_no"].get()
-        tmp = tempfile.NamedTemporaryFile(
-            mode='w', suffix='.txt', delete=False, encoding='utf-8',
-            prefix=f"Takpatti_{trn_no}_"
-        )
-        tmp.write(bill_text); tmp.close()
-        try:
-            if sys.platform == "win32":
-                os.startfile(tmp.name, "print")
-            else:
-                subprocess.Popen(["lp", tmp.name])
-            messagebox.showinfo("Print", "Takpatti sent to printer!", parent=self)
-        except Exception as e:
-            messagebox.showerror("Print Error", f"Could not print.\n{e}", parent=self)
+        _html_system_print(bill_text, "Takpatti", get_company().get("name", ""))
 
     def _print_takpatti_pdf(self):
         try:
@@ -2624,7 +2611,7 @@ class KisanBill(Child):
                   bg="#7B1FA2", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print",
-                  command=print_bill,
+                  command=lambda: _html_system_print(bill_text, title, get_company().get("name","")),
                   bg="#2196F3", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
