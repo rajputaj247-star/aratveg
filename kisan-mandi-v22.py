@@ -397,8 +397,11 @@ def _raw_print_text(parent, text, job_name="Bill"):
             try:
                 win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
                 win32print.StartPagePrinter(hp)
-                # ESC/POS: feed 4 lines then full cut (GS V 0)
-                data = (text + "\n\n\n\n").encode("utf-8", errors="replace") + b"\x1d\x56\x00"
+                # ESC/POS: center align, feed 4 lines, full cut (GS V 0)
+                data = (b"\x1b\x61\x01"                                   # center align
+                        + (text + "\n\n\n\n").encode("utf-8", errors="replace")
+                        + b"\x1b\x61\x00"                                 # reset to left
+                        + b"\x1d\x56\x00")                                # full cut
                 win32print.WritePrinter(hp, data)
                 win32print.EndPagePrinter(hp)
                 win32print.EndDocPrinter(hp)
