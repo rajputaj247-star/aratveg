@@ -400,25 +400,22 @@ def _raw_print_text(parent, text, job_name="Bill"):
                 # ESC/POS commands
                 CENTER    = b"\x1b\x61\x01"   # center align
                 LEFT      = b"\x1b\x61\x00"   # left align
-                DBL_H     = b"\x1d\x21\x11"   # double height + double width
+                DBL_H     = b"\x1d\x21\x01"   # double height (bigger font)
                 NORMAL    = b"\x1d\x21\x00"   # normal size
                 BOLD_ON   = b"\x1b\x45\x01"   # bold on
                 BOLD_OFF  = b"\x1b\x45\x00"   # bold off
                 CUT       = b"\x1d\x56\x00"   # full cut
 
-                chunks = []
-                LEFT_PREFIXES   = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
-                HEADER_PREFIXES = ("Date ", "Bill No", "Kisan ", "Item ", "Trn. No")
+                chunks = [DBL_H]
+                LEFT_PREFIXES = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
                 for line in (text + "\n\n\n\n").split("\n"):
                     raw = line.encode("utf-8", errors="replace") + b"\n"
-                    is_left   = any(line.startswith(p) for p in LEFT_PREFIXES)
-                    is_header = any(line.startswith(p) for p in HEADER_PREFIXES)
+                    is_left = any(line.startswith(p) for p in LEFT_PREFIXES)
                     align = LEFT if is_left else CENTER
-                    size  = NORMAL if is_header else DBL_H
                     if "Net Amount" in line:
-                        chunks += [align, size, BOLD_ON, raw, BOLD_OFF]
+                        chunks += [align, BOLD_ON, raw, BOLD_OFF]
                     else:
-                        chunks += [align, size, raw]
+                        chunks += [align, raw]
                 chunks += [NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
                 win32print.WritePrinter(hp, data)
@@ -2512,7 +2509,7 @@ class KisanBill(Child):
                 s = f"{av:.2f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
-        W = 20
+        W = 42
         SEP  = "-" * W
         SEP2 = "=" * W
 
@@ -2538,9 +2535,9 @@ class KisanBill(Child):
         freight_p   = float(self.v["freight"].get() or 0)
 
         def drow(label, val, prefix=""):
-            """Label left, value right, total W chars."""
+            """Right-align value at column W."""
             s = prefix + fmt_n(val)
-            lbl_w = max(len(label), 7)
+            lbl_w = max(len(label), 9)
             val_w = W - lbl_w - 2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
@@ -3415,19 +3412,21 @@ class VyapariBill(Child):
         bill_no    = b["bill_no"]
         bill_dt    = fmt_date(b["bill_date"])
 
-        W=20; SEP="-"*W; SEP2="="*W
+        W=42; SEP="-"*W; SEP2="="*W
+        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
+        DATA_W=CQ+2+CW+2+CR+2+CA
 
-        def fw(v,dec=2):
-            try:
-                f=float(v)
-                if f==int(f): return str(int(f))
-                return f"{f:.{dec}f}".rstrip("0").rstrip(".")
-            except: return str(v)
+        def fmt_wt(v):
+            s=fv(float(v))
+            if "." in s:
+                i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
+            else: return f"{s:>{WI}}    "
 
-        def drow(label,val,prefix=""):
-            s=prefix+fw(float(val) if val else 0)
-            lbl_w=max(len(label),7); val_w=W-lbl_w-2
-            return f"{label:<{lbl_w}}: {s:>{val_w}}"
+        def r2(v): return fv(float(v),2)
+
+        def trow(label,val):
+            s=r2(val); pad=DATA_W-len(label)-len(s)
+            return label+" "*max(pad,1)+s
 
         lines=[]
         lines.append(SEP)
@@ -3435,23 +3434,21 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        for i,(qty,wg,rate,amt) in enumerate(table_rows,1):
-            lines.append(f"#{i} Bags:{qty} Wt:{fw(wg)}")
-            lines.append(f"Rate:{fw(rate,0)} Amt:{fw(amt)}")
-            lines.append("-"*W)
-        lines.append(drow("Total W",total_wg))
-        lines.append(drow("Net W",net_wg))
-        lines.append(drow("Tot Qty",total_qty))
-        lines.append(f"Gvn Bags: {given_bags}")
-        lines.append(drow("Amount",amount))
-        if cc_cl:    lines.append(drow("CC+CL",cc_cl,"-"))
-        if vardana:  lines.append(drow("Vardana",vardana))
-        if mandi_tax: lines.append(drow("MandiTax",mandi_tax))
-        if other_chg: lines.append(drow("Other",other_chg))
-        if jaali_amt: lines.append(drow("Jaali",jaali_amt))
-        if less_amt:  lines.append(drow("Less",-abs(less_amt)))
+        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
+        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        for qty,wg,rate,amt in table_rows:
+            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
+        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
+        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}",amount))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}",cc_cl))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}",vardana))
+        lines.append(f"Given Bags: {given_bags}")
+        if mandi_tax: lines.append(trow("Mandi Tax :",mandi_tax))
+        if other_chg: lines.append(trow("Other Chg :",other_chg))
+        if jaali_amt: lines.append(trow("Jaali Amt :",jaali_amt))
+        if less_amt:  lines.append(trow("Less Amt  :",-abs(less_amt)))
         lines.append(SEP)
-        lines.append(drow("Net Amount",int(round(net_amt))))
+        lines.append(trow("Net Amount:",int(round(net_amt))))
         lines.append(SEP2)
         if narration: lines.append(f"NOTE: {narration}")
         return "\n".join(lines)
@@ -3588,21 +3585,32 @@ class VyapariBill(Child):
         narration  = self.v["narration"].get().strip()
 
         # ── Build thermal-ready plain-text bill ───────────────────────
-        W   = 20
-        SEP = "-" * W; SEP2 = "=" * W
+        # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
+        W    = 42
+        SEP  = "-" * W
+        SEP2 = "=" * W
+        WI, WD = 5, 3   # integer width, decimal width for weight
+        CQ, CR, CA = 4, 8, 11
 
-        def fw(v, dec=2):
-            try:
-                f = float(v)
-                if f == int(f): return str(int(f))
-                return f"{f:.{dec}f}".rstrip("0").rstrip(".")
-            except: return str(v)
+        def fmt_wt(v):
+            f = float(v)
+            s = fv(f)   # strips trailing zeros e.g. "16.5", "12", "225"
+            if "." in s:
+                i, d = s.split(".")
+                return f"{i:>{WI}}.{d:<{WD}}"   # "   16.5  "
+            else:
+                return f"{s:>{WI}}    "          # 4 spaces = dot+WD
 
-        def drow(label, val, prefix=""):
-            s = prefix + fw(float(val) if val else 0)
-            lbl_w = max(len(label), 7)
-            val_w = W - lbl_w - 2
-            return f"{label:<{lbl_w}}: {s:>{val_w}}"
+        def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
+
+        CW = WI + 1 + WD   # total weight column width = 9
+        # right edge of the Amount column — summary values align here
+        DATA_W = CQ + 2 + CW + 2 + CR + 2 + CA  # = 38
+
+        def trow(label, val):
+            s = r2(val)
+            pad = DATA_W - len(label) - len(s)
+            return label + " " * max(pad, 1) + s
 
         lines = []
         lines.append(SEP)
@@ -3610,23 +3618,27 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        for i, (qty, wg, rate, amt) in enumerate(table_rows, 1):
-            lines.append(f"#{i} Bags:{qty} Wt:{fw(wg)}")
-            lines.append(f"Rate:{fw(rate,0)} Amt:{fw(amt)}")
-            lines.append("-" * W)
-        lines.append(drow("Total W", total_wg))
-        lines.append(drow("Net W", net_wg))
-        lines.append(drow("Tot Qty", total_qty))
-        lines.append(f"Gvn Bags: {given_bags}")
-        lines.append(drow("Amount", amount))
-        if cc_cl:    lines.append(drow("CC+CL", cc_cl, "-"))
-        if vardana:  lines.append(drow("Vardana", vardana))
-        if mandi_tax: lines.append(drow("MandiTax", mandi_tax))
-        if other_chg: lines.append(drow("Other", other_chg))
-        if jaali_amt: lines.append(drow("Jaali", jaali_amt))
-        if less_amt:  lines.append(drow("Less", -abs(less_amt)))
+        # header row with solid borders
+        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
+        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        for qty, wg, rate, amt in table_rows:
+            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
+        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
+        # summary — values right-aligned under Amount column
+        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
+        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
+        lines.append(trow(f"Total Qty: {total_qty:<{CW}}", vardana))
+        lines.append(f"Given Bags: {given_bags}")
+        if mandi_tax:
+            lines.append(trow("Mandi Tax :", mandi_tax))
+        if other_chg:
+            lines.append(trow("Other Chg :", other_chg))
+        if jaali_amt:
+            lines.append(trow("Jaali Amt :", jaali_amt))
+        if less_amt:
+            lines.append(trow("Less Amt  :", -abs(less_amt)))
         lines.append(SEP)
-        lines.append(drow("Net Amount", int(round(float(net_amt or 0)))))
+        lines.append(trow("Net Amount:", int(round(float(net_amt or 0)))))
         lines.append(SEP2)
         if narration:
             lines.append(f"NOTE: {narration}")
