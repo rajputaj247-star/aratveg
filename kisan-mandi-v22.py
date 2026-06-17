@@ -384,7 +384,40 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _html_system_print(text, title="Print", company=""):
+def _raw_print_text(parent, text, job_name="Bill"):
+    """Send plain text directly to the default Windows printer via win32print.
+    No browser, no margins — bytes go straight to the printer spool."""
+    import sys
+    if sys.platform == "win32":
+        try:
+            import win32print
+            pname = win32print.GetDefaultPrinter()
+            hp = win32print.OpenPrinter(pname)
+            try:
+                win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
+                win32print.StartPagePrinter(hp)
+                # Feed a few blank lines at the end so the receipt exits the printer
+                data = (text + "\n\n\n").encode("utf-8", errors="replace")
+                win32print.WritePrinter(hp, data)
+                win32print.EndPagePrinter(hp)
+                win32print.EndDocPrinter(hp)
+            finally:
+                win32print.ClosePrinter(hp)
+            messagebox.showinfo("Print", f"Sent to printer:\n{pname}", parent=parent)
+        except ImportError:
+            messagebox.showerror("Print Error",
+                "pywin32 not installed.\nRun: pip install pywin32", parent=parent)
+        except Exception as e:
+            messagebox.showerror("Print Error", str(e), parent=parent)
+    else:
+        import subprocess, tempfile
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False,
+                                          encoding="utf-8", prefix=job_name + "_")
+        tmp.write(text); tmp.close()
+        subprocess.Popen(["lp", tmp.name])
+        messagebox.showinfo("Print", "Sent to printer!", parent=parent)
+
+
     """
     Save receipt as HTML, open in default browser.
     Browser shows its native Print dialog (printer, orientation, paper size).
@@ -2319,7 +2352,7 @@ class KisanBill(Child):
     def _print(self): self._do_print(thermal=False)
     def _print_takpatti(self):
         bill_text = self._build_receipt_text(thermal=True)
-        _html_system_print(bill_text, "Takpatti", get_company().get("name", ""))
+        _raw_print_text(self, bill_text, "Takpatti")
 
     def _print_takpatti_pdf(self):
         try:
@@ -2611,7 +2644,7 @@ class KisanBill(Child):
                   bg="#7B1FA2", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print",
-                  command=lambda: _html_system_print(bill_text, title, get_company().get("name","")),
+                  command=lambda: _raw_print_text(win, bill_text, title),
                   bg="#2196F3", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
