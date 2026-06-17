@@ -870,6 +870,7 @@ class Child(tk.Toplevel):
                 return
         _OPEN_WINDOWS[key] = self
         super().__init__(master)
+        self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
@@ -893,6 +894,18 @@ class Child(tk.Toplevel):
         self.deiconify()
         self.lift()
         self.focus_force()
+        # wm_transient removes min/max buttons on Windows — restore them via ctypes
+        try:
+            import ctypes, sys as _sys
+            if _sys.platform == "win32":
+                GWL_STYLE     = -16
+                WS_MINIMIZEBOX = 0x00020000
+                WS_MAXIMIZEBOX = 0x00010000
+                hwnd  = ctypes.windll.user32.GetParent(self.winfo_id())
+                style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_STYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd, GWL_STYLE,
+                    style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+        except: pass
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
 
