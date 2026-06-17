@@ -807,6 +807,7 @@ class Child(tk.Toplevel):
                 return
         _OPEN_WINDOWS[key] = self
         super().__init__(master)
+        self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
@@ -817,12 +818,30 @@ class Child(tk.Toplevel):
         self.tb = tk.Frame(self, bg=BG, bd=1, relief="raised")
         self.tb.pack(fill="x", side="top")
         self._active_btn = None
-        # Now show the window and bring it to front
+        # Now show the window — other windows are already stable so OS won't touch them
         self.deiconify()
-        self.attributes('-topmost', True)
         self.lift()
         self.focus_force()
-        self.after(150, lambda: self.attributes('-topmost', False))
+        # wm_transient removes min/max buttons on Windows — restore after window is ready
+        def _restore_minmax():
+            try:
+                import ctypes, sys as _sys
+                if _sys.platform == "win32":
+                    GWL_STYLE      = -16
+                    WS_MINIMIZEBOX = 0x00020000
+                    WS_MAXIMIZEBOX = 0x00010000
+                    SWP_FRAMECHANGED = 0x0020
+                    SWP_NOMOVE = 0x0002; SWP_NOSIZE = 0x0001; SWP_NOZORDER = 0x0004
+                    user32 = ctypes.windll.user32
+                    for hwnd in (user32.GetParent(self.winfo_id()), self.winfo_id()):
+                        if not hwnd: continue
+                        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+                        user32.SetWindowLongW(hwnd, GWL_STYLE,
+                            style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+                        user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0,
+                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED)
+            except: pass
+        self.after(50, _restore_minmax)
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
 
@@ -840,11 +859,7 @@ class Child(tk.Toplevel):
             except: pass
         self.destroy()
         if next_win:
-            try:
-                next_win.attributes('-topmost', True)
-                next_win.lift()
-                next_win.focus_force()
-                next_win.after(150, lambda: next_win.attributes('-topmost', False))
+            try: next_win.lift(); next_win.focus_force()
             except: pass
 
     def centre(self):
