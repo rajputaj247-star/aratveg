@@ -4505,9 +4505,24 @@ class MainWindow(tk.Tk):
         try: self.state("zoomed")
         except: self.attributes("-zoomed",True)
         self._build_menu(); self._build_toolbar()
-        # Pack bottom frames BEFORE workspace so workspace fills the remaining middle
         self._build_statusbar()
         self._build_workspace()
+        self.bind("<Unmap>", self._on_app_minimize)
+        self.bind("<Map>",   self._on_app_restore)
+
+    def _on_app_minimize(self, event):
+        if event.widget is not self: return
+        for bar in list(_MINI_BARS):
+            try:
+                if bar.winfo_exists(): bar.withdraw()
+            except: pass
+
+    def _on_app_restore(self, event):
+        if event.widget is not self: return
+        for bar in list(_MINI_BARS):
+            try:
+                if bar.winfo_exists(): bar.deiconify()
+            except: pass
 
     def _build_menu(self):
         mb=tk.Menu(self,bg=BG,fg="black",font=FN,relief="flat",
