@@ -397,27 +397,8 @@ def _raw_print_text(parent, text, job_name="Bill"):
             try:
                 win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
                 win32print.StartPagePrinter(hp)
-                # ESC/POS commands
-                CENTER    = b"\x1b\x61\x01"   # center align
-                LEFT      = b"\x1b\x61\x00"   # left align
-                DBL_H     = b"\x1d\x21\x01"   # double height (bigger font)
-                NORMAL    = b"\x1d\x21\x00"   # normal size
-                BOLD_ON   = b"\x1b\x45\x01"   # bold on
-                BOLD_OFF  = b"\x1b\x45\x00"   # bold off
-                CUT       = b"\x1d\x56\x00"   # full cut
-
-                chunks = [DBL_H]
-                LEFT_PREFIXES = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
-                for line in (text + "\n\n\n\n").split("\n"):
-                    raw = line.encode("utf-8", errors="replace") + b"\n"
-                    is_left = any(line.startswith(p) for p in LEFT_PREFIXES)
-                    align = LEFT if is_left else CENTER
-                    if "Net Amount" in line:
-                        chunks += [align, BOLD_ON, raw, BOLD_OFF]
-                    else:
-                        chunks += [align, raw]
-                chunks += [NORMAL, LEFT, CUT]
-                data = b"".join(chunks)
+                # ESC/POS: feed 4 lines then full cut (GS V 0)
+                data = (text + "\n\n\n\n").encode("utf-8", errors="replace") + b"\x1d\x56\x00"
                 win32print.WritePrinter(hp, data)
                 win32print.EndPagePrinter(hp)
                 win32print.EndDocPrinter(hp)
@@ -3412,15 +3393,15 @@ class VyapariBill(Child):
         bill_no    = b["bill_no"]
         bill_dt    = fmt_date(b["bill_date"])
 
-        W=42; SEP="-"*W; SEP2="="*W
-        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
+        W=32; SEP="-"*W; SEP2="="*W
+        WI,WD=4,2; CQ,CR,CA=3,6,9; CW=WI+1+WD
         DATA_W=CQ+2+CW+2+CR+2+CA
 
         def fmt_wt(v):
             s=fv(float(v))
             if "." in s:
                 i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
-            else: return f"{s:>{WI}}    "
+            else: return f"{s:>{WI}}   "
 
         def r2(v): return fv(float(v),2)
 
@@ -3488,7 +3469,18 @@ class VyapariBill(Child):
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
         def do_print():
-            _raw_print_text(win, bill_text, f"VyapariBill_{bill_no}")
+            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
+                      encoding='utf-8', prefix=f"VyapariBill_{bill_no}_")
+            tmp.write(bill_text); tmp.close()
+            try:
+                if sys.platform == "win32":
+                    os.startfile(tmp.name, "print")
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+                else:
+                    subprocess.Popen(["lp", tmp.name])
+                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
+            except Exception as e:
+                messagebox.showerror("Print Error", f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
 
         def do_notepad():
             tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
@@ -3586,11 +3578,11 @@ class VyapariBill(Child):
 
         # ── Build thermal-ready plain-text bill ───────────────────────
         # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
-        W    = 42
+        W    = 32
         SEP  = "-" * W
         SEP2 = "=" * W
-        WI, WD = 5, 3   # integer width, decimal width for weight
-        CQ, CR, CA = 4, 8, 11
+        WI, WD = 4, 2   # integer width, decimal width for weight
+        CQ, CR, CA = 3, 6, 9
 
         def fmt_wt(v):
             f = float(v)
@@ -3599,7 +3591,7 @@ class VyapariBill(Child):
                 i, d = s.split(".")
                 return f"{i:>{WI}}.{d:<{WD}}"   # "   16.5  "
             else:
-                return f"{s:>{WI}}    "          # 4 spaces = dot+WD
+                return f"{s:>{WI}}   "           # 3 spaces = dot+WD
 
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
