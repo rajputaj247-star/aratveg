@@ -893,8 +893,10 @@ class Child(tk.Toplevel):
             _MDI_TASKBAR.register(self, title)
         # Now show the window — other windows are already stable so OS won't touch them
         self.deiconify()
+        self.attributes('-topmost', True)
         self.lift()
         self.focus_force()
+        self.after(100, lambda: self.attributes('-topmost', False))
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
 
@@ -912,12 +914,20 @@ class Child(tk.Toplevel):
             _MDI_TASKBAR.unregister(self)
         if self in _WIN_STACK:
             _WIN_STACK.remove(self)
-        self.destroy()
-        # Bring the previously opened window to front
+        # Find next window to bring forward BEFORE destroying self
+        next_win = None
         for w in reversed(_WIN_STACK):
             try:
                 if w.winfo_exists():
-                    w.lift(); w.focus_force(); break
+                    next_win = w; break
+            except: pass
+        self.destroy()
+        if next_win:
+            try:
+                next_win.attributes('-topmost', True)
+                next_win.lift()
+                next_win.focus_force()
+                next_win.after(100, lambda: next_win.attributes('-topmost', False))
             except: pass
 
     def centre(self):
