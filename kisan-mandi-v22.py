@@ -406,16 +406,19 @@ def _raw_print_text(parent, text, job_name="Bill"):
                 BOLD_OFF  = b"\x1b\x45\x00"   # bold off
                 CUT       = b"\x1d\x56\x00"   # full cut
 
-                chunks = [DBL_H]
-                LEFT_PREFIXES = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
+                chunks = []
+                LEFT_PREFIXES   = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
+                HEADER_PREFIXES = ("Date ", "Bill No", "Kisan ", "Item ", "Trn. No")
                 for line in (text + "\n\n\n\n").split("\n"):
                     raw = line.encode("utf-8", errors="replace") + b"\n"
-                    is_left = any(line.startswith(p) for p in LEFT_PREFIXES)
+                    is_left   = any(line.startswith(p) for p in LEFT_PREFIXES)
+                    is_header = any(line.startswith(p) for p in HEADER_PREFIXES)
                     align = LEFT if is_left else CENTER
+                    size  = NORMAL if is_header else DBL_H
                     if "Net Amount" in line:
-                        chunks += [align, BOLD_ON, raw, BOLD_OFF]
+                        chunks += [align, size, BOLD_ON, raw, BOLD_OFF]
                     else:
-                        chunks += [align, raw]
+                        chunks += [align, size, raw]
                 chunks += [NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
                 win32print.WritePrinter(hp, data)
