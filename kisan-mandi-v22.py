@@ -1598,14 +1598,24 @@ class KisanBill(Child):
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Alt-s>", lambda e: self._save())
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
-        # Bind Alt+S to all child widgets so it works regardless of focus location
         self.after(100, lambda: self._bind_alt_s())
+        self.after(100, lambda: self._bind_live_calc())
 
     def _bind_alt_s(self):
         def _apply(w):
             try: w.bind("<Alt-s>", lambda e: self._save())
             except: pass
             for c in w.winfo_children(): _apply(c)
+        _apply(self)
+
+    def _bind_live_calc(self):
+        def _apply(w):
+            try:
+                if isinstance(w, tk.Entry) and str(w.cget("state")) != "readonly":
+                    w.bind("<KeyRelease>", lambda e: self._calc())
+            except: pass
+            for c in w.winfo_children(): _apply(c)
+        _apply(self)
         _apply(self)
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
