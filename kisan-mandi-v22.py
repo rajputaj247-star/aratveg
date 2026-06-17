@@ -834,6 +834,24 @@ class Child(tk.Toplevel):
         self.focus_force()
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
+        # wm_transient removes min/max buttons on Windows — restore via ctypes
+        self.after(50, self._restore_minmax)
+
+    def _restore_minmax(self):
+        try:
+            import ctypes, sys as _sys
+            if _sys.platform != "win32": return
+            GWL_STYLE = -16
+            WS_MINIMIZEBOX = 0x00020000; WS_MAXIMIZEBOX = 0x00010000
+            SWP_FRAMECHANGED = 0x0020
+            SWP_FLAGS = 0x0002 | 0x0001 | 0x0004  # NOMOVE|NOSIZE|NOZORDER
+            u32 = ctypes.windll.user32
+            for hwnd in (u32.GetParent(self.winfo_id()), self.winfo_id()):
+                if not hwnd: continue
+                style = u32.GetWindowLongW(hwnd, GWL_STYLE)
+                u32.SetWindowLongW(hwnd, GWL_STYLE, style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+                u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS | SWP_FRAMECHANGED)
+        except: pass
 
     def _on_iconify(self, event):
         if event.widget is not self: return
