@@ -2489,7 +2489,7 @@ class KisanBill(Child):
                 s = f"{av:.2f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
-        W = 24  # separator width — short enough for any thermal font size
+        W = 42
         SEP  = "-" * W
         SEP2 = "=" * W
 
@@ -2497,12 +2497,8 @@ class KisanBill(Child):
             n = fmt_n(val)
             if skip_zero and float(val) == 0:
                 return None
-            return f"{label}: {n}"
-
-        def fit(prefix, text):
-            """Single line: prefix + text, truncated to W chars."""
-            line = f"{prefix}{text}"
-            return line[:W] if len(line) > W else line
+            pad = W - len(label) - len(n)
+            return label + " " * max(pad, 1) + n
 
         # ── KISAN BILL ────────────────────────────────────────────────
         total_bags  = len(self.bag_rows)
@@ -2519,9 +2515,11 @@ class KisanBill(Child):
         freight_p   = float(self.v["freight"].get() or 0)
 
         def drow(label, val, prefix=""):
-            """Simple Label : Value — no wide padding so it never wraps."""
+            """Right-align value at column W."""
             s = prefix + fmt_n(val)
-            return f"{label}: {s}"
+            lbl_w = max(len(label), 9)
+            val_w = W - lbl_w - 2
+            return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
         lines = []
         lines.append(SEP)
@@ -2543,7 +2541,7 @@ class KisanBill(Child):
         if kiraya_rate_p:
             lines.append(drow("KIRAYA", kiraya_p, "-"))
         if cc_cl:
-            lines.append(f"CC/CL: -{fmt_n(cc_cl)}")
+            lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
         lines.append(drow("Net Amount", int(round(net_amt))))
         lines.append(SEP2)
@@ -2556,6 +2554,7 @@ class KisanBill(Child):
             s = f"{float(v):.2f}".rstrip('0').rstrip('.')
             return s
 
+        WT_COL = 12  # weight value right-aligned in this column
         tlines = []
         tlines.append(SEP)
         tlines.append(f"Trn. No.: {trn_no}")
@@ -2563,13 +2562,13 @@ class KisanBill(Child):
         tlines.append(f"Date    : {trn_date}")
         tlines.append(SEP)
         if self.bag_rows:
-            tlines.append("Sr. | Weight")
+            tlines.append(f"{'Sr':^4}{'':>{W - 4 - WT_COL}}{'Weight':>{WT_COL}}")
             tlines.append(SEP)
             for i, r in enumerate(self.bag_rows):
-                tlines.append(f"{i+1:>3} | {_wt(r['qty'])}")
+                tlines.append(f"{i+1:^4}{'':>{W - 4 - WT_COL}}{_wt(r['qty']):>{WT_COL}}")
             tlines.append(SEP)
-            tlines.append(f"Total Wt: {_wt(total_wt)}")
-        tlines.append(f"Net Wt  : {_wt(net_wg)}")
+            tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt):>{WT_COL}}")
+        tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
         tlines.append(SEP2)
         tlines.append("")
         return "\n".join(tlines)
