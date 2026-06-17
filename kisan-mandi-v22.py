@@ -859,14 +859,14 @@ class Child(tk.Toplevel):
         # Single-window guard: only one window per class (but different
         # instances of same class are allowed when coming from MainWindow
         # toolbars / menus).  We DO allow multitasking across DIFFERENT forms.
-        key = self.__class__.__name__
-        if key in _OPEN_WINDOWS:
-            existing = _OPEN_WINDOWS[key]
+        self._win_key = f"{self.__class__.__name__}:{title}"
+        if self._win_key in _OPEN_WINDOWS:
+            existing = _OPEN_WINDOWS[self._win_key]
             if existing.winfo_exists():
                 existing.lift()
                 existing.focus_force()
                 return
-        _OPEN_WINDOWS[key] = self
+        _OPEN_WINDOWS[self._win_key] = self
         super().__init__(master)
         self.wm_transient(master)
         self.withdraw()
@@ -948,8 +948,7 @@ class Child(tk.Toplevel):
         self.after(150, lambda: self.attributes('-topmost', False))
 
     def _on_close(self):
-        key = self.__class__.__name__
-        _OPEN_WINDOWS.pop(key, None)
+        _OPEN_WINDOWS.pop(getattr(self, "_win_key", None), None)
         if self in _WIN_STACK:
             _WIN_STACK.remove(self)
         if self._mini_bar and self._mini_bar.winfo_exists():
