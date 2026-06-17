@@ -794,6 +794,24 @@ _OPEN_WINDOWS = {}
 _WIN_STACK    = []     # LIFO stack for window focus order
 _MINI_BARS    = []     # active mini-bar Toplevels (minimized windows)
 
+def _fix_minmax(win):
+    """Restore min/max buttons removed by wm_transient on Windows."""
+    def _apply():
+        try:
+            import ctypes, sys as _sys
+            if _sys.platform != "win32": return
+            GWL_STYLE = -16
+            WS_MINIMIZEBOX = 0x00020000; WS_MAXIMIZEBOX = 0x00010000
+            SWP_FLAGS = 0x0002 | 0x0001 | 0x0004 | 0x0020  # NOMOVE|NOSIZE|NOZORDER|FRAMECHANGED
+            u32 = ctypes.windll.user32
+            for hwnd in (u32.GetParent(win.winfo_id()), win.winfo_id()):
+                if not hwnd: continue
+                style = u32.GetWindowLongW(hwnd, GWL_STYLE)
+                u32.SetWindowLongW(hwnd, GWL_STYLE, style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+                u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS)
+        except: pass
+    win.after(50, _apply)
+
 def _reposition_mini_bars():
     sw = _MINI_BARS[0].winfo_screenwidth() if _MINI_BARS else 0
     sh = _MINI_BARS[0].winfo_screenheight() if _MINI_BARS else 0
@@ -838,20 +856,7 @@ class Child(tk.Toplevel):
         self.after(50, self._restore_minmax)
 
     def _restore_minmax(self):
-        try:
-            import ctypes, sys as _sys
-            if _sys.platform != "win32": return
-            GWL_STYLE = -16
-            WS_MINIMIZEBOX = 0x00020000; WS_MAXIMIZEBOX = 0x00010000
-            SWP_FRAMECHANGED = 0x0020
-            SWP_FLAGS = 0x0002 | 0x0001 | 0x0004  # NOMOVE|NOSIZE|NOZORDER
-            u32 = ctypes.windll.user32
-            for hwnd in (u32.GetParent(self.winfo_id()), self.winfo_id()):
-                if not hwnd: continue
-                style = u32.GetWindowLongW(hwnd, GWL_STYLE)
-                u32.SetWindowLongW(hwnd, GWL_STYLE, style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
-                u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS | SWP_FRAMECHANGED)
-        except: pass
+        _fix_minmax(self)
 
     def _on_iconify(self, event):
         if event.widget is not self: return
@@ -3695,7 +3700,7 @@ def _voucher_form(master, title, table, prefix):
 class AamadRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Aamad Register)")
-        self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
+        self.configure(bg=BG); self.geometry("500x320"); self.grab_set(); _fix_minmax(self)
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
@@ -3736,7 +3741,7 @@ class AamadRegister(tk.Toplevel):
 class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
-        self.configure(bg=BG); self.geometry("1100x600")
+        self.configure(bg=BG); self.geometry("1100x600"); _fix_minmax(self)
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         # Toolbar with Print Selected button
@@ -4000,7 +4005,8 @@ class VyapariPurchaseRegister(tk.Toplevel):
     MAX_SEL = 4
 
     def __init__(self,master):
-        super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
+
+        super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)"); _fix_minmax(self)
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
@@ -4152,7 +4158,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
-        self.configure(bg=BG); self.geometry("1000x580")
+        self.configure(bg=BG); self.geometry("1000x580"); _fix_minmax(self)
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
