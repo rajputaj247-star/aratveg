@@ -870,11 +870,6 @@ class Child(tk.Toplevel):
                 return
         _OPEN_WINDOWS[key] = self
         super().__init__(master)
-        # On Windows, wm_transient makes lift/focus work reliably without
-        # iconifying children when parent minimizes (Windows WM behaviour).
-        import sys as _sys
-        if _sys.platform == "win32":
-            self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
