@@ -400,7 +400,7 @@ def _raw_print_text(parent, text, job_name="Bill"):
                 # ESC/POS commands
                 CENTER    = b"\x1b\x61\x01"   # center align
                 LEFT      = b"\x1b\x61\x00"   # left align
-                DBL_H     = b"\x1d\x21\x01"   # double height (bigger font)
+                DBL_H     = b"\x1d\x21\x11"   # double height + double width
                 NORMAL    = b"\x1d\x21\x00"   # normal size
                 BOLD_ON   = b"\x1b\x45\x01"   # bold on
                 BOLD_OFF  = b"\x1b\x45\x00"   # bold off
