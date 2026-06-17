@@ -1611,7 +1611,7 @@ class KisanBill(Child):
     def _bind_live_calc(self):
         def _apply(w):
             try:
-                if isinstance(w, tk.Entry) and str(w.cget("state")) != "readonly":
+                if w.winfo_class() == 'Entry' and str(w.cget("state")) not in ("readonly", "disabled"):
                     w.bind("<KeyRelease>", lambda e: self._calc())
             except: pass
             for c in w.winfo_children(): _apply(c)
@@ -2087,6 +2087,7 @@ class KisanBill(Child):
         self._btn_add.config(state="normal")
         self._btn_rem.config(state="normal")
         self.rate_entry.focus()
+        self.after(50, self._bind_live_calc)
 
     def _bag_sel(self,e=None):
         name=self.v["bag"].get()
@@ -2208,6 +2209,7 @@ class KisanBill(Child):
         if hasattr(self,'_btn_add'):
             self._btn_add.config(state="normal"); self._btn_rem.config(state="normal")
         self._edit_mode=True
+        self.after(50, self._bind_live_calc)
         # Default item to "."
         if "." in self.item_list:
             self.v["item"].set(".")
