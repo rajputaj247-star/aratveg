@@ -2000,6 +2000,7 @@ class KisanBill(Child):
         klbl(bot,"LESS WG.").grid(row=0,column=2,sticky="e",padx=8)
         e_lw=fld(bot,self.v["less_wg"],w=8); e_lw.grid(row=0,column=3,sticky="w",padx=2)
         e_lw.bind("<FocusOut>",lambda e:self._calc())
+        e_lw.bind("<KeyRelease>",lambda e:self._calc())
         klbl(bot,"TOTAL WG.").grid(row=0,column=4,sticky="e",padx=4)
         fld(bot,self.v["total_wg"],w=8,readonly=True).grid(row=0,column=5,sticky="w",padx=2)
         klbl(bot,"WEIGHT :").grid(row=1,column=0,sticky="w",padx=4)
@@ -2012,6 +2013,7 @@ class KisanBill(Child):
             e=fld(bot2,self.v[key],w=8,readonly=ro); e.grid(row=1,column=i*2,sticky="w",padx=3)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
+                e.bind("<KeyRelease>",lambda ev:self._calc())
                 self._bot2_entries[key]=e
 
         # Right amounts
@@ -2025,12 +2027,14 @@ class KisanBill(Child):
         klbl(rf,"BHADA",anchor="w").grid(row=3,column=0,sticky="w",padx=4,pady=2)
         e_fr=fld(rf,self.v["freight"],w=12); e_fr.grid(row=3,column=1,sticky="w",padx=4,pady=2)
         e_fr.bind("<FocusOut>",lambda e:self._calc())
+        e_fr.bind("<KeyRelease>",lambda e:self._calc())
         self._rf_entries["freight"]=e_fr
 
         for i,(label,key) in enumerate([("ADVANCE","advance"),("OLD BAL.","old_bal")],start=4):
             klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
             e=fld(rf,self.v[key],w=12); e.grid(row=i,column=1,sticky="w",padx=4,pady=2)
             e.bind("<FocusOut>",lambda ev:self._calc())
+            e.bind("<KeyRelease>",lambda ev:self._calc())
             self._rf_entries[key]=e
 
         klbl(rf,"KIRAYA",anchor="w").grid(row=6,column=0,sticky="w",padx=4,pady=2)
@@ -2040,6 +2044,7 @@ class KisanBill(Child):
         e_kr=fld(krow,self.v["kiraya_rate"],w=5); e_kr.pack(side="left",padx=(0,0))
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
+        e_kr.bind("<KeyRelease>",lambda e:self._calc())
         tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=KA,fg="#cc0000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
