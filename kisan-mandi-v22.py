@@ -792,6 +792,14 @@ class Table(tk.Frame):
 # Registry to track open windows by class name (single-window guard)
 _OPEN_WINDOWS = {}
 _WIN_STACK    = []     # LIFO stack for window focus order
+_MINI_BARS    = []     # active mini-bar Toplevels (minimized windows)
+
+def _reposition_mini_bars():
+    sw = _MINI_BARS[0].winfo_screenwidth() if _MINI_BARS else 0
+    sh = _MINI_BARS[0].winfo_screenheight() if _MINI_BARS else 0
+    for i, bar in enumerate(_MINI_BARS):
+        if bar.winfo_exists():
+            bar.geometry(f"200x28+{10 + i*206}+{sh-70}")
 
 class Child(tk.Toplevel):
     def __init__(self, master, title, w=820, h=520):
@@ -807,35 +815,77 @@ class Child(tk.Toplevel):
                 return
         _OPEN_WINDOWS[key] = self
         super().__init__(master)
-        self.wm_transient(master)   # temporary: ensures lift() works on open
+        self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
-        self.iconname(title)
+        self._mdi_title = title
+        self._mini_bar  = None
         self.configure(bg=BG)
         self.geometry(f"{w}x{h}")
         self.resizable(True, True)
         self.tb = tk.Frame(self, bg=BG, bd=1, relief="raised")
         self.tb.pack(fill="x", side="top")
         self._active_btn = None
+        self.bind("<Unmap>", self._on_iconify)
         # Show and bring to front
         self.deiconify()
         self.lift()
         self.focus_force()
-        # Remove transient after window is shown so minimized bar shows title
-        def _release_transient():
-            try:
-                self.wm_transient("")
-            except: pass
-        self.after(200, _release_transient)
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
+
+    def _on_iconify(self, event):
+        if event.widget is not self: return
+        if self.state() == "iconic":
+            self.after_idle(self._show_mini_bar)
+
+    def _show_mini_bar(self):
+        if self._mini_bar and self._mini_bar.winfo_exists(): return
+        self.withdraw()  # hide OS iconified bar; show our own
+        sw = self.winfo_screenwidth(); sh = self.winfo_screenheight()
+        idx = len(_MINI_BARS)
+        bar = tk.Toplevel()
+        bar.overrideredirect(True)
+        bar.attributes('-topmost', True)
+        bar.geometry(f"200x28+{10 + idx*206}+{sh-70}")
+        bar.configure(bg="#1565C0")
+        bar.bind("<Button-1>", lambda e: self._restore_from_mini())
+        lbl = tk.Label(bar, text=f"  {self._mdi_title}", bg="#1565C0", fg=WHITE,
+                       font=("Tahoma", 9, "bold"), anchor="w", cursor="hand2")
+        lbl.pack(side="left", fill="both", expand=True)
+        lbl.bind("<Button-1>", lambda e: self._restore_from_mini())
+        tk.Button(bar, text="□", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
+                  relief="flat", cursor="hand2", padx=4,
+                  command=self._restore_from_mini).pack(side="right")
+        tk.Button(bar, text="✕", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
+                  relief="flat", cursor="hand2", padx=4,
+                  command=self._on_close).pack(side="right")
+        self._mini_bar = bar
+        _MINI_BARS.append(bar)
+
+    def _restore_from_mini(self):
+        if self._mini_bar and self._mini_bar.winfo_exists():
+            if self._mini_bar in _MINI_BARS:
+                _MINI_BARS.remove(self._mini_bar)
+            self._mini_bar.destroy()
+            self._mini_bar = None
+            _reposition_mini_bars()
+        self.deiconify()
+        self.attributes('-topmost', True)
+        self.lift(); self.focus_force()
+        self.after(150, lambda: self.attributes('-topmost', False))
 
     def _on_close(self):
         key = self.__class__.__name__
         _OPEN_WINDOWS.pop(key, None)
         if self in _WIN_STACK:
             _WIN_STACK.remove(self)
+        if self._mini_bar and self._mini_bar.winfo_exists():
+            if self._mini_bar in _MINI_BARS:
+                _MINI_BARS.remove(self._mini_bar)
+            self._mini_bar.destroy()
+            _reposition_mini_bars()
         # Find next window to bring forward BEFORE destroying self
         next_win = None
         for w in reversed(_WIN_STACK):
