@@ -869,9 +869,12 @@ class Child(tk.Toplevel):
                 existing.focus_force()
                 return
         _OPEN_WINDOWS[key] = self
-        super().__init__()   # no master → no OS parent-child link; clicking home won't iconify children
-        # Withdraw immediately so the OS never gets a chance to auto-iconify
-        # other windows when this one appears. We deiconify at the end.
+        super().__init__(master)
+        # On Windows, wm_transient makes lift/focus work reliably without
+        # iconifying children when parent minimizes (Windows WM behaviour).
+        import sys as _sys
+        if _sys.platform == "win32":
+            self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.title(title)
@@ -893,10 +896,8 @@ class Child(tk.Toplevel):
             _MDI_TASKBAR.register(self, title)
         # Now show the window — other windows are already stable so OS won't touch them
         self.deiconify()
-        self.attributes('-topmost', True)
         self.lift()
         self.focus_force()
-        self.after(100, lambda: self.attributes('-topmost', False))
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
 
@@ -923,11 +924,7 @@ class Child(tk.Toplevel):
             except: pass
         self.destroy()
         if next_win:
-            try:
-                next_win.attributes('-topmost', True)
-                next_win.lift()
-                next_win.focus_force()
-                next_win.after(100, lambda: next_win.attributes('-topmost', False))
+            try: next_win.lift(); next_win.focus_force()
             except: pass
 
     def centre(self):
