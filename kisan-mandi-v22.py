@@ -405,8 +405,15 @@ def _raw_print_text(parent, text, job_name="Bill"):
                 win32print.ClosePrinter(hp)
             messagebox.showinfo("Print", f"Sent to printer:\n{pname}", parent=parent)
         except ImportError:
-            messagebox.showerror("Print Error",
-                "pywin32 not installed.\nRun: pip install pywin32", parent=parent)
+            if messagebox.askyesno("Install Required",
+                    "pywin32 is needed for direct printing.\nInstall it now automatically?",
+                    parent=parent):
+                import subprocess, sys as _sys
+                try:
+                    subprocess.check_call([_sys.executable, "-m", "pip", "install", "pywin32"])
+                    messagebox.showinfo("Installed", "pywin32 installed.\nPlease click Print again.", parent=parent)
+                except Exception as ie:
+                    messagebox.showerror("Install Failed", str(ie), parent=parent)
         except Exception as e:
             messagebox.showerror("Print Error", str(e), parent=parent)
     else:
