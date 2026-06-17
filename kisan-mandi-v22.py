@@ -389,14 +389,14 @@ def _raw_print_text(parent, text, job_name="Bill"):
     No browser, no margins — bytes go straight to the printer spool."""
     import sys
     if sys.platform == "win32":
-        try:
-            import win32print
+        def _do_print():
+            import importlib
+            win32print = importlib.import_module("win32print")
             pname = win32print.GetDefaultPrinter()
             hp = win32print.OpenPrinter(pname)
             try:
                 win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
                 win32print.StartPagePrinter(hp)
-                # Feed a few blank lines at the end so the receipt exits the printer
                 data = (text + "\n\n\n").encode("utf-8", errors="replace")
                 win32print.WritePrinter(hp, data)
                 win32print.EndPagePrinter(hp)
@@ -404,14 +404,24 @@ def _raw_print_text(parent, text, job_name="Bill"):
             finally:
                 win32print.ClosePrinter(hp)
             messagebox.showinfo("Print", f"Sent to printer:\n{pname}", parent=parent)
+
+        try:
+            _do_print()
         except ImportError:
             if messagebox.askyesno("Install Required",
                     "pywin32 is needed for direct printing.\nInstall it now automatically?",
                     parent=parent):
-                import subprocess, sys as _sys
+                import subprocess, sys as _sys, importlib.util
                 try:
                     subprocess.check_call([_sys.executable, "-m", "pip", "install", "pywin32"])
-                    messagebox.showinfo("Installed", "pywin32 installed.\nPlease click Print again.", parent=parent)
+                    # Refresh sys.path so the newly installed package is findable
+                    import importlib
+                    import site
+                    importlib.invalidate_caches()
+                    for p in site.getsitepackages():
+                        if p not in _sys.path:
+                            _sys.path.insert(0, p)
+                    _do_print()  # retry immediately
                 except Exception as ie:
                     messagebox.showerror("Install Failed", str(ie), parent=parent)
         except Exception as e:
