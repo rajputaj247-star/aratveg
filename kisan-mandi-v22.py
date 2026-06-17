@@ -791,71 +791,7 @@ class Table(tk.Frame):
 
 # Registry to track open windows by class name (single-window guard)
 _OPEN_WINDOWS = {}
-_MDI_TASKBAR  = None   # set by MainWindow after taskbar is built
 _WIN_STACK    = []     # LIFO stack for window focus order
-
-# ── MDI Taskbar ────────────────────────────────────────────────────────────
-class _MDITaskbar:
-    """Bottom taskbar strip: one coloured button per open Child window."""
-    _COLORS = ["#1565C0","#006600","#7B1FA2","#E65100","#00796B",
-               "#AD1457","#5D4037","#0277BD","#558B2F","#6A1B9A"]
-
-    def __init__(self, frame):
-        self._frame = frame
-        self._items  = {}        # win → (color, container_frame, lbl_btn)
-        self._col_idx = 0
-
-    def register(self, win, title):
-        color = self._COLORS[self._col_idx % len(self._COLORS)]
-        self._col_idx += 1
-        short = (title[:16] + "…") if len(title) > 16 else title
-
-        container = tk.Frame(self._frame, bg=color, padx=2, pady=2,
-                             relief="raised", bd=1)
-        container.pack(side="left", padx=2, pady=2)
-
-        lbtn = tk.Button(container, text=f"  {short}  ", bg=color, fg=WHITE,
-                         font=("Tahoma", 9, "bold"), relief="flat",
-                         cursor="hand2", padx=6, pady=2, width=12,
-                         anchor="w",
-                         command=lambda: self._toggle(win))
-        lbtn.pack(side="left")
-
-        xbtn = tk.Button(container, text="✕", bg=color, fg=WHITE,
-                         font=("Tahoma", 8, "bold"), relief="flat",
-                         cursor="hand2", padx=4, pady=2,
-                         command=lambda: (win._on_close()
-                                         if hasattr(win, "_on_close")
-                                         else win.destroy()))
-        xbtn.pack(side="left")
-
-        self._items[win] = (color, container, lbtn)
-
-    def unregister(self, win):
-        if win in self._items:
-            _, container, _ = self._items.pop(win)
-            container.destroy()
-
-    def _toggle(self, win):
-        if not win.winfo_exists():
-            self.unregister(win); return
-        if win.winfo_viewable():
-            win._user_minimized = True
-            win.withdraw()
-            self._set_dim(win, True)
-        else:
-            win._user_minimized = False
-            win.deiconify(); win.lift(); win.focus_force()
-            self._set_dim(win, False)
-
-    def _set_dim(self, win, dim):
-        if win not in self._items: return
-        color, container, lbtn = self._items[win]
-        c = "#888888" if dim else color
-        container.config(bg=c); lbtn.config(bg=c)
-        for ch in container.winfo_children():
-            ch.config(bg=c)
-# ────────────────────────────────────────────────────────────────────────────
 
 class Child(tk.Toplevel):
     def __init__(self, master, title, w=820, h=520):
@@ -874,25 +810,14 @@ class Child(tk.Toplevel):
         self.wm_transient(master)
         self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.protocol("WM_ICONIFY_WINDOW", self._mdi_minimize)
-        self.bind("<Unmap>", self._on_os_minimize)
         self.title(title)
-        self._mdi_title = title
+        self.iconname(title)
         self.configure(bg=BG)
         self.geometry(f"{w}x{h}")
         self.resizable(True, True)
         self.tb = tk.Frame(self, bg=BG, bd=1, relief="raised")
         self.tb.pack(fill="x", side="top")
         self._active_btn = None
-        # Minimize-to-taskbar button (right side of each window's toolbar)
-        tk.Button(self.tb, text="⊟", command=self._mdi_minimize,
-                  bg=BG, fg="#333333", font=("Tahoma",11), relief="flat",
-                  cursor="hand2", padx=4, pady=0).pack(side="right", padx=2)
-        # Flag: True when user explicitly clicked ⊟ or taskbar toggle
-        self._user_minimized = False
-        # Register with MDI taskbar
-        if _MDI_TASKBAR is not None:
-            _MDI_TASKBAR.register(self, title)
         # Now show the window — other windows are already stable so OS won't touch them
         self.deiconify()
         self.lift()
@@ -920,23 +845,9 @@ class Child(tk.Toplevel):
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
 
-    def _mdi_minimize(self):
-        self._user_minimized = True
-        self.withdraw()
-        if _MDI_TASKBAR is not None:
-            _MDI_TASKBAR._set_dim(self, True)
-
-    def _on_os_minimize(self, event):
-        # Intercept OS minimize button — redirect to MDI taskbar instead
-        if event.widget is not self: return
-        if self._user_minimized: return   # already handled by _mdi_minimize
-        self.after_idle(self._mdi_minimize)
-
     def _on_close(self):
         key = self.__class__.__name__
         _OPEN_WINDOWS.pop(key, None)
-        if _MDI_TASKBAR is not None:
-            _MDI_TASKBAR.unregister(self)
         if self in _WIN_STACK:
             _WIN_STACK.remove(self)
         # Find next window to bring forward BEFORE destroying self
@@ -4480,7 +4391,7 @@ class MainWindow(tk.Tk):
         except: self.attributes("-zoomed",True)
         self._build_menu(); self._build_toolbar()
         # Pack bottom frames BEFORE workspace so workspace fills the remaining middle
-        self._build_statusbar(); self._build_taskbar()
+        self._build_statusbar()
         self._build_workspace()
 
     def _build_menu(self):
@@ -4554,17 +4465,6 @@ class MainWindow(tk.Tk):
             ("Vyapari Bill",lambda:VyapariBill(self)),
             ("Kisan Bill",  lambda:KisanBill(self))]:
             _make_tb_btn(label,cmd,tb).pack(side="right",padx=2)
-
-    def _build_taskbar(self):
-        global _MDI_TASKBAR
-        tf = tk.Frame(self, bg="#b8b8b8", bd=1, relief="sunken", height=30)
-        tf.pack(fill="x", side="bottom")
-        tf.pack_propagate(False)
-        tk.Label(tf, text="Open Windows:", bg="#b8b8b8", fg="#333333",
-                 font=("Tahoma", 8)).pack(side="left", padx=6)
-        inner = tk.Frame(tf, bg="#b8b8b8")
-        inner.pack(side="left", fill="x", expand=True)
-        _MDI_TASKBAR = _MDITaskbar(inner)
 
     def _build_workspace(self):
         self.ws=tk.Frame(self,bg="#808080"); self.ws.pack(fill="both",expand=True)
