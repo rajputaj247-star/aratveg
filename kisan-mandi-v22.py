@@ -4515,6 +4515,12 @@ class MainWindow(tk.Tk):
             try:
                 if bar.winfo_exists(): bar.deiconify()
             except: pass
+        # Re-apply min/max buttons on all child windows (transient strips them on restore)
+        for win in list(_WIN_STACK):
+            try:
+                if win.winfo_exists() and hasattr(win, "_restore_minmax"):
+                    win.after(100, win._restore_minmax)
+            except: pass
 
     def _build_menu(self):
         mb=tk.Menu(self,bg=BG,fg="black",font=FN,relief="flat",
