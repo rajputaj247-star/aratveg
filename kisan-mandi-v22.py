@@ -397,11 +397,24 @@ def _raw_print_text(parent, text, job_name="Bill"):
             try:
                 win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
                 win32print.StartPagePrinter(hp)
-                # ESC/POS: center align, feed 4 lines, full cut (GS V 0)
-                data = (b"\x1b\x61\x01"                                   # center align
-                        + (text + "\n\n\n\n").encode("utf-8", errors="replace")
-                        + b"\x1b\x61\x00"                                 # reset to left
-                        + b"\x1d\x56\x00")                                # full cut
+                # ESC/POS commands
+                CENTER    = b"\x1b\x61\x01"   # center align
+                LEFT      = b"\x1b\x61\x00"   # left align
+                DBL_H     = b"\x1d\x21\x01"   # double height (bigger font)
+                NORMAL    = b"\x1d\x21\x00"   # normal size
+                BOLD_ON   = b"\x1b\x45\x01"   # bold on
+                BOLD_OFF  = b"\x1b\x45\x00"   # bold off
+                CUT       = b"\x1d\x56\x00"   # full cut
+
+                chunks = [CENTER, DBL_H]
+                for line in (text + "\n\n\n\n").split("\n"):
+                    raw = line.encode("utf-8", errors="replace") + b"\n"
+                    if "Net Amount" in line:
+                        chunks += [BOLD_ON, raw, BOLD_OFF]
+                    else:
+                        chunks.append(raw)
+                chunks += [NORMAL, LEFT, CUT]
+                data = b"".join(chunks)
                 win32print.WritePrinter(hp, data)
                 win32print.EndPagePrinter(hp)
                 win32print.EndDocPrinter(hp)
