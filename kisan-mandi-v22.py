@@ -792,6 +792,7 @@ class Table(tk.Frame):
 # Registry to track open windows by class name (single-window guard)
 _OPEN_WINDOWS = {}
 _MDI_TASKBAR  = None   # set by MainWindow after taskbar is built
+_WIN_STACK    = []     # LIFO stack for window focus order
 
 # ── MDI Taskbar ────────────────────────────────────────────────────────────
 class _MDITaskbar:
@@ -893,6 +894,9 @@ class Child(tk.Toplevel):
         # Now show the window — other windows are already stable so OS won't touch them
         self.deiconify()
         self.lift()
+        self.focus_force()
+        if self not in _WIN_STACK:
+            _WIN_STACK.append(self)
 
     def _mdi_minimize(self):
         # Set flag BEFORE withdraw so the Unmap handler knows it's intentional
@@ -906,7 +910,15 @@ class Child(tk.Toplevel):
         _OPEN_WINDOWS.pop(key, None)
         if _MDI_TASKBAR is not None:
             _MDI_TASKBAR.unregister(self)
+        if self in _WIN_STACK:
+            _WIN_STACK.remove(self)
         self.destroy()
+        # Bring the previously opened window to front
+        for w in reversed(_WIN_STACK):
+            try:
+                if w.winfo_exists():
+                    w.lift(); w.focus_force(); break
+            except: pass
 
     def centre(self):
         self.update_idletasks()
