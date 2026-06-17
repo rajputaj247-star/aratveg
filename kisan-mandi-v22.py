@@ -2317,7 +2317,25 @@ class KisanBill(Child):
         return comp,kname,vname
 
     def _print(self): self._do_print(thermal=False)
-    def _print_takpatti(self): self._do_print(thermal=True)
+    def _print_takpatti(self):
+        import tempfile, subprocess, sys
+        bill_text = self._build_receipt_text(thermal=True)
+        trn_no = self.v["trn_no"].get()
+        tmp = tempfile.NamedTemporaryFile(
+            mode='w', suffix='.txt', delete=False, encoding='utf-8',
+            prefix=f"Takpatti_{trn_no}_"
+        )
+        tmp.write(bill_text); tmp.close()
+        try:
+            if sys.platform == "win32":
+                os.startfile(tmp.name, "print")
+            else:
+                subprocess.Popen(["lp", tmp.name])
+            messagebox.showinfo("Print", "Takpatti sent to printer!", parent=self)
+        except Exception as e:
+            messagebox.showerror("Print Error",
+                f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
+                parent=self)
 
     def _print_takpatti_pdf(self):
         try:
