@@ -3358,15 +3358,15 @@ class VyapariBill(Child):
         bill_no    = b["bill_no"]
         bill_dt    = fmt_date(b["bill_date"])
 
-        W=42; SEP="-"*W; SEP2="="*W
-        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
+        W=32; SEP="-"*W; SEP2="="*W
+        WI,WD=4,2; CQ,CR,CA=3,6,9; CW=WI+1+WD
         DATA_W=CQ+2+CW+2+CR+2+CA
 
         def fmt_wt(v):
             s=fv(float(v))
             if "." in s:
                 i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
-            else: return f"{s:>{WI}}    "
+            else: return f"{s:>{WI}}   "
 
         def r2(v): return fv(float(v),2)
 
@@ -3543,13 +3543,11 @@ class VyapariBill(Child):
 
         # ── Build thermal-ready plain-text bill ───────────────────────
         # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
-        W    = 42
+        W    = 32
         SEP  = "-" * W
         SEP2 = "=" * W
-        # Weight column: int_part right-aligned 5 chars + "." + decimal left-aligned 3 chars = 9 total
-        # This gives decimal-point alignment regardless of how many decimals each value has
-        WI, WD = 5, 3   # integer width, decimal width for weight
-        CQ, CR, CA = 4, 8, 11
+        WI, WD = 4, 2   # integer width, decimal width for weight
+        CQ, CR, CA = 3, 6, 9
 
         def fmt_wt(v):
             f = float(v)
@@ -3558,7 +3556,7 @@ class VyapariBill(Child):
                 i, d = s.split(".")
                 return f"{i:>{WI}}.{d:<{WD}}"   # "   16.5  "
             else:
-                return f"{s:>{WI}}    "          # "   12    " (4 spaces = dot+3)
+                return f"{s:>{WI}}   "           # 3 spaces = dot+WD
 
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
