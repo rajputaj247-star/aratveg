@@ -2548,7 +2548,7 @@ class KisanBill(Child):
         lines.append(SEP2)
 
         if not thermal:
-            return "\n".join(lines)
+            return "\n\n".join(lines)
 
         # ── TAKPATTI ──────────────────────────────────────────────────────
         def _wt(v):
@@ -2572,7 +2572,7 @@ class KisanBill(Child):
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
         tlines.append(SEP2)
         tlines.append("")
-        return "\n".join(tlines)
+        return "\n\n".join(tlines)
 
     def _do_print(self, thermal=False):
         bill_text = self._build_receipt_text(thermal=thermal)
@@ -3432,7 +3432,7 @@ class VyapariBill(Child):
         lines.append(trow("Net Amount:",int(round(net_amt))))
         lines.append(SEP2)
         if narration: lines.append(f"NOTE: {narration}")
-        return "\n".join(lines)
+        return "\n\n".join(lines)
 
     def _show_print_preview(self, bill_text, bill_no):
         """Open a print preview window for a given bill_text string."""
@@ -3623,7 +3623,7 @@ class VyapariBill(Child):
         lines.append(SEP2)
         if narration:
             lines.append(f"NOTE: {narration}")
-        bill_text = "\n".join(lines)
+        bill_text = "\n\n".join(lines)
         self._show_print_preview(bill_text, bill_no)
 
 
