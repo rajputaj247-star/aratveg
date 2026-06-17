@@ -801,6 +801,59 @@ def _reposition_mini_bars():
         if bar.winfo_exists():
             bar.geometry(f"200x28+{10 + i*206}+{sh-70}")
 
+def _setup_mini_bar(win, title):
+    """Give any Toplevel the minimize-to-floating-bar behaviour."""
+    win._mdi_title = title
+    win._mini_bar  = None
+
+    def _on_iconify(event):
+        if event.widget is not win: return
+        if win.state() == "iconic":
+            win.after_idle(_show_mini)
+
+    def _show_mini():
+        if win._mini_bar and win._mini_bar.winfo_exists(): return
+        win.withdraw()
+        sw = win.winfo_screenwidth(); sh = win.winfo_screenheight()
+        idx = len(_MINI_BARS)
+        bar = tk.Toplevel()
+        bar.overrideredirect(True)
+        bar.attributes('-topmost', True)
+        bar.geometry(f"200x28+{10 + idx*206}+{sh-70}")
+        bar.configure(bg="#1565C0")
+        bar.bind("<Button-1>", lambda e: _restore())
+        lbl = tk.Label(bar, text=f"  {title}", bg="#1565C0", fg=WHITE,
+                       font=("Tahoma", 9, "bold"), anchor="w", cursor="hand2")
+        lbl.pack(side="left", fill="both", expand=True)
+        lbl.bind("<Button-1>", lambda e: _restore())
+        tk.Button(bar, text="□", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
+                  relief="flat", cursor="hand2", padx=4,
+                  command=_restore).pack(side="right")
+        tk.Button(bar, text="✕", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
+                  relief="flat", cursor="hand2", padx=4,
+                  command=lambda: (_close_mini(), win.destroy())).pack(side="right")
+        win._mini_bar = bar
+        _MINI_BARS.append(bar)
+
+    def _restore():
+        _close_mini()
+        win.deiconify()
+        win.attributes('-topmost', True)
+        win.lift(); win.focus_force()
+        win.after(150, lambda: win.attributes('-topmost', False))
+
+    def _close_mini():
+        if win._mini_bar and win._mini_bar.winfo_exists():
+            if win._mini_bar in _MINI_BARS:
+                _MINI_BARS.remove(win._mini_bar)
+            win._mini_bar.destroy()
+            win._mini_bar = None
+            _reposition_mini_bars()
+
+    win.bind("<Unmap>", _on_iconify)
+    # Clean up mini-bar when window is destroyed
+    win.bind("<Destroy>", lambda e: _close_mini() if e.widget is win else None)
+
 class Child(tk.Toplevel):
     def __init__(self, master, title, w=820, h=520):
         # Single-window guard: only one window per class (but different
@@ -3696,6 +3749,7 @@ class AamadRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Aamad Register)")
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
+        _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
@@ -3737,6 +3791,7 @@ class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
         self.configure(bg=BG); self.geometry("1100x600")
+        _setup_mini_bar(self, "Aamad Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         # Toolbar with Print Selected button
@@ -4002,6 +4057,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
+        _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
@@ -4153,6 +4209,7 @@ class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.configure(bg=BG); self.geometry("1000x580")
+        _setup_mini_bar(self, "Vyapari Purchase Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
 
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
