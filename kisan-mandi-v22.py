@@ -808,21 +808,22 @@ class _MDITaskbar:
     def register(self, win, title):
         color = self._COLORS[self._col_idx % len(self._COLORS)]
         self._col_idx += 1
-        short = (title[:13] + "…") if len(title) > 13 else title
+        short = (title[:16] + "…") if len(title) > 16 else title
 
-        container = tk.Frame(self._frame, bg=color, padx=1, pady=1,
+        container = tk.Frame(self._frame, bg=color, padx=2, pady=2,
                              relief="raised", bd=1)
         container.pack(side="left", padx=2, pady=2)
 
-        lbtn = tk.Button(container, text=short, bg=color, fg=WHITE,
-                         font=("Tahoma", 8, "bold"), relief="flat",
-                         cursor="hand2", padx=6, pady=1,
+        lbtn = tk.Button(container, text=f"  {short}  ", bg=color, fg=WHITE,
+                         font=("Tahoma", 9, "bold"), relief="flat",
+                         cursor="hand2", padx=6, pady=2, width=12,
+                         anchor="w",
                          command=lambda: self._toggle(win))
         lbtn.pack(side="left")
 
         xbtn = tk.Button(container, text="✕", bg=color, fg=WHITE,
-                         font=("Tahoma", 7), relief="flat",
-                         cursor="hand2", padx=3, pady=1,
+                         font=("Tahoma", 8, "bold"), relief="flat",
+                         cursor="hand2", padx=4, pady=2,
                          command=lambda: (win._on_close()
                                          if hasattr(win, "_on_close")
                                          else win.destroy()))
