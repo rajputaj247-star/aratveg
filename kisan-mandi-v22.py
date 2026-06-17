@@ -2437,7 +2437,7 @@ class KisanBill(Child):
                 s = f"{av:.2f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
 
-        W = 42  # receipt width — 80mm thermal paper fits ~42 chars at Font A
+        W = 32  # receipt width — 58mm thermal paper fits ~32 chars
         SEP  = "-" * W
         SEP2 = "=" * W
 
@@ -2507,9 +2507,8 @@ class KisanBill(Child):
 
         # ── TAKPATTI ──────────────────────────────────────────────────────
         SR_W  = 4   # Sr number column
-        WT_COL = 12  # fixed-width value column (right side) — "Weight" header
-                     # and every weight value occupy exactly these 12 chars
-        #  layout: Sr(4) | spacer(W-SR_W-WT_COL=26) | Weight(12)  = 42
+        WT_COL = 10  # fixed-width value column (right side)
+        #  layout: Sr(4) | spacer(W-SR_W-WT_COL=18) | Weight(10)  = 32
 
         def _wt(v):
             s = f"{float(v):.2f}".rstrip('0').rstrip('.')
