@@ -2333,9 +2333,7 @@ class KisanBill(Child):
                 subprocess.Popen(["lp", tmp.name])
             messagebox.showinfo("Print", "Takpatti sent to printer!", parent=self)
         except Exception as e:
-            messagebox.showerror("Print Error",
-                f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
-                parent=self)
+            messagebox.showerror("Print Error", f"Could not print.\n{e}", parent=self)
 
     def _print_takpatti_pdf(self):
         try:
