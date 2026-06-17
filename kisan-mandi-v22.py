@@ -2317,7 +2317,7 @@ class KisanBill(Child):
         return comp,kname,vname
 
     def _print(self): self._do_print(thermal=False)
-    def _print_takpatti(self): self._print_takpatti_pdf()
+    def _print_takpatti(self): self._do_print(thermal=True)
 
     def _print_takpatti_pdf(self):
         try:
