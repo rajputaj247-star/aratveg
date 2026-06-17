@@ -1598,6 +1598,15 @@ class KisanBill(Child):
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Alt-s>", lambda e: self._save())
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
+        # Bind Alt+S to all child widgets so it works regardless of focus location
+        self.after(100, lambda: self._bind_alt_s())
+
+    def _bind_alt_s(self):
+        def _apply(w):
+            try: w.bind("<Alt-s>", lambda e: self._save())
+            except: pass
+            for c in w.winfo_children(): _apply(c)
+        _apply(self)
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -2705,6 +2714,14 @@ class VyapariBill(Child):
             ("Edit",self._enter_edit_mode),("Print",self._print)])
         self.bind("<Alt-s>", lambda e: self._save())
         self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
+        self.after(100, lambda: self._bind_alt_s())
+
+    def _bind_alt_s(self):
+        def _apply(w):
+            try: w.bind("<Alt-s>", lambda e: self._save())
+            except: pass
+            for c in w.winfo_children(): _apply(c)
+        _apply(self)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
