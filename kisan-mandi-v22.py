@@ -2368,7 +2368,7 @@ class KisanBill(Child):
             conn.commit()
             ans=messagebox.askyesno("Saved",f"Kisan Bill {trn_no} saved!\nNet Amount: Rs.{net:.0f}\n\nPrint bill now?",parent=self)
             if ans:
-                self._do_print(thermal=False)
+                _raw_print_text(self, self._build_receipt_text(thermal=False), "KisanBill", big_font=True)
             self._new()
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
@@ -3281,7 +3281,9 @@ class VyapariBill(Child):
                 parent=self)
             if do_print:
                 self.current_id=saved_id
-                self._print()
+                bill_text=self._build_bill_text(saved_id)
+                if bill_text:
+                    _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
             self._new()
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
