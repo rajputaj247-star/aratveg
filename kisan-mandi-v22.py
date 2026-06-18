@@ -2845,6 +2845,8 @@ class VyapariBill(Child):
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 e.bind("<KeyRelease>",lambda ev:self._calc())
                 self._vb_editable.append(e)
+            if key=="bags_return": self.e_bags_return=e
+            if key=="net_fact":    self.e_net_fact=e
 
         lbl(bf,"NARRATION",font=VB_FN).grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
         e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
@@ -2869,6 +2871,7 @@ class VyapariBill(Child):
                        command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
         self._vb_editable.append(e_cl)
 
+        _right_editable={}
         for i,(label,key,ro) in enumerate([
             ("MANDI TAX","mandi_tax",False),
             ("OTHER CHARGES","other_charges",False),
@@ -2880,6 +2883,7 @@ class VyapariBill(Child):
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 e.bind("<KeyRelease>",lambda ev:self._calc())
                 self._vb_editable.append(e)
+                _right_editable[key]=e
 
         lbl(bf,"JAALI AMT.",font=VB_FN).grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
         e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=7,column=1,sticky="w",padx=2)
@@ -2887,6 +2891,13 @@ class VyapariBill(Child):
         e_ja.bind("<KeyRelease>",lambda ev:self._calc())
         e_ja.bind("<Return>",lambda ev:self._calc())
         self._vb_editable.append(e_ja)
+
+        # Enter-key chain: Bags Return → Net Fact → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Jaali Amt → Narration
+        enter_nav([self.e_bags_return, self.e_net_fact, e_cc, e_cl,
+                   _right_editable["mandi_tax"], _right_editable["other_charges"],
+                   _right_editable["less_amt"], e_ja, e_narr])
+        # After Vyapari selection → focus Bags Return
+        self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         lbl(bf,"NET AMT.",font=VB_FNB).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
         tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
@@ -3048,6 +3059,7 @@ class VyapariBill(Child):
             self.v["vyapari"].set("")
             return
         self._auto_load_kisan_bills()
+        self.after(80, self._focus_bags_return)
 
     def _auto_load_kisan_bills(self, event=None):
         """Auto-fetch all kisan bills for selected vyapari on bill_date."""
