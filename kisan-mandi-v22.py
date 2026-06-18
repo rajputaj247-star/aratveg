@@ -2841,9 +2841,10 @@ class VyapariBill(Child):
         for r,(label,key,ro) in enumerate(left_fields):
             lbl(bf,label,font=VB_FN).grid(row=r,column=0,sticky="e",padx=(4,2),pady=2)
             e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=1,sticky="w",padx=2)
-            if not ro and key=="bags_return": e.bind("<FocusOut>",lambda ev:self._calc())
-            if not ro and key=="net_fact":    e.bind("<FocusOut>",lambda ev:self._calc())
-            if not ro: self._vb_editable.append(e)
+            if not ro:
+                e.bind("<FocusOut>",lambda ev:self._calc())
+                e.bind("<KeyRelease>",lambda ev:self._calc())
+                self._vb_editable.append(e)
 
         lbl(bf,"NARRATION",font=VB_FN).grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
         e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
@@ -2855,14 +2856,14 @@ class VyapariBill(Child):
 
         lbl(bf,"CC Amt",font=VB_FN).grid(row=1,column=2,sticky="e",padx=(8,2),pady=2)
         e_cc=fld(bf,self.v["cc_amt_pct"],w=4); e_cc.grid(row=1,column=3,sticky="w",padx=2)
-        e_cc.bind("<FocusOut>",lambda e:self._calc())
+        e_cc.bind("<FocusOut>",lambda e:self._calc()); e_cc.bind("<KeyRelease>",lambda e:self._calc())
         lbl(bf,"%",font=VB_FN).grid(row=1,column=4,sticky="w")
         fld(bf,self.v["cc_amt"],w=7,readonly=True).grid(row=1,column=5,sticky="w",padx=2)
         self._vb_editable.append(e_cc)
 
         lbl(bf,"CL Amt",font=VB_FN).grid(row=2,column=2,sticky="e",padx=(8,2),pady=2)
         e_cl=fld(bf,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=3,sticky="w",padx=2)
-        e_cl.bind("<FocusOut>",lambda e:self._calc())
+        e_cl.bind("<FocusOut>",lambda e:self._calc()); e_cl.bind("<KeyRelease>",lambda e:self._calc())
         fld(bf,self.v["cl_amt"],w=7,readonly=True).grid(row=2,column=5,sticky="w",padx=2)
         tk.Checkbutton(bf,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",8),
                        command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
@@ -2877,11 +2878,14 @@ class VyapariBill(Child):
             e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=3+i,column=3,columnspan=3,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
+                e.bind("<KeyRelease>",lambda ev:self._calc())
                 self._vb_editable.append(e)
 
         lbl(bf,"JAALI AMT.",font=VB_FN).grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
         e_ja=fld(bf,self.v["jaali_amt"],w=10); e_ja.grid(row=7,column=1,sticky="w",padx=2)
-        e_ja.bind("<FocusOut>",lambda ev:self._calc()); e_ja.bind("<Return>",lambda ev:self._calc())
+        e_ja.bind("<FocusOut>",lambda ev:self._calc())
+        e_ja.bind("<KeyRelease>",lambda ev:self._calc())
+        e_ja.bind("<Return>",lambda ev:self._calc())
         self._vb_editable.append(e_ja)
 
         lbl(bf,"NET AMT.",font=VB_FNB).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
