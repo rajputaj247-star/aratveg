@@ -2395,7 +2395,9 @@ class KisanBill(Child):
         vname=self.v["vyapari"].get().replace(", .","")
         return comp,kname,vname
 
-    def _print(self): self._do_print(thermal=False)
+    def _print(self):
+        bill_text = self._build_receipt_text(thermal=False)
+        _raw_print_text(self, bill_text, "KisanBill", big_font=True)
     def _print_takpatti(self):
         bill_text = self._build_receipt_text(thermal=True)
         _raw_print_text(self, bill_text, "Takpatti")
