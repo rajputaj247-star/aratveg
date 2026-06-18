@@ -578,10 +578,11 @@ class Table(tk.Frame):
     _ODD_BG  = "#ffffff"
     _EVEN_BG = "#ddeeff"
 
-    def __init__(self, parent, cols, widths=None, height=14, multiselect=False, **kw):
+    def __init__(self, parent, cols, widths=None, height=14, multiselect=False, center_cols=None, **kw):
         super().__init__(parent, bg="#555555", bd=2, relief="solid", **kw)
         self._cols        = cols
         self._widths      = widths or {}
+        self._center_cols = set(center_cols) if center_cols else set()
         self._rows        = []
         self._bold_rows   = set()       # row indices to draw bold
         self._hi_rows     = set()       # row indices: blue bg, white large text
@@ -675,10 +676,11 @@ class Table(tk.Frame):
             fg   = WHITE if (sel or hi) else "black"
             bold = i in self._bold_rows or hi
             font = HI_FONT if hi else (FN_B if bold else FN)
-            for j, ((_, cx, cw), val) in enumerate(zip(geom, row)):
+            for j, ((col, cx, cw), val) in enumerate(zip(geom, row)):
                 text = str(val) if val is not None else ""
                 if not text: continue
-                if hi:
+                centered = hi or (col in self._center_cols)
+                if centered:
                     cv.create_text(cx+cw//2, y+RH//2, text=text, anchor="center", fill=fg, font=font)
                 else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
@@ -3823,7 +3825,7 @@ class AamadResult(tk.Toplevel):
         wids={"Sr":32,"Bill No":68,"Date":78,"Kisan":130,"Item":66,"Bags":42,"Rate":58,
               "Total Wt":68,"Net Wt":66,"Amount":78,"Vyapari":130,"CC":58,"CL":58,"Old Bal":66,"Advance":62}
 
-        self.tbl=Table(self,cols,wids,height=18,multiselect=True)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
@@ -3977,11 +3979,10 @@ class AamadResult(tk.Toplevel):
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
-  th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
-  td {{ text-align: right; background: white; }}
-  td:nth-child(4), td:nth-child(5), td:nth-child(11) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; text-align: center; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
+  th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
+  td {{ background: white; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
 </style>
 </head>
 <body>
@@ -4213,7 +4214,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt")
         wids={"Sr":30,"Bill No":66,"Date":74,"Vyapari":140,"T.Bags":50,"Net Amt":72,"Total Wg":66,"Net Wg":62,"Amount":72,"Commission":74,"Lever":56,"Vardana":62,"Mandi Tax":66,"Other":56,"Less Amt":62}
 
-        self.tbl=Table(self,cols,wids,height=18,multiselect=True)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
@@ -4370,11 +4371,10 @@ class VyapariPurchaseResult(tk.Toplevel):
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; }}
-  th {{ background: white; color: black; text-align: center; font-size: 6.5pt; font-weight: bold; }}
-  td {{ text-align: right; background: white; }}
-  td:nth-child(4) {{ text-align: left; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; text-align: center; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
+  th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
+  td {{ background: white; }}
+  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
 </style>
 </head>
 <body>
