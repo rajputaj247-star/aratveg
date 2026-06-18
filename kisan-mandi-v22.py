@@ -4493,6 +4493,7 @@ class MainWindow(tk.Tk):
         self._build_workspace()
         self.bind("<Unmap>", self._on_app_minimize)
         self.bind("<Map>",   self._on_app_restore)
+        self.protocol("WM_DELETE_WINDOW", self._confirm_exit)
 
     def _on_app_minimize(self, event):
         if event.widget is not self: return
@@ -4635,8 +4636,32 @@ class MainWindow(tk.Tk):
         if messagebox.askyesno("Log Off","Log off current user?"):
             self.destroy(); LoginWindow().mainloop()
 
-    def _exit(self):
-        if messagebox.askyesno("Exit","Exit application?"): self.destroy()
+    def _confirm_exit(self):
+        dlg=tk.Toplevel(self); dlg.title("Close Application")
+        dlg.configure(bg="white"); dlg.resizable(False,False)
+        dlg.grab_set(); dlg.focus_force()
+        tk.Label(dlg,text="⚠",font=("Tahoma",28),bg="white",fg="#e65100").pack(pady=(18,4))
+        tk.Label(dlg,text="Do you want to close the Application?",
+                 font=("Tahoma",11,"bold"),bg="white",fg="#333333").pack(padx=30)
+        bf=tk.Frame(dlg,bg="white",pady=14); bf.pack()
+        def _do_exit():
+            dlg.destroy(); self.destroy()
+        ok_btn=tk.Button(bf,text="OK",command=_do_exit,width=9,
+                         bg="#c62828",fg="white",font=("Tahoma",10,"bold"),
+                         relief="flat",cursor="hand2")
+        ok_btn.pack(side="left",padx=8)
+        tk.Button(bf,text="Cancel",command=dlg.destroy,width=9,
+                  bg="#555555",fg="white",font=("Tahoma",10,"bold"),
+                  relief="flat",cursor="hand2").pack(side="left",padx=8)
+        ok_btn.focus_set()
+        dlg.bind("<Return>",lambda e:_do_exit())
+        dlg.bind("<Escape>",lambda e:dlg.destroy())
+        dlg.update_idletasks()
+        x=self.winfo_x()+(self.winfo_width()-dlg.winfo_width())//2
+        y=self.winfo_y()+(self.winfo_height()-dlg.winfo_height())//2
+        dlg.geometry(f"+{x}+{y}")
+
+    def _exit(self): self._confirm_exit()
 
 
 # ══════════════════════════════════════════════════════════════════
