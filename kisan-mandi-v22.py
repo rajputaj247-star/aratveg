@@ -2140,7 +2140,9 @@ class KisanBill(Child):
         _ob  = self._rf_entries.get("old_bal")
         enter_nav([e_lw, _nf, _cc, _cl, e_fr, _adv, _ob, e_kr])
         # Tab from weight entry (after bag added) → Less Wg
-        self.wt_entry.bind("<Tab>", lambda e: (e_lw.focus_set(), e_lw.selection_range(0,"end"), "break"))
+        def _tab_wt_to_lw(e):
+            e_lw.focus_set(); e_lw.selection_range(0,"end"); return "break"
+        self.wt_entry.bind("<Tab>", _tab_wt_to_lw)
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
