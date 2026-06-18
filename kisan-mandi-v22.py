@@ -4637,6 +4637,9 @@ class MainWindow(tk.Tk):
             self.destroy(); LoginWindow().mainloop()
 
     def _confirm_exit(self):
+        try:
+            import winsound; winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+        except: pass
         dlg=tk.Toplevel(self); dlg.title("Close Application")
         dlg.configure(bg="white"); dlg.resizable(False,False)
         dlg.grab_set(); dlg.focus_force()
