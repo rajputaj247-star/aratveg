@@ -2080,6 +2080,7 @@ class KisanBill(Child):
         e_lw=fld(bot,self.v["less_wg"],w=8); e_lw.grid(row=0,column=3,sticky="w",padx=2)
         e_lw.bind("<FocusOut>",lambda e:self._calc())
         e_lw.bind("<KeyRelease>",lambda e:self._calc())
+        self.e_lw=e_lw
         klbl(bot,"TOTAL WG.").grid(row=0,column=4,sticky="e",padx=4)
         fld(bot,self.v["total_wg"],w=8,readonly=True).grid(row=0,column=5,sticky="w",padx=2)
         klbl(bot,"WEIGHT :").grid(row=1,column=0,sticky="w",padx=4)
@@ -2108,6 +2109,7 @@ class KisanBill(Child):
         e_fr.bind("<FocusOut>",lambda e:self._calc())
         e_fr.bind("<KeyRelease>",lambda e:self._calc())
         self._rf_entries["freight"]=e_fr
+        self.e_fr=e_fr
 
         for i,(label,key) in enumerate([("ADVANCE","advance"),("OLD BAL.","old_bal")],start=4):
             klbl(rf,label,anchor="w").grid(row=i,column=0,sticky="w",padx=4,pady=2)
@@ -2124,9 +2126,21 @@ class KisanBill(Child):
         e_kr.bind("<FocusOut>",lambda e:self._calc())
         e_kr.bind("<Return>",lambda e:self._calc())
         e_kr.bind("<KeyRelease>",lambda e:self._calc())
+        self.e_kr=e_kr
         tk.Label(rf,text="NET AMT.",bg=KL,fg="#222222",font=("Tahoma",10,"bold"),padx=6,pady=2).grid(row=7,column=0,sticky="ew",padx=4,pady=4)
         tk.Entry(rf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",10,"bold"),
                  bg=KA,fg="#cc0000",state="readonly",relief="flat").grid(row=7,column=1,sticky="w",padx=4,pady=4)
+
+        # Enter-key navigation chain after bag entry:
+        # Less Wg → Net Fact → C-C% → C-L → Bhada → Advance → Old Bal → Kiraya Rate
+        _nf = self._bot2_entries.get("net_fact")
+        _cc = self._bot2_entries.get("cc_pct")
+        _cl = self._bot2_entries.get("cl_rate")
+        _adv = self._rf_entries.get("advance")
+        _ob  = self._rf_entries.get("old_bal")
+        enter_nav([e_lw, _nf, _cc, _cl, e_fr, _adv, _ob, e_kr])
+        # Tab from weight entry (after bag added) → Less Wg
+        self.wt_entry.bind("<Tab>", lambda e: (e_lw.focus_set(), e_lw.selection_range(0,"end"), "break"))
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
