@@ -384,9 +384,12 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _raw_print_text(parent, text, job_name="Bill"):
+def _raw_print_text(parent, text, job_name="Bill", big_font=True):
     """Send plain text directly to the default Windows printer via win32print.
-    No browser, no margins — bytes go straight to the printer spool."""
+    No browser, no margins — bytes go straight to the printer spool.
+    big_font=True  → double width+height for data rows (KisanBill/Takpatti)
+    big_font=False → normal font throughout (VyapariBill table format)
+    """
     import sys
     if sys.platform == "win32":
         def _do_print():
@@ -397,8 +400,32 @@ def _raw_print_text(parent, text, job_name="Bill"):
             try:
                 win32print.StartDocPrinter(hp, 1, (job_name, None, "RAW"))
                 win32print.StartPagePrinter(hp)
-                # ESC/POS: feed 4 lines then full cut (GS V 0)
-                data = (text + "\n\n\n\n").encode("utf-8", errors="replace") + b"\x1d\x56\x00"
+
+                CENTER   = b"\x1b\x61\x01"
+                LEFT     = b"\x1b\x61\x00"
+                DBL      = b"\x1d\x21\x11"   # double width + height
+                NORMAL   = b"\x1d\x21\x00"
+                BOLD_ON  = b"\x1b\x45\x01"
+                BOLD_OFF = b"\x1b\x45\x00"
+                CUT      = b"\x1d\x56\x00"
+
+                LEFT_PREFIXES   = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
+                HEADER_PREFIXES = ("Date ", "Bill No", "Kisan ", "Item ", "Trn. No")
+
+                chunks = []
+                for line in (text + "\n\n\n\n").split("\n"):
+                    raw      = line.encode("utf-8", errors="replace") + b"\n"
+                    is_left  = any(line.startswith(p) for p in LEFT_PREFIXES)
+                    is_hdr   = big_font and any(line.startswith(p) for p in HEADER_PREFIXES)
+                    align    = LEFT if is_left else CENTER
+                    size     = NORMAL if is_hdr else (DBL if big_font else NORMAL)
+                    if "Net Amount" in line:
+                        chunks += [align, size, BOLD_ON, raw, BOLD_OFF]
+                    else:
+                        chunks += [align, size, raw]
+                chunks += [NORMAL, LEFT, CUT]
+                data = b"".join(chunks)
+
                 win32print.WritePrinter(hp, data)
                 win32print.EndPagePrinter(hp)
                 win32print.EndDocPrinter(hp)
@@ -412,17 +439,15 @@ def _raw_print_text(parent, text, job_name="Bill"):
             if messagebox.askyesno("Install Required",
                     "pywin32 is needed for direct printing.\nInstall it now automatically?",
                     parent=parent):
-                import subprocess, sys as _sys, importlib.util
+                import subprocess, sys as _sys
                 try:
                     subprocess.check_call([_sys.executable, "-m", "pip", "install", "pywin32"])
-                    # Refresh sys.path so the newly installed package is findable
-                    import importlib
-                    import site
+                    import importlib, site
                     importlib.invalidate_caches()
                     for p in site.getsitepackages():
                         if p not in _sys.path:
                             _sys.path.insert(0, p)
-                    _do_print()  # retry immediately
+                    _do_print()
                 except Exception as ie:
                     messagebox.showerror("Install Failed", str(ie), parent=parent)
         except Exception as e:
@@ -3393,15 +3418,15 @@ class VyapariBill(Child):
         bill_no    = b["bill_no"]
         bill_dt    = fmt_date(b["bill_date"])
 
-        W=32; SEP="-"*W; SEP2="="*W
-        WI,WD=4,2; CQ,CR,CA=3,6,9; CW=WI+1+WD
+        W=42; SEP="─"*W; SEP2="═"*W
+        WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
         DATA_W=CQ+2+CW+2+CR+2+CA
 
         def fmt_wt(v):
             s=fv(float(v))
             if "." in s:
                 i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
-            else: return f"{s:>{WI}}   "
+            else: return f"{s:>{WI}}    "
 
         def r2(v): return fv(float(v),2)
 
@@ -3416,10 +3441,10 @@ class VyapariBill(Child):
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
-        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        lines.append(f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|")
         for qty,wg,rate,amt in table_rows:
             lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
+        lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}",amount))
         lines.append(trow(f"Net W    : {fmt_wt(net_wg)}",cc_cl))
         lines.append(trow(f"Total Qty: {total_qty:<{CW}}",vardana))
@@ -3469,18 +3494,7 @@ class VyapariBill(Child):
                 messagebox.showinfo("Saved", f"Saved to:\n{fname}", parent=win)
 
         def do_print():
-            tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
-                      encoding='utf-8', prefix=f"VyapariBill_{bill_no}_")
-            tmp.write(bill_text); tmp.close()
-            try:
-                if sys.platform == "win32":
-                    os.startfile(tmp.name, "print")
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
-                else:
-                    subprocess.Popen(["lp", tmp.name])
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
-            except Exception as e:
-                messagebox.showerror("Print Error", f"Could not print.\nFile saved at:\n{tmp.name}", parent=win)
+            _raw_print_text(win, bill_text, f"VyapariBill_{bill_no}", big_font=False)
 
         def do_notepad():
             tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False,
@@ -3577,21 +3591,20 @@ class VyapariBill(Child):
         narration  = self.v["narration"].get().strip()
 
         # ── Build thermal-ready plain-text bill ───────────────────────
-        # 80mm thermal paper ≈ 42 chars at 12cpi; columns fixed-width
-        W    = 32
-        SEP  = "-" * W
-        SEP2 = "=" * W
-        WI, WD = 4, 2   # integer width, decimal width for weight
-        CQ, CR, CA = 3, 6, 9
+        W    = 42
+        SEP  = "─" * W     # solid horizontal line ─
+        SEP2 = "═" * W     # double solid line ═
+        WI, WD = 5, 3
+        CQ, CR, CA = 4, 8, 11
 
         def fmt_wt(v):
             f = float(v)
-            s = fv(f)   # strips trailing zeros e.g. "16.5", "12", "225"
+            s = fv(f)
             if "." in s:
                 i, d = s.split(".")
-                return f"{i:>{WI}}.{d:<{WD}}"   # "   16.5  "
+                return f"{i:>{WI}}.{d:<{WD}}"
             else:
-                return f"{s:>{WI}}   "           # 3 spaces = dot+WD
+                return f"{s:>{WI}}    "
 
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
@@ -3610,13 +3623,11 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        # header row with solid borders
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
-        lines.append(f"|{'-'*CQ}|{'-'*(CW+2)}|{'-'*CR}|{'-'*CA}|")
+        lines.append(f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|")
         for qty, wg, rate, amt in table_rows:
             lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-        lines.append(f"|{'='*CQ}|{'='*(CW+2)}|{'='*CR}|{'='*CA}|")
-        # summary — values right-aligned under Amount column
+        lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
         lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
         lines.append(trow(f"Total Qty: {total_qty:<{CW}}", vardana))
