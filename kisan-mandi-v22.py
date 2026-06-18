@@ -627,6 +627,9 @@ def enter_nav(widgets, on_last=None):
                 w.focus()
                 if isinstance(w, ttk.Combobox):
                     w.event_generate('<Down>')
+                else:
+                    try: w.selection_range(0, "end"); w.icursor("end")
+                    except: pass
             elif on_last:
                 on_last()
             return "break"
