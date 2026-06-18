@@ -3255,7 +3255,7 @@ class VyapariBill(Child):
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
         cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
         wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
-        tbl=Table(win,cols,wids,height=13); tbl.pack(fill="both",expand=True,padx=6,pady=4)
+        tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
 
         def load(e=None):
@@ -3282,9 +3282,7 @@ class VyapariBill(Child):
             if not s or not rows_cache[0]: return
             for r in rows_cache[0]:
                 if str(r["bill_no"])==str(s[1]):
-                    win.destroy()
-                    self._load_bill(r["id"])
-                    return
+                    win.destroy(); self._load_bill(r["id"]); return
 
         def _print_bills_direct(bill_ids):
             conn2 = get_db()
@@ -3308,11 +3306,11 @@ class VyapariBill(Child):
             win.grab_set()
 
         def print_selected():
-            s=tbl.selected()
-            if not s or not rows_cache[0]: return
-            for r in rows_cache[0]:
-                if str(r["bill_no"])==str(s[1]):
-                    _print_bills_direct([r["id"]]); return
+            sel_rows=tbl.selected_items()
+            if not sel_rows or not rows_cache[0]: return
+            sel_bill_nos={str(s[1]) for s in sel_rows}
+            ids=[r["id"] for r in rows_cache[0] if str(r["bill_no"]) in sel_bill_nos]
+            if ids: _print_bills_direct(ids)
 
         def print_all():
             if not rows_cache[0]: return
