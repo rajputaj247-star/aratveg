@@ -1673,13 +1673,16 @@ class KisanBill(Child):
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Alt-s>", lambda e: self._save())
+        self.bind("<Alt-s>", lambda e: (self._save(), "break"))
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
         # Bind Alt+S to all child widgets so it works regardless of focus location
         self.after(100, lambda: self._bind_alt_s())
 
     def _bind_alt_s(self):
         def _apply(w):
-            try: w.bind("<Alt-s>", lambda e: self._save())
+            try:
+                for seq in ("<Alt-s>", "<Alt-S>", "<Alt_L-s>", "<Alt_R-s>"):
+                    w.bind(seq, lambda e: (self._save(), "break"))
             except: pass
             for c in w.winfo_children(): _apply(c)
         _apply(self)
@@ -2777,13 +2780,15 @@ class VyapariBill(Child):
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
-        self.bind("<Alt-s>", lambda e: self._save())
+        self.bind("<Alt-s>", lambda e: (self._save(), "break"))
         self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
         self.after(100, lambda: self._bind_alt_s())
 
     def _bind_alt_s(self):
         def _apply(w):
-            try: w.bind("<Alt-s>", lambda e: self._save())
+            try:
+                for seq in ("<Alt-s>", "<Alt-S>", "<Alt_L-s>", "<Alt_R-s>"):
+                    w.bind(seq, lambda e: (self._save(), "break"))
             except: pass
             for c in w.winfo_children(): _apply(c)
         _apply(self)
