@@ -3937,7 +3937,8 @@ class AamadResult(tk.Toplevel):
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
-        total_cells = ["","","","TOTAL :", fn(t_bags), "",
+        # 15 columns: S.No, Bill No, Date, Kisan Name, Item, Bags, Rate, Total Wg, Net Wg, Amount, Vyapari Name, CC, CL, Old Bal, Advance
+        total_cells = ["","","","TOTAL :","", fn(t_bags), "",
                        fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)), "",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
                        fn(round(t_old,2)), fn(round(t_adv,2))]
