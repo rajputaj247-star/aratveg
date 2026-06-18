@@ -2048,10 +2048,10 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
 
-        # Bag Rate entry
+        # Bag Rate entry — read-only, auto-filled from bag type
         self.br_entry=fld(bfr,self.v["bag_rate"],w=8)
+        self.br_entry.config(state="readonly")
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4)
-        self.br_entry.bind("<Return>",lambda e:self._add_bag())
 
         # A and R buttons — accent green / soft red
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
@@ -2166,8 +2166,8 @@ class KisanBill(Child):
         name=self.v["bag"].get()
         if name in self.bag_map:
             self.v["bag_rate"].set(str(self.bag_map[name]["rate"]))
-        self.br_entry.focus()
-        self.br_entry.selection_range(0,"end")
+        # rate is auto-filled; add immediately
+        self.after(50, self._add_bag)
 
     def _enter_weight(self):
         """Enter in weight field → add directly to list if bag type already chosen,
@@ -2179,8 +2179,8 @@ class KisanBill(Child):
             self.bag_cb.focus(); self.bag_cb.event_generate('<Down>')
 
     def _enter_bag(self):
-        """Enter in bag combobox → move focus to bag rate."""
-        self.br_entry.focus(); self.br_entry.selection_range(0,"end")
+        """Enter in bag combobox → add bag (rate is auto-filled from bag type)."""
+        self._add_bag()
 
     def _add_bag(self):
         wt  = self.v["weight"].get().strip()
