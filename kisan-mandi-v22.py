@@ -502,20 +502,16 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
 
                 INIT     = b"\x1b\x40"        # ESC @ — full printer reset
                 FONT_A   = b"\x1b\x4d\x00"   # Font A: 12×24, ~42 chars on 80mm
-                LINE_SP  = b"\x1b\x33\x18"   # ESC 3 n — set line spacing to 24 dots
+                LINE_SP  = b"\x1b\x33\x24"   # ESC 3 36 — line spacing 36 dots (more breathing room)
 
-                chunks = [INIT, FONT_A, LINE_SP, NORMAL]
-                for line in (text + "\n\n\n\n").split("\n"):
+                chunks = [INIT, FONT_A, LINE_SP, NORMAL, BOLD_ON]
+                for line in (text + "\n\n\n\n\n\n\n\n").split("\n"):
                     is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
                     line     = line.replace("─", "-").replace("═", "=")
                     raw      = line.encode("ascii", errors="replace") + b"\n"
-                    is_sep   = line and all(c in "-= " for c in line) and len(line.strip()) > 3
-                    if is_bold or is_sep:
-                        chunks += [LEFT, BOLD_ON, raw, BOLD_OFF]
-                    else:
-                        chunks += [LEFT, raw]
-                chunks += [NORMAL, LEFT, CUT]
+                    chunks  += [LEFT, raw]
+                chunks += [BOLD_OFF, NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
 
                 win32print.WritePrinter(hp, data)
