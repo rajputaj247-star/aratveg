@@ -384,6 +384,26 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _html_system_print(text, title="Bill", company=""):
+    """Open bill as HTML in default browser with auto-print dialog."""
+    import tempfile, webbrowser, html as _html, os
+    escaped = _html.escape(text)
+    lines_html = escaped.replace("\n", "<br>\n")
+    html_content = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
+<style>
+  @media print {{ @page {{ margin: 5mm; }} }}
+  body {{ font-family: 'Courier New', monospace; font-size: 10pt; margin: 10px; }}
+  pre {{ white-space: pre-wrap; }}
+</style></head>
+<body><pre>{escaped}</pre>
+<script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
+</body></html>"""
+    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False,
+                                      encoding="utf-8", prefix="bill_print_")
+    tmp.write(html_content); tmp.close()
+    webbrowser.open("file:///" + tmp.name.replace(os.sep, "/"))
+
 def _print_options_dialog(parent, bill_text, on_direct, on_html):
     """Show print preview + two print buttons: Direct Print and HTML Print."""
     dlg = tk.Toplevel(parent); dlg.title("Print Preview")
@@ -394,15 +414,18 @@ def _print_options_dialog(parent, bill_text, on_direct, on_html):
     tf = tk.Frame(dlg, bg=BG, pady=6); tf.pack(fill="x", padx=10)
     def _direct(): dlg.destroy(); on_direct()
     def _html():   dlg.destroy(); on_html()
-    tk.Button(tf, text="🖨  Direct Print", command=_direct,
+    b_print = tk.Button(tf, text="🖨  Print", command=_direct,
               font=("Tahoma",10,"bold"), bg="#1565C0", fg="white",
-              relief="flat", cursor="hand2", padx=12, pady=5).pack(side="left", padx=(0,8))
+              relief="flat", cursor="hand2", padx=12, pady=5)
+    b_print.pack(side="left", padx=(0,8))
     tk.Button(tf, text="🌐  HTML Print", command=_html,
               font=("Tahoma",10,"bold"), bg="#2E7D32", fg="white",
               relief="flat", cursor="hand2", padx=12, pady=5).pack(side="left", padx=(0,8))
     tk.Button(tf, text="✖ Close", command=dlg.destroy,
               font=("Tahoma",10), bg="#888888", fg="white",
               relief="flat", cursor="hand2", padx=10, pady=5).pack(side="right")
+    b_print.focus_set()
+    dlg.bind("<Return>", lambda e: _direct())
 
     # ── preview text ──
     pf = tk.Frame(dlg, bg="#555555", bd=2, relief="solid"); pf.pack(fill="both", expand=True, padx=8, pady=(0,8))
