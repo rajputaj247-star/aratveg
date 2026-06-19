@@ -502,20 +502,16 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
 
                 INIT     = b"\x1b\x40"        # ESC @ — full printer reset
                 FONT_A   = b"\x1b\x4d\x00"   # Font A: 12×24, ~42 chars on 80mm
-                LINE_SP  = b"\x1b\x33\x18"   # ESC 3 n — set line spacing to 24 dots
+                LINE_SP  = b"\x1b\x33\x1c"   # ESC 3 28 — line spacing 28 dots (~15% more than default 24)
 
-                chunks = [INIT, FONT_A, LINE_SP, NORMAL]
-                for line in (text + "\n\n\n\n").split("\n"):
+                chunks = [INIT, FONT_A, LINE_SP, NORMAL, BOLD_ON]
+                for line in (text + "\n\n\n\n\n\n\n\n").split("\n"):
                     is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
                     line     = line.replace("─", "-").replace("═", "=")
                     raw      = line.encode("ascii", errors="replace") + b"\n"
-                    is_sep   = line and all(c in "-= " for c in line) and len(line.strip()) > 3
-                    if is_bold or is_sep:
-                        chunks += [LEFT, BOLD_ON, raw, BOLD_OFF]
-                    else:
-                        chunks += [LEFT, raw]
-                chunks += [NORMAL, LEFT, CUT]
+                    chunks  += [LEFT, raw]
+                chunks += [BOLD_OFF, NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
 
                 win32print.WritePrinter(hp, data)
@@ -3466,8 +3462,7 @@ class VyapariBill(Child):
 
         W=42; SEP="─"*W; SEP2="═"*W
         WI,WD=5,3; CQ,CR,CA=4,8,11; CW=WI+1+WD
-        # column separators: |CQ|CW+2|CR|CA|  total inner = CQ+1+CW+2+1+CR+1+CA = 38, +5 pipes = 43? keep W=42
-        ROW_SEP = f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|"
+        HDR_SEP = "─"*W
 
         def fmt_wt(v):
             s=fv(float(v))
@@ -3487,8 +3482,8 @@ class VyapariBill(Child):
         def srow(label, val, bold=False):
             """Summary row: value right-aligned to Amount column edge."""
             s = r2(val)
-            # label_w aligns value with Amount column: |CQ|CW+2|CR| prefix = 1+CQ+1+(CW+2)+1+CR+1
-            label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
+            # label_w aligns value with Amount column: CQ+2+(CW+2)+2+CR+2
+            label_w = CQ + 2 + (CW + 2) + 2 + CR + 2
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
@@ -3501,12 +3496,12 @@ class VyapariBill(Child):
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
 
-        # Table header
-        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
-        lines.append(ROW_SEP)
+        # Table header — no borders
+        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':^{CR}}  {'Amount':^{CA}}")
+        lines.append(HDR_SEP)
         for qty,wg,rate,amt in table_rows:
-            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-        lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):^{CR}}  {fv(amt,2):^{CA}}")
+        lines.append("="*W)
 
         # Summary rows — values aligned to Amount column
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
@@ -3658,10 +3653,11 @@ class VyapariBill(Child):
 
         # ── Build thermal-ready plain-text bill ───────────────────────
         W    = 42
-        SEP  = "─" * W     # solid horizontal line ─
-        SEP2 = "═" * W     # double solid line ═
+        SEP  = "─" * W
+        SEP2 = "═" * W
         WI, WD = 5, 3
         CQ, CR, CA = 4, 8, 11
+        HDR_SEP = "─" * W
 
         def fmt_wt(v):
             f = float(v)
@@ -3692,11 +3688,11 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
-        lines.append(ROW_SEP)
+        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':^{CR}}  {'Amount':^{CA}}")
+        lines.append(HDR_SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-        lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):^{CR}}  {fv(amt,2):^{CA}}")
+        lines.append("="*W)
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
