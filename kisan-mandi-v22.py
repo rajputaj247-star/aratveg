@@ -3909,6 +3909,65 @@ class AamadResult(tk.Toplevel):
             import traceback
             messagebox.showerror("Print Error", traceback.format_exc(), parent=self)
 
+    def _pick_printer(self):
+        """Show a printer-selection dialog. Returns printer name or None if cancelled."""
+        import sys
+        if sys.platform != "win32":
+            return None
+        try:
+            import win32print
+            printers = [p[2] for p in win32print.EnumPrinters(
+                win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS)]
+            default = win32print.GetDefaultPrinter()
+        except Exception:
+            return None
+        if not printers:
+            messagebox.showwarning("No Printers", "No printers found.", parent=self)
+            return None
+
+        dlg = tk.Toplevel(self); dlg.title("Select Printer")
+        dlg.configure(bg=BG); dlg.resizable(False, False); dlg.grab_set()
+        tk.Label(dlg, text="Select Printer", font=("Tahoma",11,"bold"),
+                 bg=BG, fg=BLUE).pack(padx=20, pady=(14,6))
+
+        lv = tk.StringVar(value=default if default in printers else printers[0])
+        lf = tk.Frame(dlg, bg=BG); lf.pack(padx=20, pady=4)
+        sb = ttk.Scrollbar(lf, orient="vertical")
+        lb = tk.Listbox(lf, listvariable=tk.StringVar(value=printers),
+                        height=min(len(printers), 8), width=46,
+                        font=FN, selectmode="single", yscrollcommand=sb.set,
+                        exportselection=False)
+        sb.config(command=lb.yview)
+        lb.pack(side="left"); sb.pack(side="left", fill="y")
+        # pre-select default
+        if default in printers:
+            lb.selection_set(printers.index(default))
+            lb.see(printers.index(default))
+
+        result = [None]
+        def _ok():
+            sel = lb.curselection()
+            result[0] = printers[sel[0]] if sel else printers[0]
+            dlg.destroy()
+        def _cancel(): dlg.destroy()
+
+        bf = tk.Frame(dlg, bg=BG); bf.pack(pady=12)
+        ok_btn = tk.Button(bf, text="Print", command=_ok, width=10,
+                           bg="#1565C0", fg="white", font=FN_B, relief="flat", cursor="hand2")
+        ok_btn.pack(side="left", padx=8)
+        tk.Button(bf, text="Cancel", command=_cancel, width=10,
+                  bg="#555555", fg="white", font=FN_B, relief="flat", cursor="hand2").pack(side="left", padx=8)
+        lb.bind("<Double-Button-1>", lambda e: _ok())
+        dlg.bind("<Return>", lambda e: _ok())
+        dlg.bind("<Escape>", lambda e: _cancel())
+        ok_btn.focus_set()
+        dlg.update_idletasks()
+        x = self.winfo_x() + (self.winfo_width()  - dlg.winfo_width())  // 2
+        y = self.winfo_y() + (self.winfo_height() - dlg.winfo_height()) // 2
+        dlg.geometry(f"+{x}+{y}")
+        dlg.wait_window()
+        return result[0]
+
     def _do_print_html(self, rows):
         import tempfile, webbrowser, html as _html
         def fn(v):
@@ -3987,13 +4046,25 @@ class AamadResult(tk.Toplevel):
 </head>
 <body>
 {"".join(pages)}
-<script>window.onload=function(){{window.print();}}</script>
 </body></html>"""
 
         tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False,
                                           encoding="utf-8", prefix="aamad_reg_")
         tmp.write(html); tmp.close()
-        webbrowser.open("file://" + tmp.name)
+
+        import sys
+        if sys.platform == "win32":
+            printer = self._pick_printer()
+            if printer is None:
+                return  # cancelled
+            try:
+                import win32api
+                win32api.ShellExecute(0, "printto", tmp.name, f'"{printer}"', ".", 0)
+                messagebox.showinfo("Print", f"Sent to printer:\n{printer}", parent=self)
+            except Exception as e:
+                messagebox.showerror("Print Error", str(e), parent=self)
+        else:
+            webbrowser.open("file://" + tmp.name)
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
