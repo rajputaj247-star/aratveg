@@ -418,14 +418,29 @@ def _print_options_dialog(parent, bill_text, on_direct, on_html):
               font=("Tahoma",10,"bold"), bg="#1565C0", fg="white",
               relief="flat", cursor="hand2", padx=12, pady=5)
     b_print.pack(side="left", padx=(0,8))
-    tk.Button(tf, text="🌐  HTML Print", command=_html,
+    b_html = tk.Button(tf, text="🌐  HTML Print", command=_html,
               font=("Tahoma",10,"bold"), bg="#2E7D32", fg="white",
-              relief="flat", cursor="hand2", padx=12, pady=5).pack(side="left", padx=(0,8))
-    tk.Button(tf, text="✖ Close", command=dlg.destroy,
+              relief="flat", cursor="hand2", padx=12, pady=5)
+    b_html.pack(side="left", padx=(0,8))
+    b_close = tk.Button(tf, text="✖ Close", command=dlg.destroy,
               font=("Tahoma",10), bg="#888888", fg="white",
-              relief="flat", cursor="hand2", padx=10, pady=5).pack(side="right")
+              relief="flat", cursor="hand2", padx=10, pady=5)
+    b_close.pack(side="right")
+
+    buttons = [b_print, b_html, b_close]
+    def _arrow_nav(e):
+        focused = dlg.focus_get()
+        if focused in buttons:
+            idx = buttons.index(focused)
+            if e.keysym in ("Right", "Down"):
+                buttons[(idx + 1) % len(buttons)].focus_set()
+            elif e.keysym in ("Left", "Up"):
+                buttons[(idx - 1) % len(buttons)].focus_set()
+        return "break"
+    dlg.bind("<Right>", _arrow_nav); dlg.bind("<Left>",  _arrow_nav)
+    dlg.bind("<Down>",  _arrow_nav); dlg.bind("<Up>",    _arrow_nav)
+    dlg.bind("<Return>", lambda e: dlg.focus_get().invoke() if dlg.focus_get() in buttons else _direct())
     b_print.focus_set()
-    dlg.bind("<Return>", lambda e: _direct())
 
     # ── preview text ──
     pf = tk.Frame(dlg, bg="#555555", bd=2, relief="solid"); pf.pack(fill="both", expand=True, padx=8, pady=(0,8))
