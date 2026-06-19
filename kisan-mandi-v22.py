@@ -508,7 +508,9 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                 for line in (text + "\n\n\n\n").split("\n"):
                     is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
-                    raw      = line.encode("utf-8", errors="replace") + b"\n"
+                    # Replace Unicode box chars with ASCII — thermal printers only support ASCII
+                    line     = line.replace("─", "-").replace("═", "=")
+                    raw      = line.encode("ascii", errors="replace") + b"\n"
                     is_left  = any(line.startswith(p) for p in LEFT_PREFIXES) or (line and line[0] in "|─═-=")
                     is_sep   = line and all(c in "─═-= " for c in line) and len(line.strip()) > 3
                     align    = LEFT if is_left else CENTER
