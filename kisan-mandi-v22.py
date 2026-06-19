@@ -384,27 +384,41 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _print_options_dialog(parent, on_direct, on_html):
-    """Show a 2-button print options dialog: Direct Print or HTML Print."""
-    dlg = tk.Toplevel(parent); dlg.title("Print Options")
-    dlg.configure(bg=BG); dlg.resizable(False, False); dlg.grab_set()
-    tk.Label(dlg, text="Choose Print Method", font=("Tahoma",11,"bold"),
-             bg=BG, fg=BLUE).pack(padx=30, pady=(18,10))
-    bf = tk.Frame(dlg, bg=BG); bf.pack(padx=30, pady=(0,20))
-    def _direct():
-        dlg.destroy(); on_direct()
-    def _html():
-        dlg.destroy(); on_html()
-    b1 = tk.Button(bf, text="🖨  Direct Print\n(Thermal Printer)",
-                   command=_direct, width=18, font=("Tahoma",10,"bold"),
-                   bg="#1565C0", fg="white", relief="flat", cursor="hand2",
-                   pady=10, justify="center")
-    b1.pack(side="left", padx=8)
-    tk.Button(bf, text="🌐  HTML Print\n(Browser / PDF)",
-              command=_html, width=18, font=("Tahoma",10,"bold"),
-              bg="#2E7D32", fg="white", relief="flat", cursor="hand2",
-              pady=10, justify="center").pack(side="left", padx=8)
-    b1.focus_set()
+def _print_options_dialog(parent, bill_text, on_direct, on_html):
+    """Show print preview + two print buttons: Direct Print and HTML Print."""
+    dlg = tk.Toplevel(parent); dlg.title("Print Preview")
+    dlg.configure(bg=BG); dlg.resizable(True, True); dlg.grab_set()
+    dlg.geometry("480x560")
+
+    # ── toolbar ──
+    tf = tk.Frame(dlg, bg=BG, pady=6); tf.pack(fill="x", padx=10)
+    def _direct(): dlg.destroy(); on_direct()
+    def _html():   dlg.destroy(); on_html()
+    tk.Button(tf, text="🖨  Direct Print", command=_direct,
+              font=("Tahoma",10,"bold"), bg="#1565C0", fg="white",
+              relief="flat", cursor="hand2", padx=12, pady=5).pack(side="left", padx=(0,8))
+    tk.Button(tf, text="🌐  HTML Print", command=_html,
+              font=("Tahoma",10,"bold"), bg="#2E7D32", fg="white",
+              relief="flat", cursor="hand2", padx=12, pady=5).pack(side="left", padx=(0,8))
+    tk.Button(tf, text="✖ Close", command=dlg.destroy,
+              font=("Tahoma",10), bg="#888888", fg="white",
+              relief="flat", cursor="hand2", padx=10, pady=5).pack(side="right")
+
+    # ── preview text ──
+    pf = tk.Frame(dlg, bg="#555555", bd=2, relief="solid"); pf.pack(fill="both", expand=True, padx=8, pady=(0,8))
+    sb = tk.Scrollbar(pf, orient="vertical")
+    sb.pack(side="right", fill="y")
+    txt = tk.Text(pf, font=("Courier New", 9), bg="white", fg="#111111",
+                  padx=10, pady=8, relief="flat", wrap="none",
+                  yscrollcommand=sb.set, state="normal")
+    txt.pack(side="left", fill="both", expand=True)
+    sb.config(command=txt.yview)
+    hsb = tk.Scrollbar(pf, orient="horizontal", command=txt.xview)
+    txt.configure(xscrollcommand=hsb.set)
+
+    txt.insert("1.0", bill_text)
+    txt.config(state="disabled")
+
     dlg.bind("<Escape>", lambda e: dlg.destroy())
     dlg.update_idletasks()
     x = parent.winfo_x() + (parent.winfo_width()  - dlg.winfo_width())  // 2
@@ -2352,7 +2366,7 @@ class KisanBill(Child):
         bill_text = self._build_receipt_text(thermal=False)
         def _direct(): _raw_print_text(self, bill_text, "KisanBill", big_font=True)
         def _html():   _html_system_print(bill_text, "Kisan Bill", get_company().get("name", COMP_NAME))
-        _print_options_dialog(self, _direct, _html)
+        _print_options_dialog(self, bill_text, _direct, _html)
     def _print_takpatti(self):
         bill_text = self._build_receipt_text(thermal=True)
         _raw_print_text(self, bill_text, "Takpatti")
@@ -3627,7 +3641,7 @@ class VyapariBill(Child):
         comp_name = get_company().get("name", COMP_NAME)
         def _direct(): _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
         def _html():   _html_system_print(bill_text, "Vyapari Bill", comp_name)
-        _print_options_dialog(self, _direct, _html)
+        _print_options_dialog(self, bill_text, _direct, _html)
 
 
 
