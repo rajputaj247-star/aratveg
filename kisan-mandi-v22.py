@@ -2538,8 +2538,8 @@ class KisanBill(Child):
             return f"-{s}" if neg else s
 
         W = 42
-        SEP  = "-" * W
-        SEP2 = "=" * W
+        SEP  = "─" * W
+        SEP2 = "═" * W
 
         def rrow(label, val, skip_zero=False):
             n = fmt_n(val)
@@ -2569,9 +2569,11 @@ class KisanBill(Child):
             val_w = W - lbl_w - 2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
+        from datetime import datetime as _dt
+        _now_time = _dt.now().strftime("%I:%M %p")
         lines = []
         lines.append(SEP)
-        lines.append(f"Date    : {trn_date}")
+        lines.append(f"Date    : {trn_date}  |  {_now_time}")
         lines.append(f"Bill No.: {trn_no}")
         lines.append(f"Kisan   : {kname_clean}")
         lines.append(f"Item    : {item_name}")
@@ -2607,7 +2609,7 @@ class KisanBill(Child):
         tlines.append(SEP)
         tlines.append(f"Trn. No.: {trn_no}")
         tlines.append(f"Kisan   : {kname_clean}")
-        tlines.append(f"Date    : {trn_date}")
+        tlines.append(f"Date    : {trn_date}  |  {_now_time}")
         tlines.append(SEP)
         if self.bag_rows:
             tlines.append(f"{'Sr':^4}{'':>{W - 4 - WT_COL}}{'Weight':>{WT_COL}}")
@@ -3487,9 +3489,11 @@ class VyapariBill(Child):
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
+        from datetime import datetime as _dt
+        _now_time = _dt.now().strftime("%I:%M %p")
         lines=[]
         lines.append(SEP)
-        lines.append(f"Date    : {bill_dt}")
+        lines.append(f"Date    : {bill_dt}  |  {_now_time}")
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
@@ -3679,9 +3683,11 @@ class VyapariBill(Child):
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
+        from datetime import datetime as _dt
+        _now_time = _dt.now().strftime("%I:%M %p")
         lines = []
         lines.append(SEP)
-        lines.append(f"Date    : {bill_dt}")
+        lines.append(f"Date    : {bill_dt}  |  {_now_time}")
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
