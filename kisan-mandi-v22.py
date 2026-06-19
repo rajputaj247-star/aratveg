@@ -3507,7 +3507,8 @@ class VyapariBill(Child):
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
-        if vardana:   lines.append(srow(f"Vardana ({total_qty}) :", vardana))
+        net_bags = total_qty - given_bags
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
         lines.append(f"Given Bags: {given_bags}")
         if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
         if other_chg: lines.append(srow("Other Chg  :", other_chg))
