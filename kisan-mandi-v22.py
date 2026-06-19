@@ -992,14 +992,16 @@ class CompanyForm(Child):
         keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]
         labels=["Company Name","Address","City","Phone","GST No","CC %","CL Rate","Net Fact","Year"]
         widths=[35,35,20,15,20,8,8,8,10]
+        COMPANY_NAME = "AMARJEET TRADING COMPANY"
         self.v={k:tk.StringVar(value=str(d.get(k,""))) for k in keys}
+        self.v["name"].set(COMPANY_NAME)
         for i,(label,k,w) in enumerate(zip(labels,keys,widths)):
-            frow(f,label,self.v[k],i,w=w)
+            frow(f,label,self.v[k],i,w=w,readonly=(k=="name"))
     def _save(self):
         conn=get_db()
         try:
             conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=? WHERE id=1",
-                         tuple(self.v[k].get() for k in ["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]))
+                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]))
             conn.commit()
             messagebox.showinfo("Saved","Company info saved successfully!",parent=self)
             if hasattr(self.master,"_refresh_title"): self.master._refresh_title()
