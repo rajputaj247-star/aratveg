@@ -2538,8 +2538,8 @@ class KisanBill(Child):
             return f"-{s}" if neg else s
 
         W = 42
-        SEP  = "-" * W
-        SEP2 = "=" * W
+        SEP  = "─" * W
+        SEP2 = "═" * W
 
         def rrow(label, val, skip_zero=False):
             n = fmt_n(val)
