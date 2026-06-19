@@ -490,28 +490,32 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
 
                 CENTER   = b"\x1b\x61\x01"
                 LEFT     = b"\x1b\x61\x00"
-                DBL      = b"\x1d\x21\x11"   # double width + height
                 NORMAL   = b"\x1d\x21\x00"
                 BOLD_ON  = b"\x1b\x45\x01"
                 BOLD_OFF = b"\x1b\x45\x00"
                 CUT      = b"\x1d\x56\x00"
 
-                LEFT_PREFIXES   = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No")
-                HEADER_PREFIXES = ("Date ", "Bill No", "Kisan ", "Item ", "Trn. No")
+                LEFT_PREFIXES = ("Date ", "Bill No", "Kisan ", "Vyapari ", "Item ", "Trn. No",
+                                 "Bags Qty", "NET WG.", "Rate", "Amount", "BHADA", "ADVANCE",
+                                 "OLD BAL", "KIRAYA", "Given Bags", "Vardana", "Note:")
+                SEP_CHARS = ("─", "═", "-", "=", "|")
 
-                chunks = []
+                INIT     = b"\x1b\x40"        # ESC @ — full printer reset
+                FONT_A   = b"\x1b\x4d\x00"   # Font A: 12×24, ~42 chars on 80mm
+                LINE_SP  = b"\x1b\x33\x18"   # ESC 3 n — set line spacing to 24 dots
+
+                chunks = [INIT, FONT_A, LINE_SP, NORMAL]
                 for line in (text + "\n\n\n\n").split("\n"):
-                    is_bold  = line.startswith("\x02") and line.endswith("\x03")
+                    is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
                     raw      = line.encode("utf-8", errors="replace") + b"\n"
-                    is_left  = any(line.startswith(p) for p in LEFT_PREFIXES)
-                    is_hdr   = big_font and any(line.startswith(p) for p in HEADER_PREFIXES)
+                    is_left  = any(line.startswith(p) for p in LEFT_PREFIXES) or (line and line[0] in "|─═-=")
+                    is_sep   = line and all(c in "─═-= " for c in line) and len(line.strip()) > 3
                     align    = LEFT if is_left else CENTER
-                    size     = NORMAL if is_hdr else (DBL if big_font else NORMAL)
-                    if is_bold:
-                        chunks += [align, size, BOLD_ON, raw, BOLD_OFF]
+                    if is_bold or is_sep:
+                        chunks += [align, BOLD_ON, raw, BOLD_OFF]
                     else:
-                        chunks += [align, size, raw]
+                        chunks += [align, raw]
                 chunks += [NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
 
