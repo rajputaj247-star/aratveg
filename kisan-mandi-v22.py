@@ -508,16 +508,13 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                 for line in (text + "\n\n\n\n").split("\n"):
                     is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
-                    # Replace Unicode box chars with ASCII — thermal printers only support ASCII
                     line     = line.replace("─", "-").replace("═", "=")
                     raw      = line.encode("ascii", errors="replace") + b"\n"
-                    is_left  = any(line.startswith(p) for p in LEFT_PREFIXES) or (line and line[0] in "|─═-=")
-                    is_sep   = line and all(c in "─═-= " for c in line) and len(line.strip()) > 3
-                    align    = LEFT if is_left else CENTER
+                    is_sep   = line and all(c in "-= " for c in line) and len(line.strip()) > 3
                     if is_bold or is_sep:
-                        chunks += [align, BOLD_ON, raw, BOLD_OFF]
+                        chunks += [LEFT, BOLD_ON, raw, BOLD_OFF]
                     else:
-                        chunks += [align, raw]
+                        chunks += [LEFT, raw]
                 chunks += [NORMAL, LEFT, CUT]
                 data = b"".join(chunks)
 
@@ -3507,10 +3504,8 @@ class VyapariBill(Child):
         # Table header
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
         lines.append(ROW_SEP)
-        for i,(qty,wg,rate,amt) in enumerate(table_rows):
+        for qty,wg,rate,amt in table_rows:
             lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-            if i < len(table_rows)-1:
-                lines.append(ROW_SEP)
         lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
 
         # Summary rows — values aligned to Amount column
@@ -3699,10 +3694,8 @@ class VyapariBill(Child):
         lines.append(SEP)
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
         lines.append(ROW_SEP)
-        for i, (qty, wg, rate, amt) in enumerate(table_rows):
+        for qty, wg, rate, amt in table_rows:
             lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
-            if i < len(table_rows) - 1:
-                lines.append(ROW_SEP)
         lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
