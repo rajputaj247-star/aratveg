@@ -3639,10 +3639,10 @@ class VyapariBill(Child):
         total_wg   = float(self.v["total_wg"].get() or 0)
         net_wg     = float(self.v["net_wg"].get() or 0)
         given_bags = int(float(self.v["bags_return"].get() or 0))
+        net_bags   = total_qty - given_bags
         amount     = float(self.v["amount"].get() or 0)
         cc_amt     = float(self.v["cc_amt"].get() or 0)
         cl_amt     = float(self.v["cl_amt"].get() or 0)
-        cc_cl      = cc_amt + cl_amt
         vardana    = float(self.v["vardana"].get() or 0)
         mandi_tax  = float(self.v["mandi_tax"].get() or 0)
         other_chg  = float(self.v["other_charges"].get() or 0)
@@ -3670,13 +3670,14 @@ class VyapariBill(Child):
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
         CW = WI + 1 + WD   # total weight column width = 9
-        # right edge of the Amount column — summary values align here
-        DATA_W = CQ + 2 + CW + 2 + CR + 2 + CA  # = 38
 
-        def trow(label, val):
+        ROW_SEP = f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|"
+
+        def srow(label, val, bold=False):
             s = r2(val)
-            pad = DATA_W - len(label) - len(s)
-            return label + " " * max(pad, 1) + s
+            label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
+            line = f"{label:<{label_w}}{s:>{CA}}"
+            return ("\x02" + line + "\x03") if bold else line
 
         lines = []
         lines.append(SEP)
@@ -3685,27 +3686,26 @@ class VyapariBill(Child):
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
         lines.append(f"|{'Qty':^{CQ}}|{'Weight':^{CW+2}}|{'Rate':^{CR}}|{'Amount':^{CA}}|")
-        lines.append(f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|")
-        for qty, wg, rate, amt in table_rows:
+        lines.append(ROW_SEP)
+        for i, (qty, wg, rate, amt) in enumerate(table_rows):
             lines.append(f"|{str(qty):^{CQ}}|{fmt_wt(wg):^{CW+2}}|{fv(rate,0):^{CR}}|{fv(amt,2):^{CA}}|")
+            if i < len(table_rows) - 1:
+                lines.append(ROW_SEP)
         lines.append(f"|{'═'*CQ}|{'═'*(CW+2)}|{'═'*CR}|{'═'*CA}|")
-        lines.append(trow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(trow(f"Net W    : {fmt_wt(net_wg)}", cc_cl))
-        lines.append(trow(f"Total Qty: {total_qty:<{CW}}", vardana))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
         lines.append(f"Given Bags: {given_bags}")
-        if mandi_tax:
-            lines.append(trow("Mandi Tax :", mandi_tax))
-        if other_chg:
-            lines.append(trow("Other Chg :", other_chg))
-        if jaali_amt:
-            lines.append(trow("Jaali Amt :", jaali_amt))
-        if less_amt:
-            lines.append(trow("Less Amt  :", -abs(less_amt)))
+        if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
+        if other_chg: lines.append(srow("Other Chg  :", other_chg))
+        if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
+        if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(SEP)
-        lines.append(trow("Net Amount:", int(round(float(net_amt or 0)))))
+        lines.append(srow("Net Amount :", int(round(float(net_amt or 0))), bold=True))
         lines.append(SEP2)
         if narration:
-            lines.append(f"NOTE: {narration}")
+            lines.append(f"Note: {narration}")
         bill_text = "\n".join(lines)
         comp_name = get_company().get("name", COMP_NAME)
         def _direct(): _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
