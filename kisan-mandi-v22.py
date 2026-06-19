@@ -384,6 +384,33 @@ def _do_escpos(parent, bill_text):
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _print_options_dialog(parent, on_direct, on_html):
+    """Show a 2-button print options dialog: Direct Print or HTML Print."""
+    dlg = tk.Toplevel(parent); dlg.title("Print Options")
+    dlg.configure(bg=BG); dlg.resizable(False, False); dlg.grab_set()
+    tk.Label(dlg, text="Choose Print Method", font=("Tahoma",11,"bold"),
+             bg=BG, fg=BLUE).pack(padx=30, pady=(18,10))
+    bf = tk.Frame(dlg, bg=BG); bf.pack(padx=30, pady=(0,20))
+    def _direct():
+        dlg.destroy(); on_direct()
+    def _html():
+        dlg.destroy(); on_html()
+    b1 = tk.Button(bf, text="🖨  Direct Print\n(Thermal Printer)",
+                   command=_direct, width=18, font=("Tahoma",10,"bold"),
+                   bg="#1565C0", fg="white", relief="flat", cursor="hand2",
+                   pady=10, justify="center")
+    b1.pack(side="left", padx=8)
+    tk.Button(bf, text="🌐  HTML Print\n(Browser / PDF)",
+              command=_html, width=18, font=("Tahoma",10,"bold"),
+              bg="#2E7D32", fg="white", relief="flat", cursor="hand2",
+              pady=10, justify="center").pack(side="left", padx=8)
+    b1.focus_set()
+    dlg.bind("<Escape>", lambda e: dlg.destroy())
+    dlg.update_idletasks()
+    x = parent.winfo_x() + (parent.winfo_width()  - dlg.winfo_width())  // 2
+    y = parent.winfo_y() + (parent.winfo_height() - dlg.winfo_height()) // 2
+    dlg.geometry(f"+{x}+{y}")
+
 def _raw_print_text(parent, text, job_name="Bill", big_font=True):
     """Send plain text directly to the default Windows printer via win32print.
     No browser, no margins — bytes go straight to the printer spool.
@@ -2323,7 +2350,9 @@ class KisanBill(Child):
 
     def _print(self):
         bill_text = self._build_receipt_text(thermal=False)
-        _raw_print_text(self, bill_text, "KisanBill", big_font=True)
+        def _direct(): _raw_print_text(self, bill_text, "KisanBill", big_font=True)
+        def _html():   _html_system_print(bill_text, "Kisan Bill", get_company().get("name", COMP_NAME))
+        _print_options_dialog(self, _direct, _html)
     def _print_takpatti(self):
         bill_text = self._build_receipt_text(thermal=True)
         _raw_print_text(self, bill_text, "Takpatti")
@@ -3595,7 +3624,10 @@ class VyapariBill(Child):
         if narration:
             lines.append(f"NOTE: {narration}")
         bill_text = "\n".join(lines)
-        self._show_print_preview(bill_text, bill_no)
+        comp_name = get_company().get("name", COMP_NAME)
+        def _direct(): _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
+        def _html():   _html_system_print(bill_text, "Vyapari Bill", comp_name)
+        _print_options_dialog(self, _direct, _html)
 
 
 
