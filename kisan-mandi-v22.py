@@ -386,9 +386,16 @@ def _do_escpos(parent, bill_text):
 
 def _html_system_print(text, title="Bill", company=""):
     """Open bill as HTML in default browser with auto-print dialog."""
-    import tempfile, webbrowser, html as _html, os
-    escaped = _html.escape(text)
-    lines_html = escaped.replace("\n", "<br>\n")
+    import tempfile, webbrowser, html as _html, os, re
+    def _convert(t):
+        lines = []
+        for ln in t.split("\n"):
+            if ln.startswith("\x02") and ln.endswith("\x03"):
+                lines.append("<b>" + _html.escape(ln[1:-1]) + "</b>")
+            else:
+                lines.append(_html.escape(ln))
+        return "\n".join(lines)
+    escaped = _convert(text)
     html_content = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
 <style>
@@ -454,7 +461,8 @@ def _print_options_dialog(parent, bill_text, on_direct, on_html):
     hsb = tk.Scrollbar(pf, orient="horizontal", command=txt.xview)
     txt.configure(xscrollcommand=hsb.set)
 
-    txt.insert("1.0", bill_text)
+    preview_text = bill_text.replace("\x02", "").replace("\x03", "")
+    txt.insert("1.0", preview_text)
     txt.config(state="disabled")
 
     dlg.bind("<Escape>", lambda e: dlg.destroy())
@@ -493,12 +501,14 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
 
                 chunks = []
                 for line in (text + "\n\n\n\n").split("\n"):
+                    is_bold  = line.startswith("\x02") and line.endswith("\x03")
+                    line     = line.strip("\x02\x03")
                     raw      = line.encode("utf-8", errors="replace") + b"\n"
                     is_left  = any(line.startswith(p) for p in LEFT_PREFIXES)
                     is_hdr   = big_font and any(line.startswith(p) for p in HEADER_PREFIXES)
                     align    = LEFT if is_left else CENTER
                     size     = NORMAL if is_hdr else (DBL if big_font else NORMAL)
-                    if "Net Amount" in line:
+                    if is_bold:
                         chunks += [align, size, BOLD_ON, raw, BOLD_OFF]
                     else:
                         chunks += [align, size, raw]
@@ -3469,11 +3479,13 @@ class VyapariBill(Child):
                 return s
             except: return str(v)
 
-        def srow(label, val):
-            """Summary row: label left-padded, value right-aligned in CA chars at right edge."""
+        def srow(label, val, bold=False):
+            """Summary row: value right-aligned to Amount column edge."""
             s = r2(val)
-            label_w = W - CA
-            return f"{label:<{label_w}}{s:>{CA}}"
+            # label_w aligns value with Amount column: |CQ|CW+2|CR| prefix = 1+CQ+1+(CW+2)+1+CR+1
+            label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
+            line = f"{label:<{label_w}}{s:>{CA}}"
+            return ("\x02" + line + "\x03") if bold else line
 
         lines=[]
         lines.append(SEP)
@@ -3502,7 +3514,7 @@ class VyapariBill(Child):
         if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
         if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(net_amt))))
+        lines.append(srow("Net Amount :", int(round(net_amt)), bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
         return "\n".join(lines)
