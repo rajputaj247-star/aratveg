@@ -4334,15 +4334,15 @@ class AamadResult(tk.Toplevel):
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
-  table {{ border-collapse: collapse; width: 100%; table-layout: fixed; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; text-align: center; }}
+  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
   td {{ background: white; }}
   tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
 </style>
 </head>
 <body>
-{"".join(pages)}
+{"".join(reversed(pages))}
 <script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
 </body></html>"""
 
@@ -4746,15 +4746,15 @@ class VyapariPurchaseResult(tk.Toplevel):
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
   .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
-  table {{ border-collapse: collapse; width: 100%; table-layout: fixed; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; text-align: center; }}
+  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
   td {{ background: white; }}
   tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
 </style>
 </head>
 <body>
-{"".join(pages)}
+{"".join(reversed(pages))}
 <script>window.onload=function(){{window.print();}}</script>
 </body></html>"""
 
