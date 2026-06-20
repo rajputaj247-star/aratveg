@@ -3128,7 +3128,7 @@ class VyapariBill(Child):
         e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
-        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self.vcb))
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self))
 
         lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
