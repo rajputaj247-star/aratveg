@@ -2948,13 +2948,19 @@ class VyapariBill(Child):
         ]
         for r,(label,key,ro) in enumerate(left_fields):
             lbl(bf,label,font=VB_FN).grid(row=r,column=0,sticky="e",padx=(4,2),pady=2)
-            e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=1,sticky="w",padx=2)
-            if not ro:
-                e.bind("<FocusOut>",lambda ev:self._calc())
-                e.bind("<KeyRelease>",lambda ev:self._calc())
-                self._vb_editable.append(e)
-            if key=="bags_return": self.e_bags_return=e
-            if key=="net_fact":    self.e_net_fact=e
+            if key=="net_fact":
+                # Non-interactive display label — auto-updates via textvariable
+                e=tk.Label(bf,textvariable=self.v[key],width=10,font=VB_FN,
+                           bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
+                e.grid(row=r,column=1,sticky="w",padx=2)
+                self.e_net_fact=e
+            else:
+                e=fld(bf,self.v[key],w=10,readonly=ro); e.grid(row=r,column=1,sticky="w",padx=2)
+                if not ro:
+                    e.bind("<FocusOut>",lambda ev:self._calc())
+                    e.bind("<KeyRelease>",lambda ev:self._calc())
+                    self._vb_editable.append(e)
+                if key=="bags_return": self.e_bags_return=e
 
         lbl(bf,"NARRATION",font=VB_FN).grid(row=6,column=0,sticky="e",padx=(4,2),pady=2)
         e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
@@ -3000,8 +3006,8 @@ class VyapariBill(Child):
         e_ja.bind("<Return>",lambda ev:self._calc())
         self._vb_editable.append(e_ja)
 
-        # Enter-key chain: Bags Return → Net Fact → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Jaali Amt → Narration
-        enter_nav([self.e_bags_return, self.e_net_fact, e_cc, e_cl,
+        # Enter-key chain: Bags Return → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Jaali Amt → Narration
+        enter_nav([self.e_bags_return, e_cc, e_cl,
                    _right_editable["mandi_tax"], _right_editable["other_charges"],
                    _right_editable["less_amt"], e_ja, e_narr])
         # After Vyapari selection → focus Bags Return
