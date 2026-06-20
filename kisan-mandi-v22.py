@@ -2266,6 +2266,10 @@ class KisanBill(Child):
         _adv.bind("<Tab>",            _tab_focus(_ob))
         _ob.bind("<Tab>",             _tab_focus(e_kr))
         e_kr.bind("<Tab>",            _tab_focus(self.item_cb, select=False))
+        self.item_cb.bind("<Tab>",    _tab_focus(self.kisan_cb, select=True))
+        self.kisan_cb.bind("<Tab>",   _tab_focus(self.vyapari_cb, select=True))
+        self.vyapari_cb.bind("<Tab>", _tab_focus(self.rate_entry, select=True))
+        self.rate_entry.bind("<Tab>", _tab_focus(self.wt_entry, select=True))
 
         # Collect ALL user-editable input widgets for view/edit mode toggling
         self._input_widgets=[
