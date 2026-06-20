@@ -2294,7 +2294,8 @@ class KisanBill(Child):
         self._edit_mode=True
         for w in self._input_widgets:
             try:
-                if isinstance(w,ttk.Combobox): w.config(state="normal")
+                if w is self.bag_cb: w.config(state="readonly")
+                elif isinstance(w,ttk.Combobox): w.config(state="normal")
                 else: w.config(state="normal")
             except: pass
         try: self.wt_entry.config(bg=BG)
@@ -2418,7 +2419,8 @@ class KisanBill(Child):
         if hasattr(self,'_input_widgets'):
             for w in self._input_widgets:
                 try:
-                    if isinstance(w,ttk.Combobox): w.config(state="normal")
+                    if w is self.bag_cb: w.config(state="readonly")
+                    elif isinstance(w,ttk.Combobox): w.config(state="normal")
                     else: w.config(state="normal")
                 except: pass
         if hasattr(self,'_btn_add'):
