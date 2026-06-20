@@ -895,6 +895,23 @@ def _reposition_mini_bars():
         if bar.winfo_exists():
             bar.geometry(f"200x28+{10 + i*206}+{sh-70}")
 
+def _restore_win_buttons(win):
+    """Re-add minimize/maximize buttons removed by wm_transient on Windows."""
+    try:
+        import ctypes, sys as _sys
+        if _sys.platform != "win32": return
+        GWL_STYLE = -16
+        WS_MINIMIZEBOX = 0x00020000; WS_MAXIMIZEBOX = 0x00010000
+        SWP_FRAMECHANGED = 0x0020
+        SWP_FLAGS = 0x0002 | 0x0001 | 0x0004
+        u32 = ctypes.windll.user32
+        for hwnd in (u32.GetParent(win.winfo_id()), win.winfo_id()):
+            if not hwnd: continue
+            style = u32.GetWindowLongW(hwnd, GWL_STYLE)
+            u32.SetWindowLongW(hwnd, GWL_STYLE, style | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+            u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS | SWP_FRAMECHANGED)
+    except: pass
+
 def _setup_mini_bar(win, title):
     """Give any Toplevel the minimize-to-floating-bar behaviour."""
     win._mdi_title = title
@@ -3969,6 +3986,7 @@ class AamadRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Aamad Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
+        self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
         _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4012,6 +4030,7 @@ class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
         self.wm_transient(master); self.lift(); self.focus_force()
+        self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1100x600")
         _setup_mini_bar(self, "Aamad Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -4251,6 +4270,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
+        self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4404,6 +4424,7 @@ class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.wm_transient(master); self.lift(); self.focus_force()
+        self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1000x580")
         _setup_mini_bar(self, "Vyapari Purchase Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
