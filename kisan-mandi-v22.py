@@ -2260,6 +2260,8 @@ class KisanBill(Child):
                 if isinstance(w,ttk.Combobox): w.config(state="normal")
                 else: w.config(state="normal")
             except: pass
+        try: self.wt_entry.config(bg=BG)
+        except: pass
         self._btn_add.config(state="normal")
         self._btn_rem.config(state="normal")
         self.rate_entry.focus()
@@ -2382,6 +2384,8 @@ class KisanBill(Child):
                     if isinstance(w,ttk.Combobox): w.config(state="normal")
                     else: w.config(state="normal")
                 except: pass
+            try: self.wt_entry.config(bg=BG)
+            except: pass
         if hasattr(self,'_btn_add'):
             self._btn_add.config(state="normal"); self._btn_rem.config(state="normal")
         self._edit_mode=True
