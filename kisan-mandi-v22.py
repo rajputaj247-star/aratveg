@@ -3182,7 +3182,9 @@ class VyapariBill(Child):
         e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
-        _right_editable["less_amt"].bind("<Tab>",         _tab_to_vyapari)
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to(e_narr))
+        e_narr.bind("<Tab>",                              _tab_to(e_ja))
+        e_ja.bind("<Tab>",                                _tab_to_vyapari)
         # Toplevel-level fallback: if focus is on self (e.g. fresh open), Tab → CC%
         self.bind("<Tab>",                                _tab_to(e_cc))
 
