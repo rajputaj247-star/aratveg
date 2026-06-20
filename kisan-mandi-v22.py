@@ -3098,6 +3098,22 @@ class VyapariBill(Child):
                    _right_editable["less_amt"], e_ja, e_narr])
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
+        # Tab-key chain (independent of Enter chain):
+        # Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → back to Vyapari
+        def _tab_to(w):
+            def _do(e):
+                w.focus_set()
+                if hasattr(w, 'selection_range'): w.selection_range(0, "end")
+                return "break"
+            return _do
+
+        self.vcb.bind("<Tab>",                            _tab_to(e_cc))
+        e_cc.bind("<Tab>",                                _tab_to(e_cl))
+        e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
+        _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
+        _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self.vcb))
+
         lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(
