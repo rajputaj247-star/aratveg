@@ -2378,7 +2378,7 @@ class KisanBill(Child):
             self.bags_lbl.config(text=str(bags)); self.weight_lbl.config(text=fmtv(total_wt))
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
             self.v["total_wg"].set(fmtv(tot_wg))
-            nf=float(self.v["net_fact"].get() or 105)
+            nf=float(self.v["net_fact"].get() or 100)
             net_wg=round(tot_wg*100/nf,3) if nf else 0
             self.v["net_wg"].set(fmtv(net_wg))
             rate=float(self.v["rate"].get() or 0)
@@ -2462,7 +2462,7 @@ class KisanBill(Child):
             rate=float(self.v["rate"].get() or 0)
             total_wt=sum(r["qty"] for r in self.bag_rows)
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
-            nf=float(self.v["net_fact"].get() or 105); net_wg=round(tot_wg*100/nf,3)
+            nf=float(self.v["net_fact"].get() or 100); net_wg=round(tot_wg*100/nf,3)
             cc_pct=float(self.v["cc_pct"].get() or 0); cl_r=float(self.v["cl_rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
             amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2); cl=round(total_wt*cl_r/100,2)
