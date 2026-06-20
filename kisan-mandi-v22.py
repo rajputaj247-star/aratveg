@@ -2132,6 +2132,7 @@ class KisanBill(Child):
         # Bag grid — Sr. | Weight | BagType | Bag Rate
         self.bag_tbl=Table(left,("Sr.","Weight","Bag Type","Bag Rate"),
                            {"Sr.":40,"Weight":110,"Bag Type":160,"Bag Rate":100},height=3)
+        self.bag_tbl._ODD_BG = BG
         self.bag_tbl.pack(fill="both",expand=True)
 
         # Bottom stats
