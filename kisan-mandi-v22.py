@@ -3968,6 +3968,7 @@ def _voucher_form(master, title, table, prefix):
 class AamadRegister(tk.Toplevel):
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Aamad Register)")
+        self.wm_transient(master); self.lift(); self.focus_force()
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
         _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4010,6 +4011,7 @@ class AamadRegister(tk.Toplevel):
 class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
+        self.wm_transient(master); self.lift(); self.focus_force()
         self.configure(bg=BG); self.geometry("1100x600")
         _setup_mini_bar(self, "Aamad Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -4248,6 +4250,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 
     def __init__(self,master):
         super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
+        self.wm_transient(master); self.lift(); self.focus_force()
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4400,6 +4403,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
+        self.wm_transient(master); self.lift(); self.focus_force()
         self.configure(bg=BG); self.geometry("1000x580")
         _setup_mini_bar(self, "Vyapari Purchase Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
