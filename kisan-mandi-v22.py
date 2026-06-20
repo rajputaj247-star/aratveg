@@ -2926,10 +2926,12 @@ class VyapariBill(Child):
         left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(0,4))
         right=tk.Frame(split,bg=BG); right.grid(row=0,column=1,sticky="nsew")
 
-        # ── LEFT: linked kisan bills grid (reduced height) ────────────
+        # ── LEFT: linked kisan bills grid — in a visible box ─────────
+        kbox=tk.LabelFrame(left,text=" Kisan Bills ",bg=BG,fg=BLUE,font=FN_B,bd=2,relief="groove")
+        kbox.pack(fill="x",padx=2,pady=(2,4))
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
-        wids1={"Ch_No":55,"KTrnNo":80,"QtyBags":65,"Total Wg.":80,"Amt":90}
-        self.kbill_tbl=Table(left,cols1,wids1,height=5); self.kbill_tbl.pack(fill="x",expand=False)
+        wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=5); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── LEFT bottom: two-column field grid ────────────────────────
         bf=tk.Frame(left,bg=BG); bf.pack(fill="x",pady=2)
@@ -2966,23 +2968,31 @@ class VyapariBill(Child):
         e_narr=fld(bf,self.v["narration"],w=14); e_narr.grid(row=6,column=1,sticky="w",padx=2)
         self._vb_editable.append(e_narr)
 
-        # Right column: AMOUNT, CC Amt, CL Amt, MANDI TAX, OTHER CHARGES, TOTAL AMT., LESS AMT., NET AMT.
-        lbl(bf,"AMOUNT",font=VB_FN).grid(row=0,column=2,sticky="e",padx=(8,2),pady=2)
-        fld(bf,self.v["amount"],w=12,readonly=True).grid(row=0,column=3,columnspan=2,sticky="w",padx=2)
+        # Right column: all value fields aligned at col=3 (same left edge as AMOUNT)
+        # col 2 = labels, col 3 = value start (AMOUNT full width), col 4 = % for CC/CL, col 5 = cc/cl amt
+        VAL_SPAN = 3   # columnspan for full-width value fields (cols 3-5)
 
+        lbl(bf,"AMOUNT",font=VB_FN).grid(row=0,column=2,sticky="e",padx=(8,2),pady=2)
+        fld(bf,self.v["amount"],w=12,readonly=True).grid(row=0,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
+
+        # CC Amt row: [pct entry] [%] [amt] — all in sub-frame so left edge aligns with AMOUNT
         lbl(bf,"CC Amt",font=VB_FN).grid(row=1,column=2,sticky="e",padx=(8,2),pady=2)
-        e_cc=fld(bf,self.v["cc_amt_pct"],w=4); e_cc.grid(row=1,column=3,sticky="w",padx=2)
+        cc_fr=tk.Frame(bf,bg=BG); cc_fr.grid(row=1,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
+        e_cc=fld(cc_fr,self.v["cc_amt_pct"],w=4); e_cc.pack(side="left")
         e_cc.bind("<FocusOut>",lambda e:self._calc()); e_cc.bind("<KeyRelease>",lambda e:self._calc())
-        lbl(bf,"%",font=VB_FN).grid(row=1,column=4,sticky="w")
-        fld(bf,self.v["cc_amt"],w=7,readonly=True).grid(row=1,column=5,sticky="w",padx=2)
+        tk.Label(cc_fr,text="%",bg=BG,font=VB_FN).pack(side="left",padx=(2,3))
+        fld(cc_fr,self.v["cc_amt"],w=7,readonly=True).pack(side="left")
         self._vb_editable.append(e_cc)
 
+        # CL Amt row
         lbl(bf,"CL Amt",font=VB_FN).grid(row=2,column=2,sticky="e",padx=(8,2),pady=2)
-        e_cl=fld(bf,self.v["cl_amt_pct"],w=4); e_cl.grid(row=2,column=3,sticky="w",padx=2)
+        cl_fr=tk.Frame(bf,bg=BG); cl_fr.grid(row=2,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
+        e_cl=fld(cl_fr,self.v["cl_amt_pct"],w=4); e_cl.pack(side="left")
         e_cl.bind("<FocusOut>",lambda e:self._calc()); e_cl.bind("<KeyRelease>",lambda e:self._calc())
-        fld(bf,self.v["cl_amt"],w=7,readonly=True).grid(row=2,column=5,sticky="w",padx=2)
-        tk.Checkbutton(bf,text="C-L\nBY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",8),
-                       command=self._calc,justify="center").grid(row=2,column=6,sticky="w",padx=2)
+        tk.Label(cl_fr,text="%",bg=BG,font=VB_FN).pack(side="left",padx=(2,3))
+        fld(cl_fr,self.v["cl_amt"],w=7,readonly=True).pack(side="left")
+        tk.Checkbutton(cl_fr,text="C-L BY NET",variable=self.cl_by_net,bg=BG,font=("Tahoma",8),
+                       command=self._calc).pack(side="left",padx=(6,0))
         self._vb_editable.append(e_cl)
 
         _right_editable={}
@@ -2992,7 +3002,8 @@ class VyapariBill(Child):
             ("TOTAL AMT.","total_amt",True),
             ("LESS AMT.","less_amt",False)]):
             lbl(bf,label,font=VB_FN).grid(row=3+i,column=2,sticky="e",padx=(8,2),pady=2)
-            e=fld(bf,self.v[key],w=12,readonly=ro); e.grid(row=3+i,column=3,columnspan=3,sticky="w",padx=2)
+            e=fld(bf,self.v[key],w=12,readonly=ro)
+            e.grid(row=3+i,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 e.bind("<KeyRelease>",lambda ev:self._calc())
@@ -3010,12 +3021,12 @@ class VyapariBill(Child):
         enter_nav([self.e_bags_return, e_cc, e_cl,
                    _right_editable["mandi_tax"], _right_editable["other_charges"],
                    _right_editable["less_amt"], e_ja, e_narr])
-        # After Vyapari selection → focus Bags Return
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         lbl(bf,"NET AMT.",font=VB_FNB).grid(row=7,column=2,sticky="e",padx=(8,2),pady=4)
         tk.Entry(bf,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
-                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(row=7,column=3,columnspan=3,sticky="w",padx=2,pady=4)
+                 bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(
+                 row=7,column=3,columnspan=VAL_SPAN,sticky="w",padx=2,pady=4)
 
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
