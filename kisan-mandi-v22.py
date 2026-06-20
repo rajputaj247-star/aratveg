@@ -2804,7 +2804,7 @@ class VyapariBill(Child):
     VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,560); self.centre()
+        super().__init__(master,"Vyapari Bill",920,620); self.centre()
         self.resizable(True,True)
         self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
@@ -2946,7 +2946,7 @@ class VyapariBill(Child):
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
-        self.kbill_tbl=Table(kbox,cols1,wids1,height=4); self.kbill_tbl.pack(fill="x",expand=False)
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=7); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── rows 1-8: form fields directly in left grid ───────────────
         # Left column fields (col 0 label, col 1 value) — rows 1-6
