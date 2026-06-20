@@ -4311,32 +4311,42 @@ class AamadResult(tk.Toplevel):
         date_line = (f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                      if not self._all_dates else '')
 
+        ROWS_PER_PAGE = 8
+        pages = []
+        for start in range(0, len(row_htmls), ROWS_PER_PAGE):
+            chunk = row_htmls[start:start+ROWS_PER_PAGE]
+            is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
+            pages.append(
+                f'<div class="page">'
+                f'<div class="page-header"><div class="reg-title">Aamad Register</div>{date_line}</div>'
+                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
+                + "\n".join(chunk)
+                + (total_row if is_last else "")
+                + f'</tbody></table></div>'
+            )
+
         html = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>
   @media print {{
-    @page {{ size: landscape; margin: 6mm; }}
-    thead {{ display: table-header-group; }}
-    tfoot {{ display: table-footer-group; }}
-    tr {{ page-break-inside: avoid; }}
+    @page {{ size: landscape; margin: 4mm; }}
+    .page {{ page-break-after: always; }}
+    .page:last-child {{ page-break-after: avoid; }}
   }}
-  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 4mm; padding: 0; }}
-  .page-header {{ text-align: center; margin-bottom: 3mm; }}
-  .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
-  .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
+  body {{ font-family: Arial, sans-serif; font-size: 11pt; font-weight: bold; margin: 0; padding: 0; }}
+  .page {{ padding: 3mm; box-sizing: border-box; }}
+  .page-header {{ text-align: center; margin-bottom: 4mm; }}
+  .reg-title {{ font-size: 16pt; font-weight: bold; text-decoration: underline; }}
+  .reg-date {{ font-size: 11pt; font-weight: bold; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
-  th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
-  td {{ background: white; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
+  th, td {{ border: 1.5px solid #333; padding: 5px 6px; white-space: nowrap; text-align: center; font-weight: bold; }}
+  th {{ background: #222; color: white; font-size: 11pt; }}
+  td {{ background: white; font-size: 11pt; }}
+  tr.total td {{ border-top: 3px solid #000; border-bottom: 3px solid #000; background: #f0f0f0; color: #000; font-size: 12pt; font-weight: 900; }}
 </style>
 </head>
 <body>
-<div class="page-header"><div class="reg-title">Aamad Register</div>{date_line}</div>
-<table>
-  <thead><tr>{header_html}</tr></thead>
-  <tbody>{"".join(row_htmls)}{total_row}</tbody>
-</table>
+{"".join(reversed(pages))}
 <script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
 </body></html>"""
 
@@ -4708,32 +4718,42 @@ class VyapariPurchaseResult(tk.Toplevel):
         date_line=(f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                    if not self._all_dates else '')
 
+        ROWS_PER_PAGE=8
+        pages=[]
+        for start in range(0,len(row_htmls),ROWS_PER_PAGE):
+            chunk=row_htmls[start:start+ROWS_PER_PAGE]
+            is_last=(start+ROWS_PER_PAGE>=len(row_htmls))
+            pages.append(
+                f'<div class="page">'
+                f'<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>'
+                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
+                +"\n".join(chunk)
+                +(total_row if is_last else "")
+                +f'</tbody></table></div>'
+            )
+
         html=f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>
   @media print {{
-    @page {{ size: landscape; margin: 6mm; }}
-    thead {{ display: table-header-group; }}
-    tfoot {{ display: table-footer-group; }}
-    tr {{ page-break-inside: avoid; }}
+    @page {{ size: landscape; margin: 4mm; }}
+    .page {{ page-break-after: always; }}
+    .page:last-child {{ page-break-after: avoid; }}
   }}
-  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 4mm; padding: 0; }}
-  .page-header {{ text-align: center; margin-bottom: 3mm; }}
-  .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
-  .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
+  body {{ font-family: Arial, sans-serif; font-size: 11pt; font-weight: bold; margin: 0; padding: 0; }}
+  .page {{ padding: 3mm; box-sizing: border-box; }}
+  .page-header {{ text-align: center; margin-bottom: 4mm; }}
+  .reg-title {{ font-size: 16pt; font-weight: bold; text-decoration: underline; }}
+  .reg-date {{ font-size: 11pt; font-weight: bold; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
-  th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
-  td {{ background: white; }}
-  tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
+  th, td {{ border: 1.5px solid #333; padding: 5px 6px; white-space: nowrap; text-align: center; font-weight: bold; }}
+  th {{ background: #222; color: white; font-size: 11pt; }}
+  td {{ background: white; font-size: 11pt; }}
+  tr.total td {{ border-top: 3px solid #000; border-bottom: 3px solid #000; background: #f0f0f0; color: #000; font-size: 12pt; font-weight: 900; }}
 </style>
 </head>
 <body>
-<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>
-<table>
-  <thead><tr>{header_html}</tr></thead>
-  <tbody>{"".join(row_htmls)}{total_row}</tbody>
-</table>
+{"".join(reversed(pages))}
 <script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
 </body></html>"""
 
