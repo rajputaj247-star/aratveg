@@ -2923,7 +2923,7 @@ class VyapariBill(Child):
         split.columnconfigure(0,weight=0)
         split.columnconfigure(1,weight=1)
         split.rowconfigure(0,weight=1)
-        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(30,4))
+        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="nws",padx=(40,4))
         right=tk.Frame(split,bg=BG); right.grid(row=0,column=1,sticky="nsew")
 
         # left uses grid for BOTH kbox (row 0) and form rows (rows 1-8) so that
