@@ -3026,7 +3026,7 @@ class VyapariBill(Child):
         # Left column fields (col 0 label, col 1 value) — rows 1-6
         left_fields=[
             ("TOTAL BAGS","total_bags",True),
-            ("BAGS RETURN","bags_return",False),
+            ("BAGS RETURN","bags_return",True),
             ("NET BAGS","net_bags",True),
             ("TOTAL WG.","total_wg",True),
             ("NET WG.","net_wg",True),
@@ -3034,18 +3034,18 @@ class VyapariBill(Child):
         ]
         for r,(label,key,ro) in enumerate(left_fields):
             lbl(left,label,font=VB_FN).grid(row=r+1,column=0,sticky="e",padx=(4,2),pady=2)
-            if key=="net_fact":
+            if key in ("net_fact","bags_return"):
                 e=tk.Label(left,textvariable=self.v[key],width=9,font=VB_FN,
                            bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
                 e.grid(row=r+1,column=1,sticky="w",padx=2)
-                self.e_net_fact=e
+                if key=="net_fact": self.e_net_fact=e
+                if key=="bags_return": self.e_bags_return=e
             else:
                 e=fld(left,self.v[key],w=9,readonly=ro); e.grid(row=r+1,column=1,sticky="w",padx=2)
                 if not ro:
                     e.bind("<FocusOut>",lambda ev:self._calc())
                     e.bind("<KeyRelease>",lambda ev:self._calc())
                     self._vb_editable.append(e)
-                if key=="bags_return": self.e_bags_return=e
 
         lbl(left,"NARRATION",font=VB_FN).grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
         e_narr=fld(left,self.v["narration"],w=11); e_narr.grid(row=7,column=1,sticky="w",padx=2)
