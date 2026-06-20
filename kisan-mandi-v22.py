@@ -3105,10 +3105,18 @@ class VyapariBill(Child):
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
-        # Frames can't reliably receive key events; redirect _blur to 'self' (Toplevel) instead.
+        # vcb is readonly with <Key>→break and FocusIn→blur. We use a flag to suppress
+        # the blur when arriving via Tab, so the combobox visually receives focus.
+        # <Tab> on vcb is more specific than <Key>, so it fires first and bypasses the block.
+        _tab_to_vcb = [False]  # flag: suppress blur when Tab-navigating to vcb
+
         def _blur_to_self(*_):
+            if _tab_to_vcb[0]:
+                _tab_to_vcb[0] = False
+                return  # keep focus on vcb when arriving via Tab
             try: self.focus_set()
             except Exception: pass
+
         self.vcb.bind("<FocusIn>",        lambda e: self.after(1, _blur_to_self), add=False)
         self.vcb.bind("<<ComboboxSelected>>",
             lambda e: (self._on_vyapari_selected(),
@@ -3122,13 +3130,20 @@ class VyapariBill(Child):
                 return "break"
             return _do
 
-        # When focus is on the Toplevel (after vyapari selection), Tab → CC%
-        self.bind("<Tab>",                                _tab_to(e_cc))
+        def _tab_to_vyapari(e):
+            _tab_to_vcb[0] = True
+            self.vcb.focus_set()
+            return "break"
+
+        # Tab chain bindings (<Tab> is more specific than <Key>, fires first on vcb)
+        self.vcb.bind("<Tab>",                            _tab_to(e_cc))
         e_cc.bind("<Tab>",                                _tab_to(e_cl))
         e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
-        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self))
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to_vyapari)
+        # Toplevel-level fallback: if focus is on self (e.g. fresh open), Tab → CC%
+        self.bind("<Tab>",                                _tab_to(e_cc))
 
         lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
