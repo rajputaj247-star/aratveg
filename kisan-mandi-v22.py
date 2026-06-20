@@ -2057,10 +2057,9 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
 
-        # Bag Rate — display only, auto-filled from bag type, completely non-interactive
-        self.br_entry=tk.Entry(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
-                               state="disabled",disabledbackground="#e8e8e8",
-                               disabledforeground="#111111",relief="sunken",bd=1)
+        # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
+        self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
+                               bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4,pady=(0,2))
 
         # A and R buttons — gray like toolbar
