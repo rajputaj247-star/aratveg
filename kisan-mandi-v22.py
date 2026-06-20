@@ -2150,11 +2150,11 @@ class KisanBill(Child):
                                bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4,pady=(0,2))
 
-        # A and R buttons — gray like toolbar
+        # A and R buttons
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
-                  bg=BTN,fg="#000000",cursor="hand2",relief="raised",bd=2); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
+                  bg="#2e7d32",fg="white",cursor="hand2",relief="raised",bd=2); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
         self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
-                  bg=BTN,fg="#000000",cursor="hand2",relief="raised",bd=2); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
+                  bg="#c62828",fg="white",cursor="hand2",relief="raised",bd=2); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
 
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
