@@ -3725,10 +3725,10 @@ class VyapariBill(Child):
         lines.append(SEP)
 
         # Table header — no borders
-        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':^{CR}}  {'Amount':^{CA}}")
+        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty,wg,rate,amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):^{CR}}  {fv(amt,2):^{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
         lines.append("="*W)
 
         # Summary rows — values aligned to Amount column
