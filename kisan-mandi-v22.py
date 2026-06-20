@@ -2406,6 +2406,14 @@ class KisanBill(Child):
         return None
 
     def _save(self):
+        if getattr(self, '_saving', False): return
+        self._saving = True
+        try:
+            self._save_inner()
+        finally:
+            self._saving = False
+
+    def _save_inner(self):
         kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
         vc=self._resolve(self.v["vyapari"].get(),self.vyapari_map)
         if not kc: messagebox.showerror("Error","Select valid Kisan.",parent=self); return
@@ -3429,6 +3437,14 @@ class VyapariBill(Child):
             del self.linked_bills[idx]; self._refresh_kbill_table(); self._calc()
 
     def _save(self):
+        if getattr(self, '_saving', False): return
+        self._saving = True
+        try:
+            self._save_inner()
+        finally:
+            self._saving = False
+
+    def _save_inner(self):
         vs=self.v["vyapari"].get(); vc=self.vyapari_map.get(vs)
         if not vc:
             for k,v in self.vyapari_map.items():
