@@ -4094,8 +4094,8 @@ class AamadResult(tk.Toplevel):
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],
                 r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
                 fn(r['amount']),fn(r['net_amt']),r["vname"],fn(cc),fn(cl),
-                fn(r["old_bal"]),fn(r["advance"]),fn(r["kiraya"]),fn(r["freight"]),
-                fn(r["less_wg"]),r["iname"]))
+                fn(r["old_bal"] or 0),fn(r["advance"] or 0),fn(r["kiraya"] or 0),fn(r["freight"] or 0),
+                fn(r["less_wg"] or 0),r["iname"]))
         hi_idx = set()
         if table_rows:
             hi_idx.add(len(table_rows))
@@ -4170,7 +4170,7 @@ class AamadResult(tk.Toplevel):
                      fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
                      fn(r["amount"]), fn(r["net_amt"]), str(r["vname"] or ""),
                      fn(cc), fn(cl), fn(r["old_bal"]), fn(r["advance"]),
-                     fn(r["kiraya"]), fn(r["freight"]), fn(r["less_wg"]), str(r["iname"] or "")]
+                     fn(r["kiraya"] or 0), fn(r["freight"] or 0), fn(r["less_wg"] or 0), str(r["iname"] or "")]
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
