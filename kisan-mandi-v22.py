@@ -3208,8 +3208,7 @@ class VyapariBill(Child):
                     if bag["bag_type"] and "vyapari" in bag["bag_type"].lower():
                         total += 1   # each row = one bag
         conn.close()
-        if total:
-            self.v["bags_return"].set(str(total))
+        self.v["bags_return"].set(str(total) if total else "")
 
     def _auto_load_kisan_bills(self, event=None):
         """Auto-fetch all kisan bills for selected vyapari on bill_date."""
