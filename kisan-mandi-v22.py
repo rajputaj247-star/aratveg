@@ -2199,12 +2199,14 @@ class KisanBill(Child):
         _ob  = self._rf_entries.get("old_bal")
         enter_nav([e_lw, _nf, _cc, _cl, e_fr, _adv, _ob, e_kr])
         # Tab-key navigation chain (independent of Enter chain):
-        # Weight → Bag Type → A → R → Less Wg → NET FACT → Old Bal → Kiraya Rate → Item
-        _nf = self._bot2_entries.get("net_fact")
+        # Weight → Bag Type → A → R → Less Wg → NET FACT → CC% → CL → Bhada → Advance → Old Bal → Kiraya → Item
+        _nf  = self._bot2_entries.get("net_fact")
+        _cc  = self._bot2_entries.get("cc_pct")
+        _cl  = self._bot2_entries.get("cl_rate")
+        _adv = self._rf_entries.get("advance")
         _ob  = self._rf_entries.get("old_bal")
 
         def _tab_focus(w, select=True):
-            """Focus w and select all text (if it's an Entry)."""
             def _do(e):
                 w.focus_set()
                 if select and hasattr(w, 'selection_range'):
@@ -2217,7 +2219,11 @@ class KisanBill(Child):
         self._btn_add.bind("<Tab>",   _tab_focus(self._btn_rem, select=False))
         self._btn_rem.bind("<Tab>",   _tab_focus(e_lw))
         e_lw.bind("<Tab>",            _tab_focus(_nf))
-        _nf.bind("<Tab>",             _tab_focus(_ob))
+        _nf.bind("<Tab>",             _tab_focus(_cc))
+        _cc.bind("<Tab>",             _tab_focus(_cl))
+        _cl.bind("<Tab>",             _tab_focus(e_fr))
+        e_fr.bind("<Tab>",            _tab_focus(_adv))
+        _adv.bind("<Tab>",            _tab_focus(_ob))
         _ob.bind("<Tab>",             _tab_focus(e_kr))
         e_kr.bind("<Tab>",            _tab_focus(self.item_cb, select=False))
 
