@@ -4178,18 +4178,22 @@ class AamadResult(tk.Toplevel):
         date_line = (f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                      if not self._all_dates else '')
 
-        ROWS_PER_PAGE = 30
+        ROWS_PER_PAGE = 8
         pages = []
         for start in range(0, len(row_htmls), ROWS_PER_PAGE):
             chunk = row_htmls[start:start+ROWS_PER_PAGE]
             is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
+            page_no = start // ROWS_PER_PAGE + 1
+            total_pages = (len(row_htmls) + ROWS_PER_PAGE - 1) // ROWS_PER_PAGE
             pages.append(
                 f'<div class="page">'
                 f'<div class="page-header"><div class="reg-title">Aamad Register</div>{date_line}</div>'
                 f'<table><thead><tr>{header_html}</tr></thead><tbody>'
                 + "\n".join(chunk)
                 + (total_row if is_last else "")
-                + '</tbody></table></div>'
+                + f'</tbody></table>'
+                f'<div class="page-footer">Page {page_no} of {total_pages}</div>'
+                f'</div>'
             )
 
         html = f"""<!DOCTYPE html>
@@ -4205,8 +4209,9 @@ class AamadResult(tk.Toplevel):
   .page-header {{ text-align: center; margin-bottom: 3mm; }}
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
-  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
+  .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
+  table {{ border-collapse: collapse; width: 100%; table-layout: fixed; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
   td {{ background: white; }}
   tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
@@ -4574,18 +4579,22 @@ class VyapariPurchaseResult(tk.Toplevel):
         date_line=(f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                    if not self._all_dates else '')
 
-        ROWS_PER_PAGE=30
+        ROWS_PER_PAGE=8
         pages=[]
         for start in range(0,len(row_htmls),ROWS_PER_PAGE):
             chunk=row_htmls[start:start+ROWS_PER_PAGE]
             is_last=(start+ROWS_PER_PAGE>=len(row_htmls))
+            page_no=start//ROWS_PER_PAGE+1
+            total_pages=(len(row_htmls)+ROWS_PER_PAGE-1)//ROWS_PER_PAGE
             pages.append(
                 f'<div class="page">'
                 f'<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>'
                 f'<table><thead><tr>{header_html}</tr></thead><tbody>'
                 +"\n".join(chunk)
                 +(total_row if is_last else "")
-                +'</tbody></table></div>'
+                +f'</tbody></table>'
+                f'<div class="page-footer">Page {page_no} of {total_pages}</div>'
+                f'</div>'
             )
 
         html=f"""<!DOCTYPE html>
@@ -4601,8 +4610,9 @@ class VyapariPurchaseResult(tk.Toplevel):
   .page-header {{ text-align: center; margin-bottom: 3mm; }}
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
-  table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
-  th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
+  .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
+  table {{ border-collapse: collapse; width: 100%; table-layout: fixed; }}
+  th, td {{ border: 1px solid #333; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
   td {{ background: white; }}
   tr.total td {{ border-top: 2px solid #333; border-bottom: 2px solid #333; background: white; color: #000000; font-size: 8pt; font-weight: 900; }}
