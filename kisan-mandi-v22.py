@@ -250,6 +250,17 @@ def fmt_date(s):
     try: return datetime.strptime(str(s),"%Y-%m-%d").strftime("%d-%m-%Y")
     except: return str(s)
 
+def _auto_col_widths(cols, rows, char_px=7, pad=14, min_w=32):
+    """Return a widths dict sized to the longest content in each column."""
+    widths = {}
+    for i, col in enumerate(cols):
+        max_len = len(str(col))
+        for row in rows:
+            if i < len(row) and row[i] is not None:
+                max_len = max(max_len, len(str(row[i])))
+        widths[col] = max(min_w, max_len * char_px + pad)
+    return widths
+
 # ── ESC/POS THERMAL PRINTER SUPPORT ──────────────────────────────────────────
 _PRINTER_CFG = os.path.join(BASE_DIR, "printer.cfg")
 
@@ -4018,11 +4029,6 @@ class AamadResult(tk.Toplevel):
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
         cols=("Sr","Bill No","Date","Kisan","Item","Bags","Rate","Total Wt","Net Wt","Amount","Vyapari","CC","CL","Old Bal","Advance")
-        wids={"Sr":32,"Bill No":68,"Date":78,"Kisan":130,"Item":66,"Bags":42,"Rate":58,
-              "Total Wt":68,"Net Wt":66,"Amount":78,"Vyapari":130,"CC":58,"CL":58,"Old Bal":66,"Advance":62}
-
-        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
-        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -4073,6 +4079,10 @@ class AamadResult(tk.Toplevel):
                 t_bags,"",fn(t_total_wg),fn(t_net_wg),
                 fn(t_amount),"",fn(round(t_cc,2)),fn(round(t_cl,2)),
                 fn(round(t_old,2)),fn(round(t_adv,2))))
+
+        wids=_auto_col_widths(cols, table_rows)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
+        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.load(table_rows, highlight_rows=hi_idx)
 
         tw=sum(float(r["net_wg"] or 0) for r in self._rows); ta=sum(float(r["amount"] or 0) for r in self._rows)
@@ -4408,10 +4418,6 @@ class VyapariPurchaseResult(tk.Toplevel):
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
         cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt")
-        wids={"Sr":30,"Bill No":66,"Date":74,"Vyapari":140,"T.Bags":50,"Net Amt":72,"Total Wg":66,"Net Wg":62,"Amount":72,"Commission":74,"Lever":56,"Vardana":62,"Mandi Tax":66,"Other":56,"Less Amt":62}
-
-        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
-        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -4464,6 +4470,10 @@ class VyapariPurchaseResult(tk.Toplevel):
                 fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
                 fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))))
+
+        wids=_auto_col_widths(cols, table_rows)
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
+        self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.load(table_rows, highlight_rows=hi_idx)
 
         self.tv_lbl.set(f"Total: {len(self._rows)}   Net Amount: Rs.{t_net_amt:,.0f}   |   Select rows to print")
