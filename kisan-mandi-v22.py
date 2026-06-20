@@ -2804,7 +2804,7 @@ class VyapariBill(Child):
     VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,500); self.centre()
+        super().__init__(master,"Vyapari Bill",920,560); self.centre()
         self.resizable(True,True)
         self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
@@ -2923,7 +2923,7 @@ class VyapariBill(Child):
         split.columnconfigure(0,weight=0)
         split.columnconfigure(1,weight=1)
         split.rowconfigure(0,weight=1)
-        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(0,4))
+        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(10,4))
         right=tk.Frame(split,bg=BG); right.grid(row=0,column=1,sticky="nsew")
 
         # left uses grid for BOTH kbox (row 0) and form rows (rows 1-8) so that
@@ -2946,7 +2946,7 @@ class VyapariBill(Child):
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
-        self.kbill_tbl=Table(kbox,cols1,wids1,height=5); self.kbill_tbl.pack(fill="x",expand=False)
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=4); self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── rows 1-8: form fields directly in left grid ───────────────
         # Left column fields (col 0 label, col 1 value) — rows 1-6
@@ -2988,16 +2988,14 @@ class VyapariBill(Child):
         cc_fr=tk.Frame(left,bg=BG); cc_fr.grid(row=2,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
         e_cc=fld(cc_fr,self.v["cc_amt_pct"],w=4); e_cc.pack(side="left")
         e_cc.bind("<FocusOut>",lambda e:self._calc()); e_cc.bind("<KeyRelease>",lambda e:self._calc())
-        tk.Label(cc_fr,text="%",bg=BG,font=VB_FN).pack(side="left",padx=(2,3))
-        fld(cc_fr,self.v["cc_amt"],w=7,readonly=True).pack(side="left")
+        fld(cc_fr,self.v["cc_amt"],w=7,readonly=True).pack(side="left",padx=(3,0))
         self._vb_editable.append(e_cc)
 
         lbl(left,"CL Amt",font=VB_FN).grid(row=3,column=2,sticky="e",padx=(4,2),pady=2)
         cl_fr=tk.Frame(left,bg=BG); cl_fr.grid(row=3,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
         e_cl=fld(cl_fr,self.v["cl_amt_pct"],w=4); e_cl.pack(side="left")
         e_cl.bind("<FocusOut>",lambda e:self._calc()); e_cl.bind("<KeyRelease>",lambda e:self._calc())
-        tk.Label(cl_fr,text="%",bg=BG,font=VB_FN).pack(side="left",padx=(2,3))
-        fld(cl_fr,self.v["cl_amt"],w=7,readonly=True).pack(side="left")
+        fld(cl_fr,self.v["cl_amt"],w=7,readonly=True).pack(side="left",padx=(3,0))
         # Stacked text: C-L / BY / NET
         tk.Checkbutton(cl_fr,text="C-L\nBY\nNET",variable=self.cl_by_net,bg=BG,
                        font=("Tahoma",7),justify="left",command=self._calc).pack(side="left",padx=(4,0))
