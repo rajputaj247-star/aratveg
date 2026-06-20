@@ -2688,8 +2688,9 @@ class KisanBill(Child):
         lines.append(drow("Net Amount", int(round(net_amt))))
         lines.append(SEP2)
 
+        INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
         if not thermal:
-            return "\n".join(lines)
+            return "\n".join(INDENT + l for l in lines)
 
         # ── TAKPATTI ──────────────────────────────────────────────────────
         def _wt(v):
@@ -2713,7 +2714,7 @@ class KisanBill(Child):
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
         tlines.append(SEP2)
         tlines.append("")
-        return "\n".join(tlines)
+        return "\n".join(INDENT + l for l in tlines)
 
     def _do_print(self, thermal=False):
         bill_text = self._build_receipt_text(thermal=thermal)
@@ -3879,7 +3880,8 @@ class VyapariBill(Child):
         lines.append(SEP2)
         if narration:
             lines.append(f"Note: {narration}")
-        bill_text = "\n".join(lines)
+        INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
+        bill_text = "\n".join(INDENT + l for l in lines)
         comp_name = get_company().get("name", COMP_NAME)
         def _direct(): _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
         def _html():   _html_system_print(bill_text, "Vyapari Bill", comp_name)
