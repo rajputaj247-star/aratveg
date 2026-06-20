@@ -3193,6 +3193,24 @@ class VyapariBill(Child):
         self._auto_load_kisan_bills()
         self.after(80, self._focus_bags_return)
 
+    def _auto_set_bags_return(self):
+        """Sum qty of bags whose type name contains 'vyapari' (case-insensitive)
+        across all linked kisan bills and put the total in BAGS RETURN."""
+        if not self.linked_bills:
+            return
+        conn = get_db()
+        total = 0
+        for b in self.linked_bills:
+            bid = b.get("id")
+            if bid:
+                for bag in conn.execute(
+                        "SELECT bag_type, qty FROM kisan_bill_bags WHERE bill_id=?", (bid,)).fetchall():
+                    if bag["bag_type"] and "vyapari" in bag["bag_type"].lower():
+                        total += 1   # each row = one bag
+        conn.close()
+        if total:
+            self.v["bags_return"].set(str(total))
+
     def _auto_load_kisan_bills(self, event=None):
         """Auto-fetch all kisan bills for selected vyapari on bill_date."""
         self.vcb.selection_clear(); self.vcb.icursor("end")
@@ -3214,7 +3232,10 @@ class VyapariBill(Child):
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
                               "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["net_amt"]}
                              for r in rows]
-        self._refresh_kbill_table(); self._calc()
+        self._refresh_kbill_table()
+        # Auto-fill BAGS RETURN from "vyapari" bag type qty across all linked bills
+        self._auto_set_bags_return()
+        self._calc()
 
     def _refresh_data(self):
         """Re-fetch vyapari list for selected date and reload linked kisan bills
