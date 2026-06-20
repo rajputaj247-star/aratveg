@@ -3746,7 +3746,8 @@ class VyapariBill(Child):
         lines.append(srow("Net Amount :", int(round(net_amt)), bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
-        return "\n".join(lines)
+        INDENT = "   "
+        return "\n".join(INDENT + l for l in lines)
 
     def _show_print_preview(self, bill_text, bill_no):
         """Open a print preview window for a given bill_text string."""
