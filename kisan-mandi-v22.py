@@ -286,7 +286,7 @@ def escpos_bytes(text, cut=True):
     data += ESC + b'a\x00'  # left align
     for line in text.split('\n'):
         data += line.encode('ascii', errors='replace') + b'\n'
-    data += b'\n\n\n'        # feed lines before cut
+    data += b'\n\n\n\n\n\n'      # feed ~half inch before cut
     if cut:
         data += GS + b'V\x00'  # full cut
     return data
