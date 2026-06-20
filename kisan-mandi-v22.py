@@ -3104,12 +3104,7 @@ class VyapariBill(Child):
                    _right_editable["less_amt"], e_ja, e_narr])
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
-        # Tab-key chain (independent of Enter chain):
-        # self.vcb has <Key>→break and FocusIn→_blur, so Tab on vcb never fires.
-        # After vyapari selection focus lands on 'top' frame (via _blur), so we
-        # bind Tab on 'top' to start the chain.
-        # top(Vyapari) → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
-        # Narration → Jaali Amt → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
+        # Tab-key chain: top(Vyapari) → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
         def _tab_to(w):
             def _do(e):
                 w.focus_set()
@@ -3123,9 +3118,6 @@ class VyapariBill(Child):
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
         _right_editable["less_amt"].bind("<Tab>",         _tab_to(top))
-        # Narration and Jaali Amt: Narration → Jaali Amt → CC% → … → top(Vyapari)
-        e_narr.bind("<Tab>",                              _tab_to(e_ja))
-        e_ja.bind("<Tab>",                                _tab_to(e_cc))
 
         lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
