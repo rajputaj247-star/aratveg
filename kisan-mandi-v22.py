@@ -1135,6 +1135,11 @@ class CompanyForm(Child):
         for i,(label,k,w) in enumerate(zip(labels,keys,widths)):
             frow(f,label,self.v[k],i,w=w,readonly=(k=="name"))
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         conn=get_db()
         try:
             conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=? WHERE id=1",
@@ -1273,6 +1278,11 @@ class PartyForm(tk.Toplevel):
         self.after(100, lambda: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
 
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         code=self.v["code"].get().strip().upper()
         name=self.v["name"].get().strip()
         if not name:
@@ -1363,6 +1373,11 @@ class QuickPartyDialog(tk.Toplevel):
         self.after(100,lambda:(self.name_entry.focus(),self.name_entry.icursor("end")))
 
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         name=self.name_var.get().strip()
         if not name:
             messagebox.showerror("Error","Party Name is required.",parent=self); return
@@ -1442,6 +1457,11 @@ class BagTypeMaster(Child):
             self.v["rate"].set(str(r["rate"])); self._editing=r["code"]
 
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name is required.",parent=self); return
         try: rate=float(self.v["rate"].get() or 0)
@@ -1477,6 +1497,11 @@ class BagTypeMaster(Child):
         if not s: return
         self.v["code"].set(s[0]); self.v["name"].set(s[1]); self.v["rate"].set(str(s[2])); self._editing=s[0]
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name required.",parent=self); return
         try: rate=float(self.v["rate"].get() or 0)
@@ -1562,6 +1587,11 @@ class ItemMaster(Child):
             self._editing=r["code"]
 
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Item Name is required.",parent=self); return
         gc=self.grp_map.get(self.v["group_code"].get(),"")
@@ -1644,6 +1674,11 @@ class VillageMaster(Child):
             self.v["kiraya_rate"].set(str(r["kiraya_rate"])); self._editing=r["code"]
 
     def _save(self):
+        if getattr(self,'_saving',False): return
+        self._saving=True
+        try: self._save_inner()
+        finally: self._saving=False
+    def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Village Name is required.",parent=self); return
         try: kr=float(self.v["kiraya_rate"].get() or 0)
@@ -2406,6 +2441,14 @@ class KisanBill(Child):
         return None
 
     def _save(self):
+        if getattr(self, '_saving', False): return
+        self._saving = True
+        try:
+            self._save_inner()
+        finally:
+            self._saving = False
+
+    def _save_inner(self):
         kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
         vc=self._resolve(self.v["vyapari"].get(),self.vyapari_map)
         if not kc: messagebox.showerror("Error","Select valid Kisan.",parent=self); return
@@ -3429,6 +3472,14 @@ class VyapariBill(Child):
             del self.linked_bills[idx]; self._refresh_kbill_table(); self._calc()
 
     def _save(self):
+        if getattr(self, '_saving', False): return
+        self._saving = True
+        try:
+            self._save_inner()
+        finally:
+            self._saving = False
+
+    def _save_inner(self):
         vs=self.v["vyapari"].get(); vc=self.vyapari_map.get(vs)
         if not vc:
             for k,v in self.vyapari_map.items():
