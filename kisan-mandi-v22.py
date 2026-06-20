@@ -4049,7 +4049,7 @@ class AamadResult(tk.Toplevel):
         date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
-        cols=("Sr","Bill No","Date","Kisan","Bags","Rate","Total Wt","Net Wt","Amount","Net Amt","Vyapari","CC","CL","Old Bal","Advance","Kiraya","Bhada","Item")
+        cols=("Sr","Bill No","Date","Kisan","Bags","Rate","Total Wt","Net Wt","Amount","Net Amt","Vyapari","CC","CL","Old Bal","Advance","Kiraya","Bhada","Less Wg","Item")
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -4095,7 +4095,7 @@ class AamadResult(tk.Toplevel):
                 r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
                 fn(r['amount']),fn(r['net_amt']),r["vname"],fn(cc),fn(cl),
                 fn(r["old_bal"]),fn(r["advance"]),fn(r["kiraya"]),fn(r["freight"]),
-                r["iname"]))
+                fn(r["less_wg"]),r["iname"]))
         hi_idx = set()
         if table_rows:
             hi_idx.add(len(table_rows))
@@ -4104,7 +4104,7 @@ class AamadResult(tk.Toplevel):
                 t_bags,"",fn(t_total_wg),fn(t_net_wg),
                 fn(t_amount),fn(round(t_net_amt,2)),"",fn(round(t_cc,2)),fn(round(t_cl,2)),
                 fn(round(t_old,2)),fn(round(t_adv,2)),
-                fn(round(t_kiraya,2)),fn(round(t_freight,2)),""))
+                fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
         wids=_auto_col_widths(cols, table_rows)
         self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
@@ -4152,7 +4152,7 @@ class AamadResult(tk.Toplevel):
 
         headers = ["S.No","Bill No","Date","Kisan Name","Bags","Rate",
                    "Total Wg","Net Wg","Amount","Net Amt","Vyapari Name","CC","CL",
-                   "Old Bal","Advance","Kiraya","Bhada","Item"]
+                   "Old Bal","Advance","Kiraya","Bhada","Less Wg","Item"]
 
         t_bags=t_twg=t_nwg=t_amt=t_net_amt=t_cc=t_cl=t_old=t_adv=t_kiraya=t_freight=0.0
         row_htmls = []
@@ -4170,7 +4170,7 @@ class AamadResult(tk.Toplevel):
                      fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
                      fn(r["amount"]), fn(r["net_amt"]), str(r["vname"] or ""),
                      fn(cc), fn(cl), fn(r["old_bal"]), fn(r["advance"]),
-                     fn(r["kiraya"]), fn(r["freight"]), str(r["iname"] or "")]
+                     fn(r["kiraya"]), fn(r["freight"]), fn(r["less_wg"]), str(r["iname"] or "")]
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
@@ -4179,7 +4179,7 @@ class AamadResult(tk.Toplevel):
                        fn(round(t_amt,2)), fn(round(t_net_amt,2)), "",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
                        fn(round(t_old,2)), fn(round(t_adv,2)),
-                       fn(round(t_kiraya,2)), fn(round(t_freight,2)), ""]
+                       fn(round(t_kiraya,2)), fn(round(t_freight,2)), "", ""]
         total_tds = "".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
         total_row = f'<tr class="total">{total_tds}</tr>'
 
