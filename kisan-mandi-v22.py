@@ -3105,7 +3105,11 @@ class VyapariBill(Child):
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         # Tab-key chain (independent of Enter chain):
-        # Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → back to Vyapari
+        # self.vcb has <Key>→break and FocusIn→_blur, so Tab on vcb never fires.
+        # After vyapari selection focus lands on 'top' frame (via _blur), so we
+        # bind Tab on 'top' to start the chain.
+        # top(Vyapari) → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
+        # Narration → Jaali Amt → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
         def _tab_to(w):
             def _do(e):
                 w.focus_set()
@@ -3113,13 +3117,13 @@ class VyapariBill(Child):
                 return "break"
             return _do
 
-        self.vcb.bind("<Tab>",                            _tab_to(e_cc))
+        top.bind("<Tab>",                                 _tab_to(e_cc))
         e_cc.bind("<Tab>",                                _tab_to(e_cl))
         e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
-        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self.vcb))
-        # Narration and Jaali Amt join the chain: Narration → Jaali Amt → CC% → … → Vyapari
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to(top))
+        # Narration and Jaali Amt: Narration → Jaali Amt → CC% → … → top(Vyapari)
         e_narr.bind("<Tab>",                              _tab_to(e_ja))
         e_ja.bind("<Tab>",                                _tab_to(e_cc))
 
