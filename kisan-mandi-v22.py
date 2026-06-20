@@ -21,7 +21,17 @@ elif '__compiled__' in dir():
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH  = os.path.join(BASE_DIR, "mandi_data.db")
+DB_PATH   = os.path.join(BASE_DIR, "mandi_data.db")
+ICON_PATH = os.path.join(BASE_DIR, "garlic.png")
+
+def _set_app_icon(win):
+    """Set garlic.png as window icon (works on Windows & Linux)."""
+    try:
+        img = tk.PhotoImage(file=ICON_PATH)
+        win.iconphoto(True, img)
+        win._icon_img = img  # prevent garbage collection
+    except Exception:
+        pass
 
 BG    = "#f0f0f0"
 CREAM = "#ffffcc"
@@ -4605,6 +4615,7 @@ class MainWindow(tk.Tk):
         self.title("Arat Vegitable")
         self.configure(bg=BG)
         self.geometry("1100x700")
+        _set_app_icon(self)
         try: self.state("zoomed")
         except: self.attributes("-zoomed",True)
         self._build_menu(); self._build_toolbar()
@@ -4796,6 +4807,7 @@ class LoginWindow(tk.Tk):
             ttk.Style(self).theme_use("clam")
         except Exception:
             pass
+        _set_app_icon(self)
         self.withdraw()  # hide root — only the login dialog should appear
         self._show_login()
 
