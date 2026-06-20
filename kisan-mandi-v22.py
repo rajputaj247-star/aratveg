@@ -2097,7 +2097,7 @@ class KisanBill(Child):
         self.sr_lbl.grid(row=1,column=0,padx=(4,2),sticky="w",pady=(0,2))
 
         # Weight entry
-        self.wt_entry=fld(bfr,self.v["weight"],w=7)
+        self.wt_entry=fld(bfr,self.v["weight"],w=7,bg=BG)
         self.wt_entry.grid(row=1,column=1,sticky="w",padx=4,pady=(0,2))
         self.wt_entry.bind("<Return>",lambda e:self._enter_weight())
         # Bag Type combobox
