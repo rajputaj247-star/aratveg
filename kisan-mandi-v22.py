@@ -2031,24 +2031,25 @@ class KisanBill(Child):
         self.rate_entry.bind("<Return>",lambda e:(self._calc(), self.wt_entry.focus()))
         self.rate_entry.bind("<KeyRelease>",lambda e:self._calc())
 
-        # Bag input row — dark header strip + input row
+        # Bag input row — dark header strip + input row (same frame/grid for alignment)
         bfr_wrap=tk.Frame(main,bg=KB,bd=1,relief="flat"); bfr_wrap.pack(fill="x",pady=(4,2))
-        bfr_hdr=tk.Frame(bfr_wrap,bg=KB); bfr_hdr.pack(fill="x",padx=2,pady=(2,0))
-        for ci,(htxt) in enumerate(["Sr.","Weight","Bag Type","Bag Rate"]):
-            tk.Label(bfr_hdr,text=htxt,bg=KB,fg="#ffffff",font=FN_B,padx=6).grid(row=0,column=ci,sticky="w")
-        bfr=tk.Frame(bfr_wrap,bg=KL); bfr.pack(fill="x",padx=2,pady=(0,2))
+        bfr=tk.Frame(bfr_wrap,bg=KL); bfr.pack(fill="x",padx=2,pady=2)
+
+        # Header labels — row 0, same columns as inputs below
+        for ci, htxt in enumerate(["Sr.","Weight","Bag Type","Bag Rate"]):
+            tk.Label(bfr,text=htxt,bg=KB,fg="#ffffff",font=FN_B).grid(row=0,column=ci,sticky="w",padx=4,pady=(2,0))
 
         # Sr. counter label
         self.sr_lbl=tk.Label(bfr,text="01",bg=KL,fg=KB,font=FN_B,width=3)
-        self.sr_lbl.grid(row=1,column=0,padx=(4,2),sticky="w")
+        self.sr_lbl.grid(row=1,column=0,padx=(4,2),sticky="w",pady=(0,2))
 
         # Weight entry
         self.wt_entry=fld(bfr,self.v["weight"],w=7)
-        self.wt_entry.grid(row=1,column=1,sticky="w",padx=4)
+        self.wt_entry.grid(row=1,column=1,sticky="w",padx=4,pady=(0,2))
         self.wt_entry.bind("<Return>",lambda e:self._enter_weight())
         # Bag Type combobox
         self.bag_cb=ttk.Combobox(bfr,textvariable=self.v["bag"],values=self.bag_list,width=14,font=FN)
-        self.bag_cb.grid(row=1,column=2,sticky="w",padx=4)
+        self.bag_cb.grid(row=1,column=2,sticky="w",padx=4,pady=(0,2))
         self.bag_cb.bind("<Button-1>",lambda e:self.bag_cb.event_generate('<Down>'))
         self.bag_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.bag_cb.selection_clear(),
@@ -2059,13 +2060,13 @@ class KisanBill(Child):
         # Bag Rate entry — read-only, auto-filled from bag type
         self.br_entry=fld(bfr,self.v["bag_rate"],w=8)
         self.br_entry.config(state="readonly")
-        self.br_entry.grid(row=1,column=3,sticky="w",padx=4)
+        self.br_entry.grid(row=1,column=3,sticky="w",padx=4,pady=(0,2))
 
         # A and R buttons — accent green / soft red
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
-                  bg=KA,fg="#000000",cursor="hand2",relief="flat"); self._btn_add.grid(row=1,column=4,padx=4)
+                  bg=KA,fg="#000000",cursor="hand2",relief="flat"); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
         self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
-                  bg="#cc3333",fg=WHITE,cursor="hand2",relief="flat"); self._btn_rem.grid(row=1,column=5,padx=2)
+                  bg="#cc3333",fg=WHITE,cursor="hand2",relief="flat"); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
 
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
