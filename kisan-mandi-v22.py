@@ -2190,7 +2190,8 @@ class KisanBill(Child):
     def _bag_sel(self,e=None):
         name=self.v["bag"].get()
         if name in self.bag_map:
-            self.v["bag_rate"].set(str(self.bag_map[name]["rate"]))
+            r = float(self.bag_map[name]["rate"])
+            self.v["bag_rate"].set(str(int(r)) if r == int(r) else str(r))
         # rate is auto-filled; add immediately
         self.after(50, self._add_bag)
 
