@@ -1137,8 +1137,8 @@ class CompanyForm(Child):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         conn=get_db()
         try:
@@ -1280,8 +1280,8 @@ class PartyForm(tk.Toplevel):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper()
         name=self.v["name"].get().strip()
@@ -1375,8 +1375,8 @@ class QuickPartyDialog(tk.Toplevel):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.name_var.get().strip()
         if not name:
@@ -1459,8 +1459,8 @@ class BagTypeMaster(Child):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name is required.",parent=self); return
@@ -1499,8 +1499,8 @@ class BagTypeMaster(Child):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name required.",parent=self); return
@@ -1589,8 +1589,8 @@ class ItemMaster(Child):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Item Name is required.",parent=self); return
@@ -1676,8 +1676,8 @@ class VillageMaster(Child):
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
-        try: self._save_inner()
-        finally: self._saving=False
+        self._save_inner()
+        self.after(300, lambda: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Village Name is required.",parent=self); return
@@ -2443,10 +2443,8 @@ class KisanBill(Child):
     def _save(self):
         if getattr(self, '_saving', False): return
         self._saving = True
-        try:
-            self._save_inner()
-        finally:
-            self._saving = False
+        self._save_inner()
+        self.after(300, lambda: setattr(self, '_saving', False))
 
     def _save_inner(self):
         kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
@@ -3474,10 +3472,8 @@ class VyapariBill(Child):
     def _save(self):
         if getattr(self, '_saving', False): return
         self._saving = True
-        try:
-            self._save_inner()
-        finally:
-            self._saving = False
+        self._save_inner()
+        self.after(300, lambda: setattr(self, '_saving', False))
 
     def _save_inner(self):
         vs=self.v["vyapari"].get(); vc=self.vyapari_map.get(vs)
