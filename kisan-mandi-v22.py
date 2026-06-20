@@ -4456,7 +4456,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
-        cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt")
+        cols=("Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt","Jaali Amt","Item")
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -4466,7 +4466,12 @@ class VyapariPurchaseResult(tk.Toplevel):
         q="""SELECT vb.bill_no,vb.bill_date,p.name,vb.total_bags,vb.bags_return,vb.net_bags,
             vb.total_wg,vb.net_wg,vb.amount,vb.cc_amt,vb.cl_amt,vb.net_amt,
             vb.cc_amt_pct,vb.cl_amt_pct,vb.vardana,vb.mandi_tax,vb.other_charges,
-            vb.total_amt,vb.less_amt,vb.jaali_amt
+            vb.total_amt,vb.less_amt,vb.jaali_amt,
+            (SELECT GROUP_CONCAT(DISTINCT i.name)
+             FROM vyapari_bill_items vbi
+             JOIN kisan_bills kb ON vbi.kisan_bill_id=kb.id
+             JOIN items i ON kb.item_code=i.code
+             WHERE vbi.vbill_id=vb.id) as item_name
             FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE 1=1"""
         params=[]
         if not all_dates:
@@ -4484,7 +4489,7 @@ class VyapariPurchaseResult(tk.Toplevel):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.2f}".rstrip("0").rstrip(".")
         table_rows=[]
         t_bags=0; t_cc=0.0; t_cl=0.0; t_vardana=0.0; t_mandi=0.0
-        t_other=0.0; t_less=0.0; t_net_amt=0.0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0
+        t_other=0.0; t_less=0.0; t_net_amt=0.0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_jaali=0.0
         for i,r in enumerate(self._rows):
             t_bags+=int(r["total_bags"] or 0)
             t_total_wg+=float(r["total_wg"] or 0); t_net_wg+=float(r["net_wg"] or 0)
@@ -4495,12 +4500,14 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_other+=float(r["other_charges"] or 0)
             t_less+=float(r["less_amt"] or 0)
             t_net_amt+=float(r["net_amt"] or 0)
+            t_jaali+=float(r["jaali_amt"] or 0)
             table_rows.append((
                 i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                 r["total_bags"], fn(r["net_amt"]),
                 fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
-                fn(r["cc_amt"]), fn(r["cl_amt"]), fn(r["vardana"]),
-                fn(r["mandi_tax"]), fn(r["other_charges"]), fn(r["less_amt"])))
+                fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
+                fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
+                fn(r["jaali_amt"] or 0), r["item_name"] or ""))
         hi_idx=set()
         if table_rows:
             hi_idx.add(len(table_rows))
@@ -4508,7 +4515,8 @@ class VyapariPurchaseResult(tk.Toplevel):
                 "","","","TOTAL :", t_bags, fn(round(t_net_amt,2)),
                 fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
-                fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))))
+                fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
+                fn(round(t_jaali,2)), ""))
 
         wids=_auto_col_widths(cols, table_rows)
         self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
@@ -4554,9 +4562,9 @@ class VyapariPurchaseResult(tk.Toplevel):
             except: return str(v) if v is not None else ""
 
         headers=["S.No","Bill No","Date","Vyapari","T.Bags",
-                 "Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt"]
+                 "Net Amt","Total Wg","Net Wg","Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt","Jaali Amt","Item"]
 
-        t_bags=0; t_cc=t_cl=t_vard=t_mandi=t_other=t_less=t_net=t_twg=t_nwg=t_amt=0.0
+        t_bags=0; t_cc=t_cl=t_vard=t_mandi=t_other=t_less=t_net=t_twg=t_nwg=t_amt=t_jaali=0.0
 
         row_htmls=[]
         for i,r in enumerate(rows,1):
@@ -4569,18 +4577,21 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_other+=float(r["other_charges"] or 0)
             t_less+=float(r["less_amt"] or 0)
             t_net+=float(r["net_amt"] or 0)
+            t_jaali+=float(r["jaali_amt"] or 0)
             cells=[i, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                    r["total_bags"], fn(r["net_amt"]),
                    fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
-                   fn(r["cc_amt"]), fn(r["cl_amt"]), fn(r["vardana"]),
-                   fn(r["mandi_tax"]), fn(r["other_charges"]), fn(r["less_amt"])]
+                   fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
+                   fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
+                   fn(r["jaali_amt"] or 0), r["item_name"] or ""]
             tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
         total_cells=["","","","TOTAL :", t_bags, fn(round(t_net,2)),
                      fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)),
                      fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vard,2)),
-                     fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2))]
+                     fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
+                     fn(round(t_jaali,2)), ""]
         total_tds="".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
         total_row=f'<tr class="total">{total_tds}</tr>'
 
