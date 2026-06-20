@@ -3017,7 +3017,9 @@ class VyapariBill(Child):
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
         cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
         wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
-        self.kbill_tbl=Table(kbox,cols1,wids1,height=4); self.kbill_tbl.pack(fill="x",expand=False)
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=4)
+        self.kbill_tbl._ODD_BG=BG; self.kbill_tbl._cv.config(bg=BG)
+        self.kbill_tbl.pack(fill="x",expand=False)
 
         # ── rows 1-8: form fields directly in left grid ───────────────
         # Left column fields (col 0 label, col 1 value) — rows 1-6
@@ -3151,6 +3153,7 @@ class VyapariBill(Child):
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
         wids_kd={"Weight":65,"BagType":75,"Bag_Rate":65,"KTrnNo":75,"Kisan":120}
         self.kdetail_tbl=Table(right,cols_kd,wids_kd,height=1)
+        self.kdetail_tbl._ODD_BG=BG; self.kdetail_tbl._cv.config(bg=BG)
         self.kdetail_tbl.pack(fill="both",expand=True,padx=2,pady=(2,0))
 
         self.vardana_lbl=tk.Label(right,text="VARDANA AMT. : 0",bg=BG,fg=LBL,
@@ -3160,6 +3163,7 @@ class VyapariBill(Child):
         cols_bg=("BagType","BagsQty","BagsAmt","BagsWg")
         wids_bg={"BagType":90,"BagsQty":65,"BagsAmt":80,"BagsWg":70}
         self.bags_sum_tbl=Table(right,cols_bg,wids_bg,height=2)
+        self.bags_sum_tbl._ODD_BG=BG; self.bags_sum_tbl._cv.config(bg=BG)
         self.bags_sum_tbl.pack(fill="x",expand=False,padx=2,pady=(0,2))
 
         self._edit_mode=True
