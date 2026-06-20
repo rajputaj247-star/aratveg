@@ -2015,13 +2015,35 @@ class KisanBill(Child):
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
         self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150,_vyapari_hide_drop))
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
-        self.vyapari_cb.bind("<<ComboboxSelected>>",lambda e:(
-            self.vyapari_cb.selection_clear(),
-            self.vyapari_cb.icursor("end"),
-            self.vyapari_cb.__setitem__("values",self.vyapari_list),
-            _vyapari_hide_drop(),
-            self.rate_entry.focus(),
-            self.rate_entry.selection_range(0,"end")))
+        def _on_vyapari_selected(e):
+            self.vyapari_cb.selection_clear()
+            self.vyapari_cb.icursor("end")
+            self.vyapari_cb["values"] = self.vyapari_list
+            _vyapari_hide_drop()
+            # Check if a vyapari bill already exists for this vyapari on the current date
+            vs = self.v["vyapari"].get()
+            vc = self.vyapari_map.get(vs)
+            if vc:
+                try:
+                    parsed = parse_date(self.v["trn_date"].get().strip())
+                    conn = get_db()
+                    exists = conn.execute(
+                        "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=? LIMIT 1",
+                        (vc, parsed)).fetchone()
+                    conn.close()
+                    if exists:
+                        self.bell()
+                        messagebox.showwarning(
+                            "Already Billed",
+                            f"Vyapari bill already created for\n'{vs.rstrip(', .')}'\non {self.v['trn_date'].get()}.",
+                            parent=self)
+                        self.v["vyapari"].set("")
+                        return
+                except Exception:
+                    pass
+            self.rate_entry.focus()
+            self.rate_entry.selection_range(0, "end")
+        self.vyapari_cb.bind("<<ComboboxSelected>>", _on_vyapari_selected)
         tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
 
         # Row 3: Rate
