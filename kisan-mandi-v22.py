@@ -1821,76 +1821,8 @@ class KisanBill(Child):
         klbl(top,"Trn. No.").grid(row=0,column=0,sticky="e",padx=3,pady=2)
         fld(top,self.v["trn_no"],w=10,readonly=True).grid(row=0,column=1,sticky="w",padx=2)
         klbl(top,"Trn. Date").grid(row=0,column=2,sticky="e",padx=3)
-        _date_frm=tk.Frame(top,bg=KL); _date_frm.grid(row=0,column=3,sticky="w",padx=2)
-        _date_e = fld(_date_frm,self.v["trn_date"],w=12)
-        _date_e.pack(side="left")
-        def _open_cal():
-            import calendar as _cal
-            try: cur=parse_date(self.v["trn_date"].get())
-            except: cur=date.today()
-            _state={"m":cur.month,"y":cur.year}
-            pop=tk.Toplevel(self)
-            pop.overrideredirect(True)
-            pop.configure(bg="white",relief="solid",bd=1)
-            x=_cal_btn.winfo_rootx(); y=_cal_btn.winfo_rooty()+_cal_btn.winfo_height()+2
-            pop.geometry(f"+{x}+{y}")
-            HDR="#1565c0"
-            outer=tk.Frame(pop,bg="white",padx=4,pady=4); outer.pack()
-            nav=tk.Frame(outer,bg=HDR); nav.pack(fill="x",pady=(0,3))
-            tk.Button(nav,text=" < ",command=lambda:_prev(),bg=HDR,fg="white",
-                      font=("Tahoma",9,"bold"),relief="flat",bd=0,cursor="hand2").pack(side="left")
-            lbl_m=tk.Label(nav,text="",bg=HDR,fg="white",font=("Tahoma",9,"bold"),width=14)
-            lbl_m.pack(side="left",expand=True)
-            tk.Button(nav,text=" > ",command=lambda:_next(),bg=HDR,fg="white",
-                      font=("Tahoma",9,"bold"),relief="flat",bd=0,cursor="hand2").pack(side="right")
-            cal_f=tk.Frame(outer,bg="white"); cal_f.pack()
-            def _draw():
-                for w in cal_f.winfo_children(): w.destroy()
-                m,y=_state["m"],_state["y"]
-                lbl_m.config(text=date(y,m,1).strftime("%B %Y"))
-                for c,d2 in enumerate(["Su","Mo","Tu","We","Th","Fr","Sa"]):
-                    tk.Label(cal_f,text=d2,bg=HDR,fg="white",font=("Tahoma",8,"bold"),
-                             width=3,pady=2).grid(row=0,column=c,padx=1,pady=1)
-                first_col=(_cal.monthrange(y,m)[0]+1)%7
-                days_in=_cal.monthrange(y,m)[1]
-                td=date.today()
-                for day in range(1,days_in+1):
-                    pos=first_col+day-1
-                    col=pos%7; row=pos//7+1
-                    this=date(y,m,day)
-                    if this==cur: bg,fg=HDR,"white"
-                    elif this==td: bg,fg="#e3f2fd",HDR
-                    else: bg,fg="white","black"
-                    b=tk.Label(cal_f,text=str(day),bg=bg,fg=fg,
-                               font=("Tahoma",8),width=3,pady=2,cursor="hand2")
-                    b.grid(row=row,column=col,padx=1,pady=1)
-                    b.bind("<Button-1>",lambda e,d3=this:(
-                        self.v["trn_date"].set(d3.strftime("%d-%m-%Y")),
-                        pop.destroy()))
-                    b.bind("<Enter>",lambda e,w=b,ob=bg:w.config(bg="#bbdefb"))
-                    b.bind("<Leave>",lambda e,w=b,ob=bg:w.config(bg=ob))
-            def _prev():
-                if _state["m"]==1: _state["m"]=12; _state["y"]-=1
-                else: _state["m"]-=1
-                _draw()
-            def _next():
-                if _state["m"]==12: _state["m"]=1; _state["y"]+=1
-                else: _state["m"]+=1
-                _draw()
-            _draw()
-            pop.bind("<Escape>",lambda e:pop.destroy())
-            pop.focus_set()
-            # close when clicking outside
-            def _check_outside(e):
-                if not pop.winfo_exists(): return
-                wx,wy,ww,wh=pop.winfo_rootx(),pop.winfo_rooty(),pop.winfo_width(),pop.winfo_height()
-                if not (wx<=e.x_root<=wx+ww and wy<=e.y_root<=wy+wh):
-                    pop.destroy()
-            pop.bind_all("<Button-1>",_check_outside,add=True)
-            pop.bind("<Destroy>",lambda e:pop.unbind_all("<Button-1>") if pop.winfo_exists() else None)
-        _cal_btn=tk.Button(_date_frm,text="v",command=_open_cal,font=("Tahoma",8,"bold"),
-                           bg=KL,fg=KB,relief="raised",bd=1,cursor="hand2",padx=2,pady=0)
-        _cal_btn.pack(side="left",padx=(2,0))
+        _date_e = fld(top,self.v["trn_date"],w=12)
+        _date_e.grid(row=0,column=3,sticky="w",padx=2)
         _date_e.bind("<Return>", lambda e: self.kisan_cb.focus())
         self.v["trn_date"].trace_add("write",
             lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
