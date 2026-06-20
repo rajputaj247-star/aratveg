@@ -2057,10 +2057,10 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
 
-        # Bag Rate entry — read-only, auto-filled from bag type
-        self.br_entry=fld(bfr,self.v["bag_rate"],w=8)
-        self.br_entry.config(state="readonly")
+        # Bag Rate entry — permanently read-only, auto-filled from bag type selection
+        self.br_entry=fld(bfr,self.v["bag_rate"],w=8,readonly=True)
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4,pady=(0,2))
+        self.br_entry.bind("<Key>", lambda e: "break")  # block any key input
 
         # A and R buttons — gray like toolbar
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
