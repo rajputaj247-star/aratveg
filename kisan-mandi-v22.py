@@ -2923,7 +2923,7 @@ class VyapariBill(Child):
         split.columnconfigure(0,weight=0)
         split.columnconfigure(1,weight=1)
         split.rowconfigure(0,weight=1)
-        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(10,4))
+        left=tk.Frame(split,bg=BG); left.grid(row=0,column=0,sticky="ns",padx=(20,4))
         right=tk.Frame(split,bg=BG); right.grid(row=0,column=1,sticky="nsew")
 
         # left uses grid for BOTH kbox (row 0) and form rows (rows 1-8) so that
@@ -2988,7 +2988,8 @@ class VyapariBill(Child):
         cc_fr=tk.Frame(left,bg=BG); cc_fr.grid(row=2,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
         e_cc=fld(cc_fr,self.v["cc_amt_pct"],w=4); e_cc.pack(side="left")
         e_cc.bind("<FocusOut>",lambda e:self._calc()); e_cc.bind("<KeyRelease>",lambda e:self._calc())
-        fld(cc_fr,self.v["cc_amt"],w=7,readonly=True).pack(side="left",padx=(3,0))
+        tk.Label(cc_fr,text="%",bg=BG,font=VB_FN).pack(side="left",padx=(2,2))
+        fld(cc_fr,self.v["cc_amt"],w=7,readonly=True).pack(side="left")
         self._vb_editable.append(e_cc)
 
         lbl(left,"CL Amt",font=VB_FN).grid(row=3,column=2,sticky="e",padx=(4,2),pady=2)
