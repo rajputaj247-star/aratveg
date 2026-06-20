@@ -4311,38 +4311,19 @@ class AamadResult(tk.Toplevel):
         date_line = (f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                      if not self._all_dates else '')
 
-        ROWS_PER_PAGE = 8
-        pages = []
-        for start in range(0, len(row_htmls), ROWS_PER_PAGE):
-            chunk = row_htmls[start:start+ROWS_PER_PAGE]
-            is_last = (start + ROWS_PER_PAGE >= len(row_htmls))
-            page_no = start // ROWS_PER_PAGE + 1
-            total_pages = (len(row_htmls) + ROWS_PER_PAGE - 1) // ROWS_PER_PAGE
-            pages.append(
-                f'<div class="page">'
-                f'<div class="page-header"><div class="reg-title">Aamad Register</div>{date_line}</div>'
-                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
-                + "\n".join(chunk)
-                + (total_row if is_last else "")
-                + f'</tbody></table>'
-                f'<div class="page-footer">Page {page_no} of {total_pages}</div>'
-                f'</div>'
-            )
-
         html = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>
   @media print {{
-    @page {{ size: landscape; margin: 3mm; }}
-    .page {{ page-break-after: always; }}
-    .page:last-child {{ page-break-after: avoid; }}
+    @page {{ size: landscape; margin: 6mm; }}
+    thead {{ display: table-header-group; }}
+    tfoot {{ display: table-footer-group; }}
+    tr {{ page-break-inside: avoid; }}
   }}
-  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 0; padding: 0; }}
-  .page {{ padding: 2mm; }}
+  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 4mm; padding: 0; }}
   .page-header {{ text-align: center; margin-bottom: 3mm; }}
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
-  .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
@@ -4351,7 +4332,11 @@ class AamadResult(tk.Toplevel):
 </style>
 </head>
 <body>
-{"".join(reversed(pages))}
+<div class="page-header"><div class="reg-title">Aamad Register</div>{date_line}</div>
+<table>
+  <thead><tr>{header_html}</tr></thead>
+  <tbody>{"".join(row_htmls)}{total_row}</tbody>
+</table>
 <script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
 </body></html>"""
 
@@ -4723,38 +4708,19 @@ class VyapariPurchaseResult(tk.Toplevel):
         date_line=(f'<div class="reg-date">from Date {_html.escape(self._d1)} to {_html.escape(self._d2)}</div>'
                    if not self._all_dates else '')
 
-        ROWS_PER_PAGE=8
-        pages=[]
-        for start in range(0,len(row_htmls),ROWS_PER_PAGE):
-            chunk=row_htmls[start:start+ROWS_PER_PAGE]
-            is_last=(start+ROWS_PER_PAGE>=len(row_htmls))
-            page_no=start//ROWS_PER_PAGE+1
-            total_pages=(len(row_htmls)+ROWS_PER_PAGE-1)//ROWS_PER_PAGE
-            pages.append(
-                f'<div class="page">'
-                f'<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>'
-                f'<table><thead><tr>{header_html}</tr></thead><tbody>'
-                +"\n".join(chunk)
-                +(total_row if is_last else "")
-                +f'</tbody></table>'
-                f'<div class="page-footer">Page {page_no} of {total_pages}</div>'
-                f'</div>'
-            )
-
         html=f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>
   @media print {{
-    @page {{ size: landscape; margin: 3mm; }}
-    .page {{ page-break-after: always; }}
-    .page:last-child {{ page-break-after: avoid; }}
+    @page {{ size: landscape; margin: 6mm; }}
+    thead {{ display: table-header-group; }}
+    tfoot {{ display: table-footer-group; }}
+    tr {{ page-break-inside: avoid; }}
   }}
-  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 0; padding: 0; }}
-  .page {{ padding: 2mm; }}
+  body {{ font-family: Arial, sans-serif; font-size: 7pt; margin: 4mm; padding: 0; }}
   .page-header {{ text-align: center; margin-bottom: 3mm; }}
   .reg-title {{ font-size: 13pt; font-weight: bold; text-decoration: underline; }}
   .reg-date {{ font-size: 8pt; margin-top: 1mm; }}
-  .page-footer {{ text-align: right; font-size: 7pt; color: #555; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1px solid #333; padding: 1px 3px; white-space: nowrap; text-align: center; }}
   th {{ background: white; color: black; font-size: 6.5pt; font-weight: bold; }}
@@ -4763,8 +4729,12 @@ class VyapariPurchaseResult(tk.Toplevel):
 </style>
 </head>
 <body>
-{"".join(reversed(pages))}
-<script>window.onload=function(){{window.print();}}</script>
+<div class="page-header"><div class="reg-title">Vyapari Purchase Register</div>{date_line}</div>
+<table>
+  <thead><tr>{header_html}</tr></thead>
+  <tbody>{"".join(row_htmls)}{total_row}</tbody>
+</table>
+<script>window.onload=function(){{setTimeout(function(){{window.print();}},400);}}</script>
 </body></html>"""
 
         tmp=tempfile.NamedTemporaryFile(mode="w",suffix=".html",delete=False,
