@@ -2399,7 +2399,7 @@ class KisanBill(Child):
             kiraya=round(kr_rate / 100 * total_wg, 2)
             self.v["kiraya"].set(fmtv(kiraya))
             freight=float(self.v["freight"].get() or 0)
-            net=round(t_amount+old_bal-advance-kiraya-freight,2)
+            net=round(t_amount-old_bal-advance-kiraya-freight,2)
             self.v["net_amt"].set(int(round(net)))
         except: pass
 
@@ -2471,7 +2471,7 @@ class KisanBill(Child):
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
             kiraya=round(kr_rate / 100 * tot_wg, 2)
             freight=float(self.v["freight"].get() or 0)
-            net=round(t_amount+old_bal-advance-kiraya-freight,2)
+            net=round(t_amount-old_bal-advance-kiraya-freight,2)
             ic=self.item_map.get(self.v["item"].get(),"")
             td=parse_date(self.v["trn_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
