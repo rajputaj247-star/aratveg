@@ -4049,7 +4049,7 @@ class AamadResult(tk.Toplevel):
         date_txt=(f"from Date  {d1}  to  {d2}") if not all_dates else "All Dates"
         tk.Label(hf,text=date_txt,font=("Tahoma",9),bg=BG,fg="#333333").pack(pady=(1,4))
 
-        cols=("Sr","Bill No","Date","Kisan","Item","Bags","Rate","Total Wt","Net Wt","Amount","Vyapari","CC","CL","Old Bal","Advance")
+        cols=("Sr","Bill No","Date","Kisan","Bags","Rate","Total Wt","Net Wt","Amount","Net Amt","Vyapari","CC","CL","Old Bal","Advance","Kiraya","Bhada","Less Wg","Item")
 
         sb=tk.Frame(self,bg=CREAM,pady=3); sb.pack(fill="x",side="bottom")
         self.tv_lbl=tk.StringVar()
@@ -4079,27 +4079,32 @@ class AamadResult(tk.Toplevel):
         def fn(v):
             v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         table_rows=[]
-        t_bags=0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_cc=0.0; t_cl=0.0; t_old=0.0; t_adv=0.0
+        t_bags=0; t_total_wg=0.0; t_net_wg=0.0; t_amount=0.0; t_net_amt=0.0
+        t_cc=0.0; t_cl=0.0; t_old=0.0; t_adv=0.0; t_kiraya=0.0; t_freight=0.0
         for i,r in enumerate(self._rows):
             cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
             cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
             t_bags+=r["total_bags"]; t_total_wg+=float(r["total_wg"] or 0)
             t_net_wg+=float(r["net_wg"] or 0); t_amount+=float(r["amount"] or 0)
+            t_net_amt+=float(r["net_amt"] or 0)
             t_cc+=cc; t_cl+=cl
             t_old+=float(r["old_bal"] or 0); t_adv+=float(r["advance"] or 0)
+            t_kiraya+=float(r["kiraya"] or 0); t_freight+=float(r["freight"] or 0)
             table_rows.append((
-                i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["iname"],
+                i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],
                 r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
-                fn(r['amount']),r["vname"],fn(cc),fn(cl),
-                fn(r["old_bal"]),fn(r["advance"])))
+                fn(r['amount']),fn(r['net_amt']),r["vname"],fn(cc),fn(cl),
+                fn(r["old_bal"] or 0),fn(r["advance"] or 0),fn(r["kiraya"] or 0),fn(r["freight"] or 0),
+                fn(r["less_wg"] or 0),r["iname"]))
         hi_idx = set()
         if table_rows:
             hi_idx.add(len(table_rows))
             table_rows.append((
-                "","","","TOTAL :","",
+                "","","","TOTAL :",
                 t_bags,"",fn(t_total_wg),fn(t_net_wg),
-                fn(t_amount),"",fn(round(t_cc,2)),fn(round(t_cl,2)),
-                fn(round(t_old,2)),fn(round(t_adv,2))))
+                fn(t_amount),fn(round(t_net_amt,2)),"",fn(round(t_cc,2)),fn(round(t_cl,2)),
+                fn(round(t_old,2)),fn(round(t_adv,2)),
+                fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
         wids=_auto_col_widths(cols, table_rows)
         self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
@@ -4145,32 +4150,36 @@ class AamadResult(tk.Toplevel):
                 return f"{f:.2f}".rstrip("0").rstrip(".")
             except: return str(v) if v is not None else ""
 
-        headers = ["S.No","Bill No","Date","Kisan Name","Item","Bags","Rate",
-                   "Total Wg","Net Wg","Amount","Vyapari Name","CC","CL",
-                   "Old Bal","Advance"]
+        headers = ["S.No","Bill No","Date","Kisan Name","Bags","Rate",
+                   "Total Wg","Net Wg","Amount","Net Amt","Vyapari Name","CC","CL",
+                   "Old Bal","Advance","Kiraya","Bhada","Less Wg","Item"]
 
-        t_bags=t_twg=t_nwg=t_amt=t_cc=t_cl=t_old=t_adv=0.0
+        t_bags=t_twg=t_nwg=t_amt=t_net_amt=t_cc=t_cl=t_old=t_adv=t_kiraya=t_freight=0.0
         row_htmls = []
         for i, r in enumerate(rows, 1):
             cc = round(float(r["amount"] or 0) * float(r["cc_pct"] or 0) / 100, 2)
             cl = round(float(r["total_wg"] or 0) * float(r["cl_rate"] or 0) / 100, 2)
-            t_bags += int(r["total_bags"] or 0)
-            t_twg  += float(r["total_wg"] or 0);  t_nwg += float(r["net_wg"] or 0)
-            t_amt  += float(r["amount"] or 0);     t_cc  += cc;  t_cl += cl
-            t_old  += float(r["old_bal"] or 0);    t_adv += float(r["advance"] or 0)
+            t_bags    += int(r["total_bags"] or 0)
+            t_twg     += float(r["total_wg"] or 0);   t_nwg     += float(r["net_wg"] or 0)
+            t_amt     += float(r["amount"] or 0);      t_net_amt += float(r["net_amt"] or 0)
+            t_cc      += cc;                           t_cl      += cl
+            t_old     += float(r["old_bal"] or 0);     t_adv     += float(r["advance"] or 0)
+            t_kiraya  += float(r["kiraya"] or 0);      t_freight += float(r["freight"] or 0)
             cells = [str(i), str(r["trn_no"]), fmt_date(r["trn_date"]),
-                     str(r["kname"] or ""), str(r["iname"] or ""), str(r["total_bags"]),
+                     str(r["kname"] or ""), str(r["total_bags"]),
                      fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
-                     fn(r["amount"]), str(r["vname"] or ""), fn(cc), fn(cl),
-                     fn(r["old_bal"]), fn(r["advance"])]
+                     fn(r["amount"]), fn(r["net_amt"]), str(r["vname"] or ""),
+                     fn(cc), fn(cl), fn(r["old_bal"]), fn(r["advance"]),
+                     fn(r["kiraya"] or 0), fn(r["freight"] or 0), fn(r["less_wg"] or 0), str(r["iname"] or "")]
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
-        # 15 columns: S.No, Bill No, Date, Kisan Name, Item, Bags, Rate, Total Wg, Net Wg, Amount, Vyapari Name, CC, CL, Old Bal, Advance
-        total_cells = ["","","","TOTAL :","", fn(t_bags), "",
-                       fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)), "",
+        total_cells = ["","","","TOTAL :", fn(t_bags), "",
+                       fn(round(t_twg,2)), fn(round(t_nwg,2)),
+                       fn(round(t_amt,2)), fn(round(t_net_amt,2)), "",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
-                       fn(round(t_old,2)), fn(round(t_adv,2))]
+                       fn(round(t_old,2)), fn(round(t_adv,2)),
+                       fn(round(t_kiraya,2)), fn(round(t_freight,2)), "", ""]
         total_tds = "".join(f"<td><b>{_html.escape(str(c))}</b></td>" for c in total_cells)
         total_row = f'<tr class="total">{total_tds}</tr>'
 
