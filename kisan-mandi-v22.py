@@ -2136,7 +2136,7 @@ class KisanBill(Child):
         self.wt_entry.grid(row=1,column=1,sticky="w",padx=4,pady=(0,2))
         self.wt_entry.bind("<Return>",lambda e:self._enter_weight())
         # Bag Type combobox
-        self.bag_cb=ttk.Combobox(bfr,textvariable=self.v["bag"],values=self.bag_list,width=14,font=FN)
+        self.bag_cb=ttk.Combobox(bfr,textvariable=self.v["bag"],values=self.bag_list,width=14,font=FN,state="readonly")
         self.bag_cb.grid(row=1,column=2,sticky="w",padx=4,pady=(0,2))
         self.bag_cb.bind("<Button-1>",lambda e:self.bag_cb.event_generate('<Down>'))
         self.bag_cb.bind("<<ComboboxSelected>>",lambda e:(
