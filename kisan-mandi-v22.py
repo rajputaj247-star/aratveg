@@ -2035,9 +2035,9 @@ class KisanBill(Child):
         bfr_wrap=tk.Frame(main,bg=KB,bd=1,relief="flat"); bfr_wrap.pack(fill="x",pady=(4,2))
         bfr=tk.Frame(bfr_wrap,bg=KL); bfr.pack(fill="x",padx=2,pady=2)
 
-        # Header labels — row 0, same columns as inputs below
+        # Header labels — row 0, blue background like toolbar
         for ci, htxt in enumerate(["Sr.","Weight","Bag Type","Bag Rate"]):
-            tk.Label(bfr,text=htxt,bg=KB,fg="#ffffff",font=FN_B).grid(row=0,column=ci,sticky="w",padx=4,pady=(2,0))
+            tk.Label(bfr,text=htxt,bg=BLUE,fg="#ffffff",font=FN_B).grid(row=0,column=ci,sticky="ew",padx=1,pady=(2,0))
 
         # Sr. counter label
         self.sr_lbl=tk.Label(bfr,text="01",bg=KL,fg=KB,font=FN_B,width=3)
@@ -2062,11 +2062,11 @@ class KisanBill(Child):
         self.br_entry.config(state="readonly")
         self.br_entry.grid(row=1,column=3,sticky="w",padx=4,pady=(0,2))
 
-        # A and R buttons — accent green / soft red
+        # A and R buttons — gray like toolbar
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
-                  bg=KA,fg="#000000",cursor="hand2",relief="flat"); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
+                  bg=BTN,fg="#000000",cursor="hand2",relief="raised",bd=2); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
         self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
-                  bg="#cc3333",fg=WHITE,cursor="hand2",relief="flat"); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
+                  bg=BTN,fg="#000000",cursor="hand2",relief="raised",bd=2); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
 
         # Split pane
         split=tk.Frame(main,bg=KL); split.pack(fill="both",expand=True,pady=2)
