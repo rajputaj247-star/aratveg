@@ -3104,7 +3104,17 @@ class VyapariBill(Child):
                    _right_editable["less_amt"], e_ja, e_narr])
         self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
-        # Tab-key chain: top(Vyapari) → CC% → CL% → Mandi Tax → Other Charges → Less Amt → top(Vyapari)
+        # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
+        # Frames can't reliably receive key events; redirect _blur to 'self' (Toplevel) instead.
+        def _blur_to_self(*_):
+            try: self.focus_set()
+            except Exception: pass
+        self.vcb.bind("<FocusIn>",        lambda e: self.after(1, _blur_to_self), add=False)
+        self.vcb.bind("<<ComboboxSelected>>",
+            lambda e: (self._on_vyapari_selected(),
+                       self.after(10, _blur_to_self),
+                       self.after(20, _restore_values)), add=False)
+
         def _tab_to(w):
             def _do(e):
                 w.focus_set()
@@ -3112,12 +3122,13 @@ class VyapariBill(Child):
                 return "break"
             return _do
 
-        top.bind("<Tab>",                                 _tab_to(e_cc))
+        # When focus is on the Toplevel (after vyapari selection), Tab → CC%
+        self.bind("<Tab>",                                _tab_to(e_cc))
         e_cc.bind("<Tab>",                                _tab_to(e_cl))
         e_cl.bind("<Tab>",                                _tab_to(_right_editable["mandi_tax"]))
         _right_editable["mandi_tax"].bind("<Tab>",        _tab_to(_right_editable["other_charges"]))
         _right_editable["other_charges"].bind("<Tab>",    _tab_to(_right_editable["less_amt"]))
-        _right_editable["less_amt"].bind("<Tab>",         _tab_to(top))
+        _right_editable["less_amt"].bind("<Tab>",         _tab_to(self.vcb))
 
         lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
