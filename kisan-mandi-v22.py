@@ -912,6 +912,16 @@ def _restore_win_buttons(win):
             u32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS | SWP_FRAMECHANGED)
     except: pass
 
+def _bind_alt_s(win, cmd):
+    """Bind Alt+S to cmd on win and every descendant widget."""
+    def _apply(w):
+        try:
+            for seq in ("<Alt-s>", "<Alt-S>", "<Alt_L-s>", "<Alt_R-s>"):
+                w.bind(seq, lambda e, _c=cmd: (_c(), "break"))
+        except: pass
+        for c in w.winfo_children(): _apply(c)
+    _apply(win)
+
 def _setup_mini_bar(win, title):
     """Give any Toplevel the minimize-to-floating-bar behaviour."""
     win._mdi_title = title
@@ -1112,6 +1122,7 @@ class CompanyForm(Child):
     def __init__(self, master):
         super().__init__(master,"Company Master",520,380); self.centre()
         self.add_toolbar_btns([("Save",self._save),("Cancel",self.destroy)])
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         d = get_company()
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
@@ -1187,6 +1198,7 @@ class PartyForm(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
             tbtn(tb,text,cmd).pack(side="left",padx=2,pady=2)
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         tk.Label(self,text="PARTY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
@@ -1383,6 +1395,7 @@ class BagTypeMaster(Child):
         super().__init__(master,"Bag Type Master",500,420); self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         tk.Label(self,text="BAG TYPE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
 
         # Form fields
@@ -1493,6 +1506,7 @@ class ItemMaster(Child):
         super().__init__(master,"Item Master",540,420); self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         tk.Label(self,text="ITEM MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","group_code","name","unit"]}
@@ -1580,6 +1594,7 @@ class VillageMaster(Child):
         super().__init__(master,"Village Master",580,460); self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         tk.Label(self,text="VILLAGE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","name","district","post","road","kiraya_rate"]}
@@ -1708,20 +1723,8 @@ class KisanBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
-        self.bind("<Alt-s>", lambda e: self._save())
-        self.bind("<Alt-s>", lambda e: (self._save(), "break"))
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
-        # Bind Alt+S to all child widgets so it works regardless of focus location
-        self.after(100, lambda: self._bind_alt_s())
-
-    def _bind_alt_s(self):
-        def _apply(w):
-            try:
-                for seq in ("<Alt-s>", "<Alt-S>", "<Alt_L-s>", "<Alt_R-s>"):
-                    w.bind(seq, lambda e: (self._save(), "break"))
-            except: pass
-            for c in w.winfo_children(): _apply(c)
-        _apply(self)
+        self.after(100, lambda: _bind_alt_s(self, self._save))
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -2886,23 +2889,13 @@ class VyapariBill(Child):
         self.add_toolbar_btns([("New",self._new),("Save",self._save),
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
-        self.bind("<Alt-s>", lambda e: (self._save(), "break"))
         self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
-        self.after(100, lambda: self._bind_alt_s())
-
-    def _bind_alt_s(self):
-        def _apply(w):
-            try:
-                for seq in ("<Alt-s>", "<Alt-S>", "<Alt_L-s>", "<Alt_R-s>"):
-                    w.bind(seq, lambda e: (self._save(), "break"))
-            except: pass
-            for c in w.winfo_children(): _apply(c)
-        _apply(self)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
         rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None; self.linked_bills=[]
+        self.after(100, lambda: _bind_alt_s(self, self._save))
 
     def _refs(self):
         conn=get_db()
