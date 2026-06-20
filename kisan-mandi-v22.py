@@ -3234,8 +3234,8 @@ class VyapariBill(Child):
             net_wg=round(total_wg*100/nf,3); self.v["net_wg"].set(fn(net_wg))
             amount=sum(b.get("amt",0) for b in self.linked_bills)
             self.v["amount"].set(fn(amount))
-            cc_pct=float(self.v["cc_amt_pct"].get() or self.cc_pct)
-            cl_pct=float(self.v["cl_amt_pct"].get() or self.cl_rate)
+            cc_pct=float(self.v["cc_amt_pct"].get() or 0)
+            cl_pct=float(self.v["cl_amt_pct"].get() or 0)
             self.cc_pct=cc_pct; self.cl_rate=cl_pct
             # Vyapari: CC = 5% of amount; CL = 10 Rs per 100 kg on total_wg (added weight, no net_fact)
             cc=round(amount*cc_pct/100,2)
