@@ -3390,12 +3390,12 @@ class VyapariBill(Child):
         except: return
         conn = get_db()
         rows = conn.execute(
-            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.net_amt
+            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.amount
                FROM kisan_bills kb WHERE kb.vyapari_code=? AND kb.trn_date=?
                ORDER BY kb.id""", (vc, parsed)).fetchall()
         conn.close()
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["net_amt"]}
+                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
                              for r in rows]
         self._refresh_kbill_table()
         # Auto-fill BAGS RETURN from "vyapari" bag type qty across all linked bills
@@ -3966,12 +3966,12 @@ class AddKisanToBill(tk.Toplevel):
         conn=get_db()
         if all_dates:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.net_amt FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.net_amt FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
                 WHERE kb.trn_date=? ORDER BY kb.id DESC""",(self.dv.get(),)).fetchall()
@@ -3979,7 +3979,7 @@ class AddKisanToBill(tk.Toplevel):
         def fn(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["total_bags"],fn(r["total_wg"]),fn(r["net_amt"])) for r in rows])
+        self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],r["total_bags"],fn(r["total_wg"]),fn(r["amount"])) for r in rows])
         self._rows=rows
 
     def _select(self):
@@ -3988,7 +3988,7 @@ class AddKisanToBill(tk.Toplevel):
         for r in self._rows:
             if r["trn_no"]==s[0]:
                 bill={"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["net_amt"]}
+                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
                 self.callback(bill); self.destroy(); return
 
 
