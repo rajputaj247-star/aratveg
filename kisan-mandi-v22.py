@@ -663,8 +663,12 @@ def attach_date_segments(e):
         e.config(insertwidth=0, insertontime=0)
         e.selection_range(s,en); e.icursor(s)
 
-    def _on_up(ev):   _step(+1); return 'break'
-    def _on_down(ev): _step(-1); return 'break'
+    def _on_up(ev):
+        if e.focus_get() is not e: return 'break'
+        _step(+1); return 'break'
+    def _on_down(ev):
+        if e.focus_get() is not e: return 'break'
+        _step(-1); return 'break'
 
     def _on_key(ev):
         if ev.keysym in ('Tab', 'ISO_Left_Tab'): return  # let Tab bindings handle it
@@ -2139,7 +2143,7 @@ class KisanBill(Child):
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.event_generate('<Down>'))
+        self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.after(0, lambda *_: self.kisan_cb.event_generate('<Down>')))
 
         # --- Custom search dropdown (Listbox) so typing never loses focus ---
         self.kisan_drop=tk.Listbox(self,font=FN,bg="#ffffff",
