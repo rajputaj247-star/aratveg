@@ -2156,13 +2156,16 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
         # Keypress: open dropdown and jump to first item starting with that letter
+        def _open_bag_dropdown():
+            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+            except: self.bag_cb.event_generate('<Down>')
         def _bag_typeahead(e):
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
             for i,v in enumerate(self.bag_list):
                 if v.upper().startswith(ch.upper()):
                     self.bag_cb.current(i)
-                    self.after(10, lambda: self.bag_cb.event_generate('<Down>'))
+                    self.after(10, _open_bag_dropdown)
                     return "break"
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
