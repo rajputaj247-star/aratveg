@@ -1333,13 +1333,11 @@ class Child(tk.Toplevel):
         self.minsize(min(self.winfo_width(), sw-40), min(self.winfo_height(), sh-80))
 
     def add_toolbar_btns(self, buttons):
-        first_btn = None
+        tb_btns = []
         for text, cmd in buttons:
             b = tbtn(self.tb, text, cmd)
             b.pack(side="left", padx=2, pady=2)
-            if first_btn is None:
-                first_btn = b
-            # Change 8: highlight active button on click
+            tb_btns.append(b)
             def _make_highlight(btn_ref, orig_cmd):
                 def _cb():
                     if self._active_btn and self._active_btn.winfo_exists():
@@ -1349,8 +1347,21 @@ class Child(tk.Toplevel):
                     orig_cmd()
                 return _cb
             b.config(command=_make_highlight(b, cmd))
-        if first_btn:
-            def _focus_first(e, fb=first_btn): fb.focus_set(); return 'break'
+        if tb_btns:
+            # Tab/Shift-Tab cycles within toolbar; Enter invokes focused button
+            def _make_tab(i):
+                def _fwd(e):
+                    tb_btns[(i + 1) % len(tb_btns)].focus_set(); return 'break'
+                def _bwd(e):
+                    tb_btns[(i - 1) % len(tb_btns)].focus_set(); return 'break'
+                tb_btns[i].bind('<Tab>', _fwd)
+                tb_btns[i].bind('<Shift-Tab>', _bwd)
+                tb_btns[i].bind('<ISO_Left_Tab>', _bwd)
+                tb_btns[i].bind('<Return>', lambda e, b=tb_btns[i]: b.invoke())
+            for i in range(len(tb_btns)):
+                _make_tab(i)
+            # Alt → first toolbar button
+            def _focus_first(e, fb=tb_btns[0]): fb.focus_set(); return 'break'
             self.bind("<Alt_L>", _focus_first, add=True)
             self.bind("<Alt_R>", _focus_first, add=True)
 
