@@ -2155,25 +2155,23 @@ class KisanBill(Child):
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
-        # Typeahead search: accumulate typed chars, match from beginning
-        self._bag_search=""
-        self._bag_search_after=None
+        # Single-letter search: each keypress cycles through items starting with that letter
         def _bag_typeahead(e):
             ch=e.char
             if not ch or not ch.isprintable(): return
-            if self._bag_search_after:
-                self.after_cancel(self._bag_search_after)
-            self._bag_search+=ch.upper()
-            matches=[v for v in self.bag_list if v.upper().startswith(self._bag_search)]
-            if matches:
-                self.v["bag"].set(matches[0])
-                self.bag_cb.event_generate('<Down>')
-                # Highlight matching item in dropdown
-                try:
-                    midx=self.bag_list.index(matches[0])
-                    self.bag_cb.current(midx)
-                except: pass
-            self._bag_search_after=self.after(800,lambda: setattr(self,"_bag_search",""))
+            matches=[v for v in self.bag_list if v.upper().startswith(ch.upper())]
+            if not matches: return "break"
+            cur=self.v["bag"].get()
+            # If current selection is in matches, pick next; otherwise pick first
+            if cur in matches:
+                nxt=matches[(matches.index(cur)+1)%len(matches)]
+            else:
+                nxt=matches[0]
+            self.v["bag"].set(nxt)
+            try:
+                self.bag_cb.current(self.bag_list.index(nxt))
+            except: pass
+            self.bag_cb.event_generate('<Down>')
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
