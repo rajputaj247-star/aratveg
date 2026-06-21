@@ -1072,6 +1072,7 @@ class Table(tk.Frame):
             self._last_click = idx
         else:
             self._sel_idx = idx
+        self._cv.focus_set()
         self._redraw()
         for cb in self._sel_cbs:
             self.after(0, lambda *_, f=cb, ev=event: f(ev))
