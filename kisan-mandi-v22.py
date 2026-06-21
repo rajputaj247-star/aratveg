@@ -4551,7 +4551,7 @@ class AamadRegister(tk.Toplevel):
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
-        all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN)
+        all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
         all_cb.grid(row=0,column=4,padx=6)
         conn=get_db()
         kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
