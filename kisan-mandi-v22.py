@@ -579,8 +579,19 @@ def lbl(parent, text, **kw):
 def fld(parent, var, w=18, readonly=False, show="", bg=None, **kw):
     state = "readonly" if readonly else "normal"
     if bg is None: bg = "#e8e8e8" if readonly else WHITE
-    return tk.Entry(parent, textvariable=var, width=w, bg=bg,
-                    relief="sunken", bd=1, font=FN, state=state, show=show, **kw)
+    e = tk.Entry(parent, textvariable=var, width=w, bg=bg,
+                 relief="sunken", bd=1, font=FN, state=state, show=show, **kw)
+    def _up(ev):
+        try: pos=e.index("insert"); e.icursor(max(0,pos-1))
+        except: pass
+        return "break"
+    def _dn(ev):
+        try: pos=e.index("insert"); e.icursor(pos+1)
+        except: pass
+        return "break"
+    e.bind("<Up>", _up)
+    e.bind("<Down>", _dn)
+    return e
 
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
     return tk.Button(parent, text=text, command=cmd, width=w,
