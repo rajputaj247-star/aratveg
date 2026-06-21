@@ -4008,11 +4008,6 @@ class VyapariBill(Child):
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
         attach_date_segments(de)
-        de.bind("<Return>", lambda e: load())
-        de.bind("<FocusOut>", lambda e: load())
-        btn(ff,"Search", load, w=8).pack(side="left",padx=4)
-        btn(ff,"All", lambda *_: load(all_dates=True), w=6).pack(side="left",padx=2)
-        btn(ff,"Open / Edit", lambda *_: select(), w=10, bg="#2196F3", fg=WHITE).pack(side="left",padx=8)
         cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
         wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -4089,8 +4084,13 @@ class VyapariBill(Child):
 
         tbl.on_double(lambda e: select())
         tbl.tv.bind("<Return>", lambda e: select())
-        btn(ff,"Print Selected",print_selected,w=13).pack(side="left",padx=4)
-        btn(ff,"Print All",print_all,w=9).pack(side="left",padx=4)
+        de.bind("<Return>",  lambda e: load())
+        de.bind("<FocusOut>",lambda e: load())
+        btn(ff,"Search",    lambda *_: load(),                  w=8).pack(side="left",padx=4)
+        btn(ff,"All",       lambda *_: load(all_dates=True),    w=6).pack(side="left",padx=2)
+        btn(ff,"Open / Edit",lambda *_: select(), w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Print Selected",lambda *_: print_selected(),    w=13).pack(side="left",padx=4)
+        btn(ff,"Print All", lambda *_: print_all(),             w=9).pack(side="left",padx=4)
         load()
 
     def _build_bill_text(self, bill_id):
