@@ -2344,6 +2344,21 @@ class KisanBill(Child):
         wt  = self.v["weight"].get().strip()
         bag = self.v["bag"].get().strip()
         br  = self.v["bag_rate"].get().strip()
+        editing=getattr(self,"_editing_idx",None)
+        # Blank weight in edit mode → delete that row then load next
+        if not wt and editing is not None and 0<=editing<len(self.bag_rows):
+            next_sel=self.bag_tbl.selected_index()
+            del self.bag_rows[editing]
+            self._editing_idx=None
+            self._refresh_bag_table(); self._calc()
+            self.v["weight"].set(""); self.v["bag"].set(""); self.v["bag_rate"].set("")
+            self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+            # Adjust next_sel after deletion
+            if next_sel is not None:
+                if next_sel>editing: next_sel-=1
+                if 0<=next_sel<len(self.bag_rows):
+                    self._edit_bag_row_at(next_sel); return
+            self.wt_entry.focus(); return
         if not wt:
             messagebox.showwarning("","Enter Weight first.",parent=self)
             self.wt_entry.focus(); return
@@ -2354,7 +2369,6 @@ class KisanBill(Child):
             wt_f=float(wt); br_f=float(br or 0)
         except:
             messagebox.showerror("Error","Invalid weight or rate.",parent=self); return
-        editing=getattr(self,"_editing_idx",None)
         if editing is not None and 0<=editing<len(self.bag_rows):
             # Save edit back to the original row
             self.bag_rows[editing]={"name":bag,"qty":wt_f,"rate":br_f}
