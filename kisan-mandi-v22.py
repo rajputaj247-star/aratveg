@@ -3149,7 +3149,16 @@ class SearchKisanBill(tk.Toplevel):
         for r in self._rows:
             if str(r["trn_no"])==str(s[0]):
                 self.callback(r["id"])
-                return  # keep window open
+                # Beep + focus KisanBill
+                try:
+                    import winsound
+                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                except: pass
+                try:
+                    kb=self.master
+                    kb.deiconify(); kb.lift(); kb.focus_force()
+                except: pass
+                return
 
     def _select(self):
         self._edit_selected()
