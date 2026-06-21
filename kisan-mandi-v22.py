@@ -3092,6 +3092,7 @@ class KisanBill(Child):
 
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
+        self._kisan_win = master   # store KisanBill reference
         app_root = master.master
         super().__init__(app_root); self.callback=callback
         self.wm_transient(app_root)
@@ -3155,7 +3156,7 @@ class SearchKisanBill(tk.Toplevel):
                     winsound.MessageBeep(winsound.MB_ICONASTERISK)
                 except: pass
                 try:
-                    kb=self.master
+                    kb=self._kisan_win
                     kb.deiconify(); kb.lift(); kb.focus_force()
                 except: pass
                 return
