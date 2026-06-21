@@ -2312,6 +2312,26 @@ class KisanBill(Child):
                 self.bag_cb.tk.call(lb,'selection','set',i)
                 self.bag_cb.tk.call(lb,'see',i)
             except: pass
+        def _bag_is_open():
+            try:
+                pw=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                return pw and str(self.bag_cb.tk.call('winfo','ismapped',pw))=='1'
+            except: return False
+        def _bag_noactivate():
+            """Prevent the popdown Toplevel from stealing focus on Windows."""
+            try:
+                import ctypes, sys as _sys
+                if _sys.platform!='win32': return
+                pw=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                if not pw: return
+                raw=self.bag_cb.tk.call('winfo','id',pw)
+                hwnd=int(str(raw),0) if str(raw).startswith('0x') else int(str(raw))
+                parent=ctypes.windll.user32.GetParent(hwnd)
+                if parent: hwnd=parent
+                GWL_EXSTYLE=-20; WS_EX_NOACTIVATE=0x08000000
+                s=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_EXSTYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_EXSTYLE,s|WS_EX_NOACTIVATE)
+            except: pass
         def _bag_typeahead(ch):
             if not ch or not ch.isprintable(): return
             matches=[i for i,v in enumerate(self.bag_list) if v.upper().startswith(ch.upper())]
@@ -2319,8 +2339,10 @@ class KisanBill(Child):
             cur=self.bag_cb.current()
             nxt=matches[(matches.index(cur)+1)%len(matches)] if cur in matches else matches[0]
             _bag_set_item(nxt)
-            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
-            except: pass
+            if not _bag_is_open():
+                try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+                except: pass
+                _bag_noactivate()
             self.after_idle(lambda *_: self.bag_cb.focus_set())
         def _bag_cb_key(e):
             if e.char and e.char.isprintable():
