@@ -4043,8 +4043,10 @@ class VyapariBill(Child):
             except: pass
 
         def select(e=None):
-            s=tbl.selected()
-            if not s or not rows_cache[0]: return
+            items=tbl.selected_items()
+            if not items or not rows_cache[0]:
+                messagebox.showinfo("","Select a bill first.",parent=win); return
+            s=items[0]
             for r in rows_cache[0]:
                 if str(r["bill_no"])==str(s[1]):
                     self._load_bill(r["id"])
