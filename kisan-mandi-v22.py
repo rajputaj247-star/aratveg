@@ -2904,6 +2904,86 @@ class KisanBill(Child):
 
     def _search(self): SearchKisanBill(self,self._load_bill)
 
+    def _build_receipt_for_id(self, bill_id):
+        """Build receipt text for a bill by ID without changing UI state."""
+        conn=get_db()
+        b=conn.execute("""SELECT kb.*,p1.name as kname,p2.name as vname,i.name as iname
+            FROM kisan_bills kb
+            LEFT JOIN parties p1 ON kb.kisan_code=p1.code
+            LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
+            LEFT JOIN items i ON kb.item_code=i.code
+            WHERE kb.id=?""",(bill_id,)).fetchone()
+        bags=conn.execute("SELECT * FROM kisan_bill_bags WHERE bill_id=? ORDER BY id",(bill_id,)).fetchall()
+        conn.close()
+        if not b: return None
+        W=42; SEP="─"*W; SEP2="═"*W; INDENT="   "
+        def fmt_n(v):
+            try: v=float(v)
+            except: return str(v)
+            neg=v<0; av=abs(v)
+            s=str(int(av)) if av==int(av) else f"{av:.2f}".rstrip("0").rstrip(".")
+            return f"-{s}" if neg else s
+        def drow(label,val,prefix=""):
+            s=prefix+fmt_n(val)
+            lbl_w=max(len(label),9); val_w=W-lbl_w-2
+            return f"{label:<{lbl_w}}: {s:>{val_w}}"
+        from datetime import datetime as _dt
+        _now=_dt.now().strftime("%I:%M %p")
+        total_bags=len(bags); total_wt=sum(float(r["qty"] or 0) for r in bags)
+        net_wg=float(b["net_wg"] or 0); rate=float(b["rate"] or 0)
+        amount=float(b["amount"] or 0); cc_cl=float(b["cc_cl"] or 0)
+        net_amt=float(b["net_amt"] or 0); old_bal=float(b["old_bal"] or 0)
+        advance=float(b["advance"] or 0); kiraya=float(b["kiraya"] or 0)
+        kiraya_rate=float(b["kiraya_rate"] or 0); freight=float(b["freight"] or 0)
+        trn_date=fmt_date(b["trn_date"]); trn_no=b["trn_no"]
+        kname=(b["kname"] or "").replace(", .","").strip()
+        item=b["iname"] or ""
+        lines=[SEP,f"Date    : {trn_date}  |  {_now}",f"Bill No.: {trn_no}",
+               f"Kisan   : {kname}",f"Item    : {item}",SEP,
+               drow("Bags Qty",total_bags),drow("NET WG.",net_wg),
+               drow("Rate",rate),drow("Amount",amount)]
+        if freight: lines.append(drow("BHADA",freight,"-"))
+        if advance: lines.append(drow("ADVANCE",advance,"-"))
+        if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
+        if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
+        if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
+        lines+=[SEP,drow("Net Amount",int(round(net_amt))),SEP2]
+        return "\n".join(INDENT+l for l in lines)
+
+    def _print_from_search(self, bill_ids, parent_win):
+        """Print multiple bills from the search window."""
+        parts=[]
+        for bid in bill_ids:
+            t=self._build_receipt_for_id(bid)
+            if t: parts.append(t)
+        if not parts: return
+        combined=("\n\n"+"~"*42+"\n\n").join(parts)
+        self._do_print_text(combined, parent_win)
+
+    def _do_print_text(self, bill_text, parent=None):
+        if parent is None: parent=self
+        title="Kisan Bill"
+        win=tk.Toplevel(parent); win.title(title)
+        win.configure(bg=WHITE); win.geometry("520x520"); win.resizable(True,True)
+        hf=tk.Frame(win,bg=BLUE,pady=4); hf.pack(fill="x")
+        tk.Label(hf,text=title.upper(),bg=BLUE,fg=WHITE,font=("Courier New",10,"bold")).pack()
+        _sf=tk.Frame(win,bg=WHITE); _sf.pack(fill="both",expand=True)
+        _sb=tk.Scrollbar(_sf,orient="vertical"); _sb.pack(side="right",fill="y")
+        _tx=tk.Text(_sf,font=("Courier New",10),bg=WHITE,padx=10,pady=8,relief="flat",
+                    width=46,yscrollcommand=_sb.set,wrap="none")
+        _tx.pack(side="left",fill="both",expand=True)
+        _sb.config(command=_tx.yview)
+        _tx.insert("1.0",bill_text); _tx.config(state="disabled")
+        bf=tk.Frame(win,bg="#f0f0f0",pady=6); bf.pack(fill="x")
+        tk.Button(bf,text="System Print",command=lambda *_:_html_system_print(bill_text,title,get_company().get("name","")),
+                  bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(bf,text="Direct Print",command=lambda *_:_do_escpos(win,bill_text),
+                  bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(bf,text="🖨 Print",command=lambda *_:_raw_print_text(win,bill_text,title),
+                  bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(bf,text="✖ Close",command=win.destroy,
+                  bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
+
     def _load_bill(self,bill_id):
         conn=get_db()
         b=conn.execute("SELECT kb.*,p1.name as kname,p2.name as vname FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.id=?",(bill_id,)).fetchone()
@@ -3289,6 +3369,8 @@ class SearchKisanBill(tk.Toplevel):
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
         btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Print Selected",self._print_selected,w=13).pack(side="left",padx=4)
+        btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
         cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Net Wt","Net Amt")
         wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Net Wt":70,"Net Amt":75}
         self.tbl=Table(self,cols,wids,height=14); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -3334,6 +3416,17 @@ class SearchKisanBill(tk.Toplevel):
 
     def _select(self):
         self._edit_selected()
+
+    def _print_selected(self):
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select at least one bill first.",parent=self); return
+        sel_trn_nos={str(s[0]) for s in items}
+        ids=[r["id"] for r in self._rows if str(r["trn_no"]) in sel_trn_nos]
+        if ids: self._kisan_win._print_from_search(ids, self)
+
+    def _print_all(self):
+        if not self._rows: return
+        self._kisan_win._print_from_search([r["id"] for r in self._rows], self)
 
 
 # ══════════════════════════════════════════════════════════════════
