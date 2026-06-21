@@ -4600,6 +4600,7 @@ class AamadResult(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"Print Selected",self._print_selected).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Print All",self._print_all).pack(side="left",padx=4,pady=3)
+        tbtn(tb,"Save PDF",self._save_pdf).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click to select multiple rows)",fg="#666666").pack(side="left",padx=8)
 
@@ -4792,6 +4793,69 @@ class AamadResult(tk.Toplevel):
                                           encoding="utf-8", prefix="aamad_reg_")
         tmp.write(html); tmp.close()
         webbrowser.open("file://" + tmp.name)
+
+    def _save_pdf(self):
+        if not self._rows:
+            messagebox.showinfo("No Data","No records to save.",parent=self); return
+        from tkinter import filedialog
+        date_label=f"{self._d1}_to_{self._d2}".replace("/","-").replace("\\","-") if not self._all_dates else "All"
+        fn=filedialog.asksaveasfilename(parent=self,title="Save Aamad Register PDF",
+            defaultextension=".pdf",initialfile=f"AamadRegister_{date_label}.pdf",
+            filetypes=[("PDF File","*.pdf"),("All Files","*.*")])
+        if not fn: return
+        try:
+            from reportlab.lib.pagesizes import landscape, A4
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+            from reportlab.lib.styles import getSampleStyleSheet
+            def fv(v):
+                try:
+                    f=float(v); return str(int(f)) if f==int(f) else f"{f:.2f}".rstrip("0").rstrip(".")
+                except: return str(v) if v is not None else ""
+            headers=["Sr","Bill No","Date","Kisan","Bags","Rate","T.Wt","N.Wt","Amount","Net Amt","Vyapari","CC","CL","Old Bal","Adv","Kiraya","Bhada","Less","Item"]
+            data=[headers]
+            t_bags=t_twg=t_nwg=t_amt=t_net=t_cc=t_cl=t_old=t_adv=t_kir=t_fr=0.0
+            for i,r in enumerate(self._rows,1):
+                cc=round(float(r["amount"] or 0)*float(r["cc_pct"] or 0)/100,2)
+                cl=round(float(r["total_wg"] or 0)*float(r["cl_rate"] or 0)/100,2)
+                t_bags+=int(r["total_bags"] or 0); t_twg+=float(r["total_wg"] or 0)
+                t_nwg+=float(r["net_wg"] or 0); t_amt+=float(r["amount"] or 0)
+                t_net+=float(r["net_amt"] or 0); t_cc+=cc; t_cl+=cl
+                t_old+=float(r["old_bal"] or 0); t_adv+=float(r["advance"] or 0)
+                t_kir+=float(r["kiraya"] or 0); t_fr+=float(r["freight"] or 0)
+                data.append([str(i),str(r["trn_no"]),fmt_date(r["trn_date"]),str(r["kname"] or ""),
+                    str(r["total_bags"]),fv(r["rate"]),fv(r["total_wg"]),fv(r["net_wg"]),
+                    fv(r["amount"]),fv(r["net_amt"]),str(r["vname"] or ""),
+                    fv(cc),fv(cl),fv(r["old_bal"] or 0),fv(r["advance"] or 0),
+                    fv(r["kiraya"] or 0),fv(r["freight"] or 0),fv(r["less_wg"] or 0),str(r["iname"] or "")])
+            data.append(["","","","TOTAL",str(int(t_bags)),"",fv(round(t_twg,2)),fv(round(t_nwg,2)),
+                fv(round(t_amt,2)),fv(round(t_net,2)),fv(round(t_cc+t_cl,2))+"=",
+                fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_old,2)),fv(round(t_adv,2)),
+                fv(round(t_kir,2)),fv(round(t_fr,2)),"",""])
+            W,H=landscape(A4)
+            cw=[(W-20*mm)/len(headers)]*len(headers)
+            doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
+            styles=getSampleStyleSheet()
+            title_p=Paragraph("<b><u>Aamad Register</u></b>",styles["Title"])
+            date_txt=f"from Date {self._d1} to {self._d2}" if not self._all_dates else "All Dates"
+            date_p=Paragraph(date_txt,styles["Normal"])
+            tbl=Table(data,colWidths=cw,repeatRows=1)
+            tbl.setStyle(TableStyle([
+                ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+                ("FONTSIZE",(0,0),(-1,-1),7),
+                ("ALIGN",(0,0),(-1,-1),"CENTER"),
+                ("GRID",(0,0),(-1,-1),0.5,colors.black),
+                ("BACKGROUND",(0,0),(-1,0),colors.lightgrey),
+                ("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),
+                ("LINEABOVE",(0,-1),(-1,-1),1.5,colors.black),
+                ("LINEBELOW",(0,-1),(-1,-1),1.5,colors.black),
+            ]))
+            doc.build([title_p,Spacer(1,3*mm),date_p,Spacer(1,3*mm),tbl])
+            messagebox.showinfo("Saved",f"PDF saved to:\n{fn}",parent=self)
+        except Exception:
+            import traceback
+            messagebox.showerror("PDF Error",traceback.format_exc(),parent=self)
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
@@ -5029,6 +5093,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"Print Selected",self._print_selected).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Print All",self._print_all).pack(side="left",padx=4,pady=3)
+        tbtn(tb,"Save PDF",self._save_pdf).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click for multiple)",fg="#666666").pack(side="left",padx=8)
 
@@ -5225,6 +5290,71 @@ class VyapariPurchaseResult(tk.Toplevel):
                                         encoding="utf-8",prefix="vyapari_reg_")
         tmp.write(html); tmp.close()
         webbrowser.open("file://"+tmp.name)
+
+    def _save_pdf(self):
+        if not self._rows:
+            messagebox.showinfo("No Data","No records to save.",parent=self); return
+        from tkinter import filedialog
+        date_label=f"{self._d1}_to_{self._d2}".replace("/","-").replace("\\","-") if not self._all_dates else "All"
+        fn=filedialog.asksaveasfilename(parent=self,title="Save Vyapari Purchase Register PDF",
+            defaultextension=".pdf",initialfile=f"VyapariPurchaseRegister_{date_label}.pdf",
+            filetypes=[("PDF File","*.pdf"),("All Files","*.*")])
+        if not fn: return
+        try:
+            from reportlab.lib.pagesizes import landscape, A4
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+            from reportlab.lib.styles import getSampleStyleSheet
+            def fv(v):
+                try:
+                    f=float(v); return str(int(f)) if f==int(f) else f"{f:.2f}".rstrip("0").rstrip(".")
+                except: return str(v) if v is not None else ""
+            headers=["Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg",
+                     "Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt","Jaali Amt","Item"]
+            data=[headers]
+            t_bags=t_cc=t_cl=t_vard=t_mandi=t_other=t_less=t_net=t_twg=t_nwg=t_amt=t_jaali=0.0
+            for i,r in enumerate(self._rows,1):
+                t_bags+=int(r["total_bags"] or 0)
+                t_twg+=float(r["total_wg"] or 0); t_nwg+=float(r["net_wg"] or 0)
+                t_amt+=float(r["amount"] or 0)
+                t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
+                t_vard+=float(r["vardana"] or 0); t_mandi+=float(r["mandi_tax"] or 0)
+                t_other+=float(r["other_charges"] or 0); t_less+=float(r["less_amt"] or 0)
+                t_net+=float(r["net_amt"] or 0); t_jaali+=float(r["jaali_amt"] or 0)
+                data.append([str(i),str(r["bill_no"]),fmt_date(r["bill_date"]),str(r["name"] or ""),
+                    str(r["total_bags"]),fv(r["net_amt"]),fv(r["total_wg"]),fv(r["net_wg"]),
+                    fv(r["amount"]),fv(r["cc_amt"] or 0),fv(r["cl_amt"] or 0),fv(r["vardana"] or 0),
+                    fv(r["mandi_tax"] or 0),fv(r["other_charges"] or 0),fv(r["less_amt"] or 0),
+                    fv(r["jaali_amt"] or 0),str(r["item_name"] or "")])
+            data.append(["","","","TOTAL",str(int(t_bags)),fv(round(t_net,2)),
+                fv(round(t_twg,2)),fv(round(t_nwg,2)),fv(round(t_amt,2)),
+                fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_vard,2)),
+                fv(round(t_mandi,2)),fv(round(t_other,2)),fv(round(t_less,2)),
+                fv(round(t_jaali,2)),""])
+            W,H=landscape(A4)
+            cw=[(W-16*mm)/len(headers)]*len(headers)
+            doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
+            styles=getSampleStyleSheet()
+            title_p=Paragraph("<b><u>Vyapari Purchase Register</u></b>",styles["Title"])
+            date_txt=f"from Date {self._d1} to {self._d2}" if not self._all_dates else "All Dates"
+            date_p=Paragraph(date_txt,styles["Normal"])
+            tbl=Table(data,colWidths=cw,repeatRows=1)
+            tbl.setStyle(TableStyle([
+                ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+                ("FONTSIZE",(0,0),(-1,-1),7),
+                ("ALIGN",(0,0),(-1,-1),"CENTER"),
+                ("GRID",(0,0),(-1,-1),0.5,colors.black),
+                ("BACKGROUND",(0,0),(-1,0),colors.lightgrey),
+                ("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),
+                ("LINEABOVE",(0,-1),(-1,-1),1.5,colors.black),
+                ("LINEBELOW",(0,-1),(-1,-1),1.5,colors.black),
+            ]))
+            doc.build([title_p,Spacer(1,3*mm),date_p,Spacer(1,3*mm),tbl])
+            messagebox.showinfo("Saved",f"PDF saved to:\n{fn}",parent=self)
+        except Exception:
+            import traceback
+            messagebox.showerror("PDF Error",traceback.format_exc(),parent=self)
 
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
