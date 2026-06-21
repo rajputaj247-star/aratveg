@@ -612,7 +612,7 @@ def attach_date_segments(e):
         e.after(10, lambda: _select(0))
 
     def _on_click(ev):
-        def _detect():
+        def _detect(*_):
             pos = e.index(f'@{ev.x}')
             for i,(s,en) in enumerate(SEGS):
                 if s <= pos < en:
@@ -2293,7 +2293,7 @@ class KisanBill(Child):
         def _bag_focus_in(e):
             _bag_active[0]=True
         def _bag_focus_out(e):
-            def _check():
+            def _check(*_):
                 fw=str(self.focus_get() or '')
                 if str(self.bag_cb) in fw or 'popdown' in fw or 'combobox' in fw.lower():
                     _bag_active[0]=True
@@ -3098,7 +3098,7 @@ class SearchKisanBill(tk.Toplevel):
         self.wm_transient(app_root)
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         _setup_mini_bar(self,"Search - Kisan Bill")
-        def _restore_minimize_btn():
+        def _restore_minimize_btn(*_):
             try:
                 import ctypes
                 hwnd=ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
