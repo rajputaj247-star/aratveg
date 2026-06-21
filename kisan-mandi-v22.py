@@ -2156,31 +2156,34 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
         # Keypress typeahead: works whether dropdown is open or closed
-        _bag_cb_focused=[False]
+        _bag_active=[False]
         def _bag_global_key(e):
-            if not _bag_cb_focused[0]: return
+            if not _bag_active[0]: return
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
             for i,v in enumerate(self.bag_list):
                 if v.upper().startswith(ch.upper()):
-                    # Close, update selection, reopen
                     try: self.bag_cb.tk.call('ttk::combobox::Unpost', self.bag_cb)
                     except: pass
                     self.bag_cb.current(i)
-                    self.after(10, lambda: (
-                        self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
-                        if _bag_cb_focused[0] else None
-                    ))
+                    try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+                    except: pass
                     return "break"
             return "break"
         def _bag_focus_in(e):
-            _bag_cb_focused[0]=True
-            self.bind_all('<KeyPress>', _bag_global_key, add=True)
+            _bag_active[0]=True
         def _bag_focus_out(e):
-            _bag_cb_focused[0]=False
-            self.unbind_all('<KeyPress>')
+            # Defer: if focus went to dropdown internals, stay active
+            def _check():
+                fw=str(self.focus_get())
+                if str(self.bag_cb) in fw or 'popdown' in fw or 'combobox' in fw.lower():
+                    _bag_active[0]=True
+                else:
+                    _bag_active[0]=False
+            self.after(50, _check)
         self.bag_cb.bind('<FocusIn>', _bag_focus_in)
         self.bag_cb.bind('<FocusOut>', _bag_focus_out)
+        self.bind_all('<KeyPress>', _bag_global_key, add=True)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
