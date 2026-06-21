@@ -4300,7 +4300,8 @@ class AamadResult(tk.Toplevel):
 
         total_cells = ["","","","TOTAL :", fn(t_bags), "",
                        fn(round(t_twg,2)), fn(round(t_nwg,2)),
-                       fn(round(t_amt,2)), fn(round(t_net_amt,2)), "",
+                       fn(round(t_amt,2)), fn(round(t_net_amt,2)),
+                       fn(round(t_cc+t_cl,2)) + " =",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
                        fn(round(t_old,2)), fn(round(t_adv,2)),
                        fn(round(t_kiraya,2)), fn(round(t_freight,2)), "", ""]
@@ -4340,7 +4341,7 @@ class AamadResult(tk.Toplevel):
   .reg-date {{ font-size: 11pt; font-weight: bold; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1.5px solid #333; padding: 5px 6px; white-space: nowrap; text-align: center; font-weight: bold; }}
-  th {{ background: #222; color: white; font-size: 11pt; font-weight: 900; }}
+  th {{ background: white; color: black; font-size: 11pt; font-weight: 900; border-bottom: 2.5px solid #000; }}
   td {{ background: white; font-size: 11pt; }}
   tr.total td {{ border-top: 3px solid #000; border-bottom: 3px solid #000; background: #f0f0f0; color: #000; font-size: 12pt; font-weight: 900; }}
 </style>
@@ -4747,7 +4748,7 @@ class VyapariPurchaseResult(tk.Toplevel):
   .reg-date {{ font-size: 11pt; font-weight: bold; margin-top: 2mm; }}
   table {{ border-collapse: collapse; width: 100%; table-layout: auto; }}
   th, td {{ border: 1.5px solid #333; padding: 5px 6px; white-space: nowrap; text-align: center; font-weight: bold; }}
-  th {{ background: #222; color: white; font-size: 11pt; font-weight: 900; }}
+  th {{ background: white; color: black; font-size: 11pt; font-weight: 900; border-bottom: 2.5px solid #000; }}
   td {{ background: white; font-size: 11pt; }}
   tr.total td {{ border-top: 3px solid #000; border-bottom: 3px solid #000; background: #f0f0f0; color: #000; font-size: 12pt; font-weight: 900; }}
 </style>
