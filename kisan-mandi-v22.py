@@ -2367,10 +2367,55 @@ class KisanBill(Child):
         idx=self.bag_tbl.selected_index()
         if idx is None:
             messagebox.showinfo("","Select a row to remove.",parent=self); return
-        if 0<=idx<len(self.bag_rows):
-            del self.bag_rows[idx]
-            self._refresh_bag_table(); self._calc()
-            self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+        if not (0<=idx<len(self.bag_rows)): return
+        # Custom confirmation dialog with Yes (default) / No, right-arrow moves to No
+        dlg=tk.Toplevel(self); dlg.title("Confirm Remove")
+        dlg.resizable(False,False); dlg.grab_set()
+        dlg.transient(self)
+        tk.Label(dlg,text="Are You Sure To Remove The\nSelected Record From List?",
+                 font=("Tahoma",11),padx=20,pady=14).pack()
+        bf=tk.Frame(dlg,pady=8); bf.pack()
+        result=[False]
+        def _yes():
+            result[0]=True; dlg.destroy()
+        def _no():
+            dlg.destroy()
+        btn_yes=tk.Button(bf,text="Yes",width=8,font=("Tahoma",10,"bold"),
+                          bg="#2e7d32",fg="white",command=_yes,cursor="hand2")
+        btn_yes.pack(side="left",padx=10)
+        btn_no=tk.Button(bf,text="No",width=8,font=("Tahoma",10),
+                         command=_no,cursor="hand2")
+        btn_no.pack(side="left",padx=10)
+        # Right arrow from Yes → No, Left arrow from No → Yes
+        btn_yes.bind("<Right>",lambda e: btn_no.focus_set())
+        btn_no.bind("<Left>",lambda e: btn_yes.focus_set())
+        btn_yes.bind("<Return>",lambda e: _yes())
+        btn_no.bind("<Return>",lambda e: _no())
+        dlg.bind("<Escape>",lambda e: _no())
+        # Center dialog over parent
+        self.update_idletasks()
+        px=self.winfo_rootx()+self.winfo_width()//2
+        py=self.winfo_rooty()+self.winfo_height()//2
+        dlg.update_idletasks()
+        dlg.geometry(f"+{px-dlg.winfo_width()//2}+{py-dlg.winfo_height()//2}")
+        btn_yes.focus_set()
+        self.wait_window(dlg)
+        if not result[0]: return
+        # Delete row, put its weight in entry field
+        row=self.bag_rows[idx]
+        def fmt(v):
+            v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+        deleted_wt=fmt(row["qty"])
+        del self.bag_rows[idx]
+        self._refresh_bag_table(); self._calc()
+        self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+        self.v["weight"].set(deleted_wt)
+        # Keep selection at same index; if deleted was last, select previous
+        total=len(self.bag_rows)
+        if total>0:
+            new_sel=idx if idx<total else total-1
+            self.bag_tbl._sel_idx=new_sel; self.bag_tbl._redraw()
+        self.wt_entry.focus(); self.wt_entry.selection_range(0,"end")
 
     def _refresh_bag_table(self):
         def fmt(v):
