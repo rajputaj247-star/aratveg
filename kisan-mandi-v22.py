@@ -608,6 +608,9 @@ def attach_date_segments(e):
         s,en = SEGS[seg[0]]
         e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
+    def _on_focus_out(ev):
+        _normalize_seg()
+
     def _on_focus(ev):
         e.after(10, lambda *_: _select(0))
 
@@ -620,11 +623,25 @@ def attach_date_segments(e):
             _select(0)
         e.after(10, lambda *_: _detect())
 
+    def _normalize_seg():
+        """Zero-pad the current segment if it was left with only one digit."""
+        s,en = SEGS[seg[0]]; seg_len = en-s
+        text = e.get()
+        if len(text) < en: return
+        raw = text[s:en]
+        if ' ' in raw:
+            norm = raw.strip().zfill(seg_len)
+            new_text = text[:s] + norm + text[en:]
+            was_state = e.cget('state')
+            if was_state=='readonly': e.config(state='normal')
+            e.delete(0,'end'); e.insert(0,new_text)
+            if was_state=='readonly': e.config(state='readonly')
+
     def _on_right(ev):
-        _select(seg[0]+1); return 'break'
+        _normalize_seg(); _select(seg[0]+1); return 'break'
 
     def _on_left(ev):
-        _select(seg[0]-1); return 'break'
+        _normalize_seg(); _select(seg[0]-1); return 'break'
 
     MINVALS = [1, 1, 0]  # min allowed value per segment
 
@@ -658,13 +675,17 @@ def attach_date_segments(e):
         if len(buf[0]) >= seg_len:
             buf[0] = ''
         buf[0] += ch
-        val = buf[0].rjust(seg_len,'0')
+        # Show space padding while still typing (no leading zero until 2nd digit)
+        if len(buf[0]) < seg_len:
+            val = buf[0].rjust(seg_len, ' ')
+        else:
+            val = buf[0]
         # Clamp to max allowed value for this segment
         try:
-            if int(val) > MAXVALS[seg[0]]:
+            if int(buf[0]) > MAXVALS[seg[0]]:
                 # Use only the last typed digit instead of clamping
                 buf[0] = ch
-                val = ch.rjust(seg_len, '0')
+                val = ch.rjust(seg_len, ' ')
         except: pass
         text = e.get()
         if len(text)<10: text = date.today().strftime("%d-%m-%Y")
@@ -678,6 +699,7 @@ def attach_date_segments(e):
 
     e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
     e.bind('<FocusIn>',  _on_focus)
+    e.bind('<FocusOut>', _on_focus_out)
     e.bind('<Button-1>', _on_click)
     e.bind('<Right>',    _on_right)
     e.bind('<Left>',     _on_left)
