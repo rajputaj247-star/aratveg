@@ -2388,7 +2388,7 @@ class KisanBill(Child):
             cl_r=float(self.v["cl_rate"].get() or 0)
             # CL calculated on WEIGHT (total_wt), not net_wg
             cc=round(amount*cc_pct/100,2)
-            cl=round(total_wt*cl_r/100,2)
+            cl=round(tot_wg*cl_r/100,2)
             # Save cc_pct and cl_rate persistently (change 11)
             self.cc_pct=cc_pct; self.cl_rate=cl_r
             cc_cl=round(cc+cl,2); self.v["cc_cl"].set(fmtv(cc_cl) if cc_cl else "")
@@ -2465,7 +2465,7 @@ class KisanBill(Child):
             nf=float(self.v["net_fact"].get() or 100); net_wg=round(tot_wg*100/nf,3)
             cc_pct=float(self.v["cc_pct"].get() or 0); cl_r=float(self.v["cl_rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
-            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2); cl=round(total_wt*cl_r/100,2)
+            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2); cl=round(tot_wg*cl_r/100,2)
             cc_cl=round(cc+cl,2); t_amount=round(amount-cc_cl,2)
             old_bal=float(self.v["old_bal"].get() or 0); advance=float(self.v["advance"].get() or 0)
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
