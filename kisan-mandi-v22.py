@@ -33,6 +33,21 @@ def _set_app_icon(win):
     except Exception:
         pass
 
+# ── Subscription date limits (update to extend licence) ──────────────────────
+APP_VALID_FROM = "01-04-2026"   # dd-mm-yyyy
+APP_VALID_TO   = "31-03-2027"   # dd-mm-yyyy
+
+def _licence_ok():
+    from datetime import datetime
+    fmt = "%d-%m-%Y"
+    today = datetime.today().date()
+    try:
+        d1 = datetime.strptime(APP_VALID_FROM, fmt).date()
+        d2 = datetime.strptime(APP_VALID_TO,   fmt).date()
+        return d1 <= today <= d2
+    except:
+        return False
+
 BG    = "#f0f0f0"
 CREAM = "#ffffcc"
 WHITE = "#ffffff"
@@ -2862,6 +2877,10 @@ class KisanBill(Child):
         return None
 
     def _save(self):
+        if not _licence_ok():
+            messagebox.showerror("Invalid Date Limit",
+                "Your licence has expired or is not yet active.\nPlease contact your administrator.",
+                parent=self); return
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
@@ -4020,6 +4039,10 @@ class VyapariBill(Child):
             del self.linked_bills[idx]; self._refresh_kbill_table(); self._calc()
 
     def _save(self):
+        if not _licence_ok():
+            messagebox.showerror("Invalid Date Limit",
+                "Your licence has expired or is not yet active.\nPlease contact your administrator.",
+                parent=self); return
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
