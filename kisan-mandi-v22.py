@@ -2171,13 +2171,17 @@ class KisanBill(Child):
             if not _bag_active[0]: return
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
-            for i,v in enumerate(self.bag_list):
-                if v.upper().startswith(ch.upper()):
-                    _bag_set_item(i)
-                    # Open if not already open
-                    try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
-                    except: pass
-                    return "break"
+            matches=[i for i,v in enumerate(self.bag_list) if v.upper().startswith(ch.upper())]
+            if not matches: return "break"
+            cur=self.bag_cb.current()
+            # If current selection is already a match for this key, cycle to next
+            if cur in matches:
+                nxt=matches[(matches.index(cur)+1)%len(matches)]
+            else:
+                nxt=matches[0]
+            _bag_set_item(nxt)
+            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+            except: pass
             return "break"
         def _bag_focus_in(e):
             _bag_active[0]=True
