@@ -2334,7 +2334,8 @@ class KisanBill(Child):
             _bag_active[0]=True
         def _bag_focus_out(e):
             def _check(*_):
-                fw=str(self.focus_get() or '')
+                try: fw=str(self.focus_get() or '')
+                except: fw=''
                 if str(self.bag_cb) in fw or 'popdown' in fw or 'combobox' in fw.lower():
                     _bag_active[0]=True
                 else:
