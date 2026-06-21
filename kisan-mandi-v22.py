@@ -3093,8 +3093,9 @@ class KisanBill(Child):
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
         super().__init__(master); self.callback=callback
-        self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("720x420")
-        self.grab_set()
+        self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
+        # No grab_set — stays open, goes to background, minimizable
+        _setup_mini_bar(self,"Search - Kisan Bill")
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
@@ -3105,8 +3106,8 @@ class SearchKisanBill(tk.Toplevel):
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
         btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
-        cols=("Trn No","Date","Kisan","Vyapari","Net Wt","Net Amt")
-        wids={"Trn No":72,"Date":85,"Kisan":165,"Vyapari":165,"Net Wt":75,"Net Amt":80}
+        cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Net Wt","Net Amt")
+        wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Net Wt":70,"Net Amt":75}
         self.tbl=Table(self,cols,wids,height=14); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_double(lambda e:self._edit_selected())
         self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
@@ -3115,26 +3116,29 @@ class SearchKisanBill(tk.Toplevel):
     def _load(self,all_dates=False):
         conn=get_db()
         if all_dates:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,kb.net_wg,kb.net_amt
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
+                kb.total_bags,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,kb.net_wg,kb.net_amt
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
+                kb.total_bags,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.trn_date=?
                 ORDER BY kb.id DESC""",(parse_date(self.dv.get()),)).fetchall()
         conn.close()
+        def fn(v): v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
-            str(int(r['net_wg'])) if float(r['net_wg'])==int(r['net_wg']) else f"{r['net_wg']:.3f}".rstrip("0").rstrip("."),
-            str(int(r['net_amt'])) if float(r['net_amt'])==int(r['net_amt']) else f"{r['net_amt']:.2f}".rstrip("0").rstrip("."))
-            for r in rows])
+            r["total_bags"] or 0, fn(r['net_wg']), fn(r['net_amt'])) for r in rows])
         self._rows=rows
 
     def _edit_selected(self):
         s=self.tbl.selected()
         if not s: messagebox.showinfo("","Select a bill first.",parent=self); return
         for r in self._rows:
-            if str(r["trn_no"])==str(s[0]): self.callback(r["id"]); self.destroy(); return
+            if str(r["trn_no"])==str(s[0]):
+                self.callback(r["id"])
+                return  # keep window open
 
     def _select(self):
         self._edit_selected()
