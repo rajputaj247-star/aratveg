@@ -4869,10 +4869,10 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
-        tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
+        ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
-        tbtn(tb,"Clear",self._clear_all).pack(side="left",padx=4)
-        tbtn(tb,"Cancel",self.destroy).pack(side="left",padx=4)
+        tbtn(tb,"Clear",self._clear_all,takefocus=False).pack(side="left",padx=4)
+        tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
 
         f=tk.Frame(self,bg=CREAM,padx=16,pady=12,bd=1,relief="sunken")
         f.pack(fill="both",expand=True,padx=10,pady=10)
@@ -4885,13 +4885,14 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
-        tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
+        all_cb=tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
+        all_cb.grid(row=0,column=4,padx=6)
 
         # ── search box ──
         lbl(f,"Search Vyapari",bg=CREAM).grid(row=1,column=0,sticky="e",padx=6,pady=(8,2))
         self._sv=tk.StringVar()
         self._sv.trace_add("write",lambda *_:self._filter())
-        fld(f,self._sv,w=32).grid(row=1,column=1,columnspan=4,sticky="w",padx=4,pady=(8,2))
+        _sv_e=fld(f,self._sv,w=32); _sv_e.grid(row=1,column=1,columnspan=4,sticky="w",padx=4,pady=(8,2))
 
         # ── selection counter label ──
         self._sel_lbl=tk.StringVar(value="Selected: 0 / 4")
@@ -4940,6 +4941,26 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.all_var.trace_add("write", lambda *_: self._reload_list())
 
         self._reload_list()   # initial load
+
+        # Tab chain: OK → From Date → To Date → All Dates → Vyapari search → OK
+        _vpr_chain=[ok_btn, _d1e, _d2e, all_cb, _sv_e]
+        def _vpr_tab_to(w):
+            w.focus_set()
+            if isinstance(w, tk.Entry): w.selection_range(0,'end')
+        def _vpr_make_tab(i):
+            nxt=_vpr_chain[(i+1)%len(_vpr_chain)]
+            prv=_vpr_chain[(i-1)%len(_vpr_chain)]
+            def _fwd(e,w=nxt): _vpr_tab_to(w); return 'break'
+            def _bwd(e,w=prv): _vpr_tab_to(w); return 'break'
+            _vpr_chain[i].bind('<Tab>',          _fwd)
+            _vpr_chain[i].bind('<Shift-Tab>',    _bwd)
+            _vpr_chain[i].bind('<ISO_Left_Tab>', _bwd)
+        for i in range(len(_vpr_chain)): _vpr_make_tab(i)
+        ok_btn.bind('<Return>', lambda e: ok_btn.invoke())
+        ok_btn.bind('<space>',  lambda e: ok_btn.invoke())
+        all_cb.bind('<Return>', lambda e: all_cb.invoke())
+        _sv_e.bind('<Return>',  lambda e: ok_btn.invoke())
+        self.after(50, lambda *_: ok_btn.focus_set())
 
         # ── bill range ──
         lbl(f,"V. Bill From",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(6,4))
