@@ -3092,7 +3092,9 @@ class KisanBill(Child):
 
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
-        super().__init__(master); self.callback=callback
+        # Use root as parent so window is independent of KisanBill (won't go behind it)
+        root=master.winfo_toplevel().master if hasattr(master.winfo_toplevel(),'master') else master
+        super().__init__(root); self.callback=callback
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         # No grab_set — stays open, goes to background, minimizable
         _setup_mini_bar(self,"Search - Kisan Bill")
