@@ -2162,7 +2162,7 @@ class KisanBill(Child):
             for i,v in enumerate(self.bag_list):
                 if v.upper().startswith(ch.upper()):
                     self.bag_cb.current(i)
-                    self.bag_cb.event_generate('<Down>')
+                    self.after(10, lambda: self.bag_cb.event_generate('<Down>'))
                     return "break"
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
