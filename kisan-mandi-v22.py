@@ -1349,6 +1349,7 @@ class Child(tk.Toplevel):
             b.config(command=_make_highlight(b, cmd))
         if tb_btns:
             # Tab/Shift-Tab cycles within toolbar; Enter invokes focused button
+            # FocusIn/FocusOut: blue border highlight on focused toolbar button
             def _make_tab(i):
                 def _fwd(e):
                     tb_btns[(i + 1) % len(tb_btns)].focus_set(); return 'break'
@@ -1358,6 +1359,8 @@ class Child(tk.Toplevel):
                 tb_btns[i].bind('<Shift-Tab>', _bwd)
                 tb_btns[i].bind('<ISO_Left_Tab>', _bwd)
                 tb_btns[i].bind('<Return>', lambda e, b=tb_btns[i]: b.invoke())
+                tb_btns[i].bind('<FocusIn>',  lambda e, b=tb_btns[i]: b.config(highlightthickness=2, highlightbackground="#2196F3", highlightcolor="#2196F3"))
+                tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(highlightthickness=0))
             for i in range(len(tb_btns)):
                 _make_tab(i)
             # Alt → first toolbar button
