@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('mandi_data.db', '.'), ('garlic.png', '.')]
+datas = [('garlic.png', '.')]
 binaries = []
 hiddenimports = ['win32print', 'win32api', 'win32con', 'win32gui', 'pywintypes']
 tmp_ret = collect_all('reportlab')
