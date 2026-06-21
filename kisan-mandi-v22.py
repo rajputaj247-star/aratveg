@@ -3094,8 +3094,8 @@ class VyapariBill(Child):
                     e.bind("<KeyRelease>",lambda ev:self._calc())
                     self._vb_editable.append(e)
 
-        lbl(left,"NARRATION",font=VB_FN).grid(row=7,column=0,sticky="e",padx=(4,2),pady=2)
-        e_narr=fld(left,self.v["narration"],w=11); e_narr.grid(row=7,column=1,sticky="w",padx=2)
+        lbl(left,"NARRATION",font=VB_FN).grid(row=7,column=0,columnspan=2,sticky="w",padx=(4,2),pady=(4,0))
+        e_narr=fld(left,self.v["narration"],w=26); e_narr.grid(row=8,column=0,columnspan=2,sticky="ew",padx=4,pady=(0,4))
         self._vb_editable.append(e_narr)
 
         # Right column fields (col 2 label, col 3+ value) — rows 1-8
@@ -3142,8 +3142,8 @@ class VyapariBill(Child):
                 self._vb_editable.append(e)
                 _right_editable[key]=e
 
-        lbl(left,"JAALI AMT.",font=VB_FN).grid(row=9,column=0,sticky="e",padx=(4,2),pady=2)
-        e_ja=fld(left,self.v["jaali_amt"],w=9); e_ja.grid(row=9,column=1,sticky="w",padx=2)
+        lbl(left,"JAALI AMT.",font=VB_FN).grid(row=10,column=0,sticky="e",padx=(4,2),pady=2)
+        e_ja=fld(left,self.v["jaali_amt"],w=9); e_ja.grid(row=10,column=1,sticky="w",padx=2)
         e_ja.bind("<FocusOut>",lambda ev:self._calc())
         e_ja.bind("<KeyRelease>",lambda ev:self._calc())
         e_ja.bind("<Return>",lambda ev:self._calc())
@@ -3198,10 +3198,10 @@ class VyapariBill(Child):
         # Toplevel-level fallback: if focus is on self (e.g. fresh open), Tab → CC%
         self.bind("<Tab>",                                _tab_to(e_cc))
 
-        lbl(left,"NET AMT.",font=VB_FNB).grid(row=9,column=2,sticky="e",padx=(4,2),pady=4)
+        lbl(left,"NET AMT.",font=VB_FNB).grid(row=10,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(
-                 row=9,column=3,columnspan=VAL_SPAN,sticky="w",padx=2,pady=4)
+                 row=10,column=3,columnspan=VAL_SPAN,sticky="w",padx=2,pady=4)
 
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
