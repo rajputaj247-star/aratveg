@@ -1406,6 +1406,10 @@ class PartyForm(tk.Toplevel):
         vc=self.vill_map.get(self.v["village_code"].get(),"")
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM parties WHERE name=? COLLATE NOCASE AND party_type=? AND code!=?",
+                             (name, self.ptype, code if self.data else "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Party '{name}' already exists.",parent=self); conn.close(); return
             if self.data:
                 conn.execute("""UPDATE parties SET name=?,group_code=?,address=?,fname=?,
                     village_code=?,mobile=?,bank_ac1=?,bank_ac2=?,pan_no=? WHERE code=?""",
@@ -1585,6 +1589,10 @@ class BagTypeMaster(Child):
         except: rate=0.0
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM bag_types WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Bag Type '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE bag_types SET name=?,rate=? WHERE code=?",(name,rate,self._editing))
                 msg=f"Bag Type '{name}' updated successfully!"
@@ -1717,6 +1725,10 @@ class ItemMaster(Child):
         code=self.v["code"].get().strip().upper()
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM items WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Item '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE items SET name=?,group_code=?,unit=? WHERE code=?",
                              (name,gc,self.v["unit"].get(),self._editing))
@@ -1807,6 +1819,10 @@ class VillageMaster(Child):
         code=self.v["code"].get().strip().upper()
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM villages WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Village '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE villages SET name=?,district=?,post=?,road=?,kiraya_rate=? WHERE code=?",
                              (name,self.v["district"].get(),self.v["post"].get(),self.v["road"].get(),kr,self._editing))
