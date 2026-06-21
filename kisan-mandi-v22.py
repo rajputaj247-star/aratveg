@@ -4008,24 +4008,29 @@ class VyapariBill(Child):
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
         attach_date_segments(de)
+        de.bind("<Return>", lambda e: load())
+        de.bind("<FocusOut>", lambda e: load())
+        btn(ff,"Search", load, w=8).pack(side="left",padx=4)
+        btn(ff,"All", lambda *_: load(all_dates=True), w=6).pack(side="left",padx=2)
+        btn(ff,"Open / Edit", lambda *_: select(), w=10, bg="#2196F3", fg=WHITE).pack(side="left",padx=8)
         cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
         wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
 
-        def load(e=None):
+        def load(e=None, all_dates=False):
             conn=get_db()
             date_str=dv.get().strip()
             try: parsed=parse_date(date_str)
             except: parsed=None
-            if parsed:
+            if not all_dates and parsed:
                 rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     WHERE vb.bill_date=? ORDER BY vb.id DESC""",(parsed,)).fetchall()
             else:
                 rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
-                    ORDER BY vb.id DESC LIMIT 300""").fetchall()
+                    ORDER BY vb.id DESC LIMIT 500""").fetchall()
             conn.close()
             tbl.load([(i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                        r["net_bags"] or 0, f"{r['total_wg']:.0f}", f"{r['net_amt']:.0f}")
@@ -4082,11 +4087,8 @@ class VyapariBill(Child):
             if not rows_cache[0]: return
             _print_bills_direct([r["id"] for r in rows_cache[0]])
 
-        tbl.on_double(select)
-        tbl.tv.bind("<Return>", select)
-        de.bind("<Return>", load)
-        de.bind("<FocusOut>", load)
-        btn(ff,"Search",load,w=8).pack(side="left",padx=4)
+        tbl.on_double(lambda e: select())
+        tbl.tv.bind("<Return>", lambda e: select())
         btn(ff,"Print Selected",print_selected,w=13).pack(side="left",padx=4)
         btn(ff,"Print All",print_all,w=9).pack(side="left",padx=4)
         load()
