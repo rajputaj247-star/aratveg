@@ -2117,7 +2117,7 @@ class KisanBill(Child):
         _date_e.bind("<Return>", lambda e: self.kisan_cb.focus())
         attach_date_segments(_date_e)
         self.v["trn_date"].trace_add("write",
-            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
+            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() and not getattr(self,'_loading',False) else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
         make_combo_clickable(self.item_cb)
@@ -3019,6 +3019,7 @@ class KisanBill(Child):
         bags=conn.execute("SELECT * FROM kisan_bill_bags WHERE bill_id=?",(bill_id,)).fetchall()
         conn.close()
         if not b: return
+        self._loading = True
         self.current_id=b["id"]
         def _fmtv(v):
             try:
@@ -3036,6 +3037,7 @@ class KisanBill(Child):
         self._refresh_bag_table()
         self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
         self._calc()
+        self._loading = False
         self._set_view_mode()
 
     def _get_bill_data(self):
@@ -3547,7 +3549,7 @@ class VyapariBill(Child):
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
         self._bill_date_entry.bind("<Return>", lambda e: (self._refresh_vyapari_by_date(), self.vcb.focus()))
         self.v["bill_date"].trace_add("write",
-            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
+            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() and not getattr(self,'_loading',False) else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
                                width=36,font=FN,state="readonly",height=8)
@@ -4088,6 +4090,7 @@ class VyapariBill(Child):
         items=conn.execute("SELECT * FROM vyapari_bill_items WHERE vbill_id=?",(bill_id,)).fetchall()
         conn.close()
         if not b: return
+        self._loading = True
         def fn(v):
             try: v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
             except: return str(v or "")
@@ -4110,6 +4113,7 @@ class VyapariBill(Child):
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
                            for r in items]
         self._refresh_kbill_table(); self._refresh_right_panel()
+        self._loading = False
         self._set_view_mode()
 
     def _search(self):
