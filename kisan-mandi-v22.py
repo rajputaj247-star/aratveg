@@ -1263,8 +1263,6 @@ class PartyMaster(Child):
     def __init__(self, master, ptype="Farmer"):
         self.ptype=ptype; super().__init__(master,"Party Master",900,540)
         if not self._child_ready: return
-        self.wm_transient('')
-        self.attributes('-topmost', True)
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Edit",self._edit),
                                 ("Delete",self._del),("Cancel",self.destroy)])
