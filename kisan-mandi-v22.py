@@ -2167,11 +2167,10 @@ class KisanBill(Child):
                 nxt=matches[(matches.index(cur)+1)%len(matches)]
             else:
                 nxt=matches[0]
-            self.v["bag"].set(nxt)
             try:
                 self.bag_cb.current(self.bag_list.index(nxt))
             except: pass
-            self.bag_cb.event_generate('<Down>')
+            self._bag_sel()
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
