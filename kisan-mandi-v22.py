@@ -2030,6 +2030,13 @@ class KisanBill(Child):
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
+        # Alt key → focus New button
+        def _focus_new(e):
+            for w in self.tb.winfo_children():
+                if isinstance(w, tk.Button) and w.cget("text")=="New":
+                    w.focus_set(); return "break"
+        self.bind("<Alt_L>", _focus_new, add=True)
+        self.bind("<Alt_R>", _focus_new, add=True)
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
