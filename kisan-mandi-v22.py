@@ -2368,31 +2368,41 @@ class KisanBill(Child):
         if idx is None:
             messagebox.showinfo("","Select a row to remove.",parent=self); return
         if not (0<=idx<len(self.bag_rows)): return
-        # Custom confirmation dialog with Yes (default) / No, right-arrow moves to No
-        dlg=tk.Toplevel(self); dlg.title("Confirm Remove")
-        dlg.resizable(False,False); dlg.grab_set()
-        dlg.transient(self)
-        tk.Label(dlg,text="Are You Sure To Remove The\nSelected Record From List?",
-                 font=("Tahoma",11),padx=20,pady=14).pack()
-        bf=tk.Frame(dlg,pady=8); bf.pack()
+        # Confirmation dialog
+        dlg=tk.Toplevel(self); dlg.title("Remove Record")
+        dlg.resizable(False,False); dlg.grab_set(); dlg.transient(self)
+        dlg.config(bg="#f5f5f5")
+        # Header bar
+        hdr=tk.Frame(dlg,bg="#c62828",height=6); hdr.pack(fill="x")
+        # Icon + message
+        mf=tk.Frame(dlg,bg="#f5f5f5",padx=24,pady=18); mf.pack(fill="x")
+        tk.Label(mf,text="⚠",font=("Tahoma",22),bg="#f5f5f5",fg="#c62828").pack(side="left",padx=(0,12))
+        tf=tk.Frame(mf,bg="#f5f5f5"); tf.pack(side="left")
+        tk.Label(tf,text="Remove Record",font=("Tahoma",11,"bold"),bg="#f5f5f5",fg="#222",anchor="w").pack(anchor="w")
+        tk.Label(tf,text="Are you sure you want to remove the\nselected record from the list?",
+                 font=("Tahoma",10),bg="#f5f5f5",fg="#444",justify="left",anchor="w").pack(anchor="w",pady=(4,0))
+        # Separator
+        tk.Frame(dlg,bg="#ddd",height=1).pack(fill="x",padx=0)
+        # Buttons
+        bf=tk.Frame(dlg,bg="#f5f5f5",pady=14,padx=20); bf.pack(fill="x")
         result=[False]
-        def _yes():
-            result[0]=True; dlg.destroy()
-        def _no():
-            dlg.destroy()
-        btn_yes=tk.Button(bf,text="Yes",width=8,font=("Tahoma",10,"bold"),
-                          bg="#2e7d32",fg="white",command=_yes,cursor="hand2")
-        btn_yes.pack(side="left",padx=10)
-        btn_no=tk.Button(bf,text="No",width=8,font=("Tahoma",10),
-                         command=_no,cursor="hand2")
-        btn_no.pack(side="left",padx=10)
-        # Right arrow from Yes → No, Left arrow from No → Yes
+        def _yes(): result[0]=True; dlg.destroy()
+        def _no():  dlg.destroy()
+        btn_no=tk.Button(bf,text="No  (Keep)",width=12,font=("Tahoma",10,"bold"),
+                         bg="#2e7d32",fg="white",relief="flat",bd=0,
+                         command=_no,cursor="hand2",padx=6,pady=5)
+        btn_no.pack(side="right",padx=(8,0))
+        btn_yes=tk.Button(bf,text="Yes  (Remove)",width=14,font=("Tahoma",10,"bold"),
+                          bg="#c62828",fg="white",relief="flat",bd=0,
+                          command=_yes,cursor="hand2",padx=6,pady=5)
+        btn_yes.pack(side="right")
+        # Keyboard nav
         btn_yes.bind("<Right>",lambda e: btn_no.focus_set())
         btn_no.bind("<Left>",lambda e: btn_yes.focus_set())
         btn_yes.bind("<Return>",lambda e: _yes())
         btn_no.bind("<Return>",lambda e: _no())
         dlg.bind("<Escape>",lambda e: _no())
-        # Center dialog over parent
+        # Center over parent
         self.update_idletasks()
         px=self.winfo_rootx()+self.winfo_width()//2
         py=self.winfo_rooty()+self.winfo_height()//2
