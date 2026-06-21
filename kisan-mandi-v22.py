@@ -2754,6 +2754,9 @@ class KisanBill(Child):
         btn_yes.focus_set()
         self.wait_window(dlg)
         if not result[0]: return
+        try:
+            import winsound; winsound.MessageBeep(winsound.MB_ICONERROR)
+        except: pass
         # Delete row, put its weight in entry field
         row=self.bag_rows[idx]
         def fmt(v):
