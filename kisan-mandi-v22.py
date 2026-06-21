@@ -5702,12 +5702,12 @@ class MainWindow(tk.Tk):
             b.config(command=_cb)
             return b
         for label,cmd in [
-            ("Exit",        self._exit),
-            ("Log Off",     self._logoff),
-            ("Payment",     lambda *_:_voucher_form(self,"Payment","payments","PMT")),
-            ("Receipt",     lambda *_:_voucher_form(self,"Receipt","receipts","RCP")),
-            ("Vyapari Bill",lambda *_:VyapariBill(self)),
-            ("Kisan Bill",  lambda *_:KisanBill(self))]:
+            ("Exit",                     self._exit),
+            ("Log Off",                  self._logoff),
+            ("Vyapari Purchase Register",lambda *_:VyapariPurchaseRegister(self)),
+            ("Aamad Register",           lambda *_:AamadRegister(self)),
+            ("Vyapari Bill",             lambda *_:VyapariBill(self)),
+            ("Kisan Bill",               lambda *_:KisanBill(self))]:
             _make_tb_btn(label,cmd,tb).pack(side="right",padx=2)
 
     def _build_workspace(self):
