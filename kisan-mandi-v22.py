@@ -2155,42 +2155,32 @@ class KisanBill(Child):
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
-        # Keypress: open dropdown and jump to first item starting with that letter
-        def _open_bag_dropdown():
-            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
-            except: self.bag_cb.event_generate('<Down>')
-            # Bind typeahead to the internal dropdown listbox so it keeps working while open
-            try:
-                popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
-                lb=self.bag_cb.tk.eval(f'set {popdown}.f.l')
-                self.bag_cb.tk.call('bind', lb, '<KeyPress>', '')
-                self.bag_cb.nametowidget(lb).bind('<KeyPress>', _bag_typeahead_lb)
-            except: pass
-        def _do_match(ch):
-            for i,v in enumerate(self.bag_list):
-                if v.upper().startswith(ch.upper()):
-                    self.bag_cb.current(i)
-                    return True
-            return False
-        def _bag_typeahead(e):
+        # Keypress typeahead: works whether dropdown is open or closed
+        _bag_cb_focused=[False]
+        def _bag_global_key(e):
+            if not _bag_cb_focused[0]: return
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
-            if _do_match(ch):
-                self.after(10, _open_bag_dropdown)
+            for i,v in enumerate(self.bag_list):
+                if v.upper().startswith(ch.upper()):
+                    # Close, update selection, reopen
+                    try: self.bag_cb.tk.call('ttk::combobox::Unpost', self.bag_cb)
+                    except: pass
+                    self.bag_cb.current(i)
+                    self.after(10, lambda: (
+                        self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+                        if _bag_cb_focused[0] else None
+                    ))
+                    return "break"
             return "break"
-        def _bag_typeahead_lb(e):
-            ch=e.char
-            if not ch or not ch.isprintable(): return
-            if _do_match(ch):
-                try:
-                    popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
-                    lb=self.bag_cb.tk.eval(f'set {popdown}.f.l')
-                    self.bag_cb.nametowidget(lb).selection_clear(0,'end')
-                    self.bag_cb.nametowidget(lb).selection_set(self.bag_cb.current())
-                    self.bag_cb.nametowidget(lb).see(self.bag_cb.current())
-                except: pass
-            return "break"
-        self.bag_cb.bind("<KeyPress>",_bag_typeahead)
+        def _bag_focus_in(e):
+            _bag_cb_focused[0]=True
+            self.bind_all('<KeyPress>', _bag_global_key, add=True)
+        def _bag_focus_out(e):
+            _bag_cb_focused[0]=False
+            self.unbind_all('<KeyPress>')
+        self.bag_cb.bind('<FocusIn>', _bag_focus_in)
+        self.bag_cb.bind('<FocusOut>', _bag_focus_out)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
