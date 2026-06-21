@@ -2303,7 +2303,6 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
         # Keypress typeahead: open dropdown, navigate by first letter, Enter confirms
-        _bag_active=[False]
         def _bag_set_item(i):
             """Set combobox to index i and update internal listbox highlight if open."""
             self.bag_cb.current(i)
@@ -2314,14 +2313,18 @@ class KisanBill(Child):
                 self.bag_cb.tk.call(lb,'selection','set',i)
                 self.bag_cb.tk.call(lb,'see',i)
             except: pass
+        def _bag_has_focus():
+            try: fw=str(self.focus_get() or '')
+            except: fw=''
+            cb=str(self.bag_cb)
+            return cb in fw or 'popdown' in fw or 'combobox' in fw.lower()
         def _bag_global_key(e):
-            if not _bag_active[0]: return
+            if not _bag_has_focus(): return
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
             matches=[i for i,v in enumerate(self.bag_list) if v.upper().startswith(ch.upper())]
             if not matches: return "break"
             cur=self.bag_cb.current()
-            # If current selection is already a match for this key, cycle to next
             if cur in matches:
                 nxt=matches[(matches.index(cur)+1)%len(matches)]
             else:
@@ -2330,19 +2333,7 @@ class KisanBill(Child):
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: pass
             return "break"
-        def _bag_focus_in(e):
-            _bag_active[0]=True
-        def _bag_focus_out(e):
-            def _check(*_):
-                try: fw=str(self.focus_get() or '')
-                except: fw=''
-                if str(self.bag_cb) in fw or 'popdown' in fw or 'combobox' in fw.lower():
-                    _bag_active[0]=True
-                else:
-                    _bag_active[0]=False
-            self.after(50, lambda *_: _check())
-        self.bag_cb.bind('<FocusIn>', _bag_focus_in)
-        self.bag_cb.bind('<FocusOut>', _bag_focus_out)
+        self.bag_cb.bind('<FocusIn>', lambda e: None)
         self.bind_all('<KeyPress>', _bag_global_key, add=True)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
