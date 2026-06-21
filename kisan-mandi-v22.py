@@ -3970,8 +3970,20 @@ class VyapariBill(Child):
         self._set_view_mode()
 
     def _search(self):
-        win=tk.Toplevel(self); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
-        win.grab_set()
+        app_root=self.master
+        win=tk.Toplevel(app_root); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
+        win.wm_transient(app_root); win.lift(); win.focus_force()
+        _setup_mini_bar(win,"Search - Vyapari Bill")
+        def _restore_minimize_btn(*_):
+            try:
+                import ctypes
+                hwnd=ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+                GWL_STYLE=-16; WS_MINIMIZEBOX=0x00020000
+                style=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_STYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_STYLE,style|WS_MINIMIZEBOX)
+                ctypes.windll.user32.SetWindowPos(hwnd,0,0,0,0,0,0x0001|0x0002|0x0004|0x0020)
+            except: pass
+        win.after(100, lambda *_: _restore_minimize_btn())
         ff=tk.Frame(win,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
