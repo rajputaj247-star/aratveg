@@ -3375,7 +3375,7 @@ class SearchKisanBill(tk.Toplevel):
         btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
         cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Net Wt","Net Amt")
         wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Net Wt":70,"Net Amt":75}
-        self.tbl=Table(self,cols,wids,height=14); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
+        self.tbl=Table(self,cols,wids,height=14,multiselect=True); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_double(lambda e:self._edit_selected())
         self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
         self._rows=[]; self._load()
@@ -3400,8 +3400,9 @@ class SearchKisanBill(tk.Toplevel):
         self._rows=rows
 
     def _edit_selected(self):
-        s=self.tbl.selected()
-        if not s: messagebox.showinfo("","Select a bill first.",parent=self); return
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select a bill first.",parent=self); return
+        s=items[0]
         for r in self._rows:
             if str(r["trn_no"])==str(s[0]):
                 self.callback(r["id"])
