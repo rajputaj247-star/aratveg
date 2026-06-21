@@ -618,7 +618,7 @@ def attach_date_segments(e):
                 if s <= pos < en:
                     _select(i); return
             _select(0)
-        e.after(10, _detect)
+        e.after(10, lambda *_: _detect())
 
     def _on_right(ev):
         _select(seg[0]+1); return 'break'
@@ -967,7 +967,7 @@ class Table(tk.Frame):
         self._sel_idx    = None
         self._sel_set    = set()
         self._last_click = None
-        self.after(1, self._redraw)
+        self.after(1, lambda *_: self._redraw())
 
     def selected(self):
         if self._sel_idx is not None and self._sel_idx < len(self._rows):
@@ -1032,7 +1032,7 @@ def _setup_mini_bar(win, title):
     def _on_iconify(event):
         if event.widget is not win: return
         if win.state() == "iconic":
-            win.after_idle(_show_mini)
+            win.after_idle(lambda *_: _show_mini())
 
     def _show_mini():
         if win._mini_bar and win._mini_bar.winfo_exists(): return
@@ -1111,7 +1111,7 @@ class Child(tk.Toplevel):
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
         # wm_transient removes min/max buttons on Windows — restore via ctypes
-        self.after(50, self._restore_minmax)
+        self.after(50, lambda *_: self._restore_minmax())
 
     def _restore_minmax(self):
         try:
@@ -1132,7 +1132,7 @@ class Child(tk.Toplevel):
     def _on_iconify(self, event):
         if event.widget is not self: return
         if self.state() == "iconic":
-            self.after_idle(self._show_mini_bar)
+            self.after_idle(lambda *_: self._show_mini_bar())
 
     def _show_mini_bar(self):
         if self._mini_bar and self._mini_bar.winfo_exists(): return
@@ -1538,7 +1538,7 @@ class BagTypeMaster(Child):
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select)
         self._editing=None; self._load(); self._new()
-        self.after(100, e_name.focus)
+        self.after(100, lambda *_: e_name.focus())
 
     def _load(self):
         conn=get_db()
@@ -1665,7 +1665,7 @@ class ItemMaster(Child):
                        {"Code":90,"Item Name":210,"Group":110,"Unit":65},height=7)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
-        self.after(100, e_name.focus)
+        self.after(100, lambda *_: e_name.focus())
 
     def _load(self):
         conn=get_db()
@@ -1757,7 +1757,7 @@ class VillageMaster(Child):
                        {"Code":75,"Village":165,"District":115,"Post":100,"Kiraya Rate":85},height=5)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
-        self.after(100, e_vname.focus)
+        self.after(100, lambda *_: e_vname.focus())
 
     def _load(self):
         conn=get_db(); rows=conn.execute("SELECT * FROM villages ORDER BY name").fetchall(); conn.close()
@@ -2299,7 +2299,7 @@ class KisanBill(Child):
                     _bag_active[0]=True
                 else:
                     _bag_active[0]=False
-            self.after(50, _check)
+            self.after(50, lambda *_: _check())
         self.bag_cb.bind('<FocusIn>', _bag_focus_in)
         self.bag_cb.bind('<FocusOut>', _bag_focus_out)
         self.bind_all('<KeyPress>', _bag_global_key, add=True)
@@ -2474,7 +2474,7 @@ class KisanBill(Child):
             self.v["bag_rate"].set(str(int(r)) if r == int(r) else str(r))
         # rate is auto-filled; add immediately (only when selected via dropdown/click)
         if auto_add:
-            self.after(50, self._add_bag)
+            self.after(50, lambda *_: self._add_bag())
 
     def _enter_weight(self):
         """Enter in weight field → add directly to list if bag type already chosen,
@@ -3107,7 +3107,7 @@ class SearchKisanBill(tk.Toplevel):
                 ctypes.windll.user32.SetWindowLongW(hwnd,GWL_STYLE,style|WS_MINIMIZEBOX)
                 ctypes.windll.user32.SetWindowPos(hwnd,0,0,0,0,0,0x0001|0x0002|0x0004|0x0020)
             except: pass
-        self.after(100, _restore_minimize_btn)
+        self.after(100, lambda *_: _restore_minimize_btn())
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
@@ -3603,7 +3603,7 @@ class VyapariBill(Child):
             self.v["vyapari"].set("")
             return
         self._auto_load_kisan_bills()
-        self.after(80, self._focus_bags_return)
+        self.after(80, lambda *_: self._focus_bags_return())
 
     def _auto_set_bags_return(self):
         """Sum qty of bags whose type name contains 'vyapari' (case-insensitive)
@@ -5139,7 +5139,7 @@ class MainWindow(tk.Tk):
         for win in list(_WIN_STACK):
             try:
                 if win.winfo_exists() and hasattr(win, "_restore_minmax"):
-                    win.after(100, win._restore_minmax)
+                    win.after(100, lambda *_: win._restore_minmax())
             except: pass
 
     def _build_menu(self):
@@ -5232,7 +5232,7 @@ class MainWindow(tk.Tk):
 
     def _tick(self):
         self.cl.config(text=datetime.now().strftime("%d-%m-%Y  %I:%M:%S %p"))
-        self.after(1000,self._tick)
+        self.after(1000, lambda *_: self._tick())
 
     def _refresh_title(self):
         self._comp=get_company(); self.cv.set(self._comp.get("name",""))
@@ -5352,7 +5352,7 @@ class LoginWindow(tk.Tk):
             dlg.geometry(f"+{(sw-w)//2}+{(sh-h)//2}")
             dlg.lift(); dlg.focus_force(); dlg.grab_set()
             pe.focus()
-        dlg.after(10, _centre)
+        dlg.after(10, lambda *_: _centre())
 
 
 # ══════════════════════════════════════════════════════════════════
