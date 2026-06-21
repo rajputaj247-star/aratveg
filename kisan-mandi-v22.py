@@ -2151,14 +2151,20 @@ class KisanBill(Child):
         self.bag_cb.grid(row=1,column=2,sticky="w",padx=4,pady=(0,2))
         self.bag_cb.bind("<Button-1>",lambda e:self.bag_cb.event_generate('<Down>'))
         def _bag_up(e):
-            # Open dropdown from the last row
             last=len(self.bag_list)-1
             if last<0: return "break"
             _bag_set_item(last)
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: pass
             return "break"
+        def _bag_down(e):
+            if not self.bag_list: return "break"
+            _bag_set_item(0)
+            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+            except: pass
+            return "break"
         self.bag_cb.bind("<Up>", _bag_up)
+        self.bag_cb.bind("<Down>", _bag_down)
         self.bag_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.bag_cb.selection_clear(),
             self.bag_cb.icursor("end"),
