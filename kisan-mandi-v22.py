@@ -941,9 +941,11 @@ class Table(tk.Frame):
         self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=2, height=ch)
         self._cv.pack(fill="both", expand=True)
         self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        self._cv.bind("<Configure>",       lambda e: self._redraw())
-        self._cv.bind("<Button-1>",        self._click)
-        self._cv.bind("<Double-Button-1>", self._dblclick)
+        self._cv.bind("<Configure>",        lambda e: self._redraw())
+        self._cv.bind("<Button-1>",         self._click)
+        self._cv.bind("<Control-Button-1>", lambda e: (setattr(self,'_ctrl_click',True), self._click(e), setattr(self,'_ctrl_click',False)))
+        self._cv.bind("<Shift-Button-1>",   lambda e: (setattr(self,'_shift_click',True), self._click(e), setattr(self,'_shift_click',False)))
+        self._cv.bind("<Double-Button-1>",  self._dblclick)
         self._cv.bind("<Button-4>",        lambda e: self._cv.yview_scroll(-1, "units"))
         self._cv.bind("<Button-5>",        lambda e: self._cv.yview_scroll( 1, "units"))
         self._cv.bind("<MouseWheel>",
@@ -1059,8 +1061,8 @@ class Table(tk.Frame):
         if idx is None:
             return
         if self._multiselect:
-            ctrl  = (event.state & 0x4) != 0
-            shift = (event.state & 0x1) != 0
+            ctrl  = bool(event.state & 0x4) or getattr(self, '_ctrl_click', False)
+            shift = bool(event.state & 0x1) or getattr(self, '_shift_click', False)
             if ctrl:
                 if idx in self._sel_set: self._sel_set.discard(idx)
                 else:                    self._sel_set.add(idx)
