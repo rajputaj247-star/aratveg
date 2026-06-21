@@ -662,8 +662,9 @@ def attach_date_segments(e):
         # Clamp to max allowed value for this segment
         try:
             if int(val) > MAXVALS[seg[0]]:
-                val = str(MAXVALS[seg[0]]).zfill(seg_len)
-                buf[0] = val
+                # Use only the last typed digit instead of clamping
+                buf[0] = ch
+                val = ch.rjust(seg_len, '0')
         except: pass
         text = e.get()
         if len(text)<10: text = date.today().strftime("%d-%m-%Y")
