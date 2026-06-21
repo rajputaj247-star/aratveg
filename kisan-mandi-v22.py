@@ -1257,7 +1257,9 @@ class CompanyForm(Child):
 
 class PartyMaster(Child):
     def __init__(self, master, ptype="Farmer"):
-        self.ptype=ptype; super().__init__(master,"Party Master",900,540); self.centre()
+        self.ptype=ptype; super().__init__(master,"Party Master",900,540)
+        self.wm_transient('')  # make independent so it doesn't hide behind other windows
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Edit",self._edit),
                                 ("Delete",self._del),("Cancel",self.destroy)])
         tf=tk.Frame(self,bg=BG,padx=6,pady=2); tf.pack(fill="x")
