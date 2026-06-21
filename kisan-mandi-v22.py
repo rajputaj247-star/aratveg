@@ -620,13 +620,33 @@ def attach_date_segments(e):
             _select(0)
         e.after(10, _detect)
 
-    e.bind('<Button-1>', _on_click)
-
     def _on_right(ev):
         _select(seg[0]+1); return 'break'
 
     def _on_left(ev):
         _select(seg[0]-1); return 'break'
+
+    MINVALS = [1, 1, 0]  # min allowed value per segment
+
+    def _step(delta):
+        s,en = SEGS[seg[0]]
+        seg_len = en-s
+        text = e.get()
+        if len(text)<10: text = date.today().strftime("%d-%m-%Y")
+        try: cur = int(text[s:en])
+        except: cur = MINVALS[seg[0]]
+        cur = max(MINVALS[seg[0]], min(cur+delta, MAXVALS[seg[0]]))
+        val = str(cur).zfill(seg_len)
+        buf[0] = val
+        new_text = text[:s] + val + text[en:]
+        was_state = e.cget('state')
+        if was_state=='readonly': e.config(state='normal')
+        e.delete(0,'end'); e.insert(0,new_text)
+        if was_state=='readonly': e.config(state='readonly')
+        e.selection_range(s,en); e.icursor(s)
+
+    def _on_up(ev):   _step(+1); return 'break'
+    def _on_down(ev): _step(-1); return 'break'
 
     def _on_key(ev):
         ch = ev.char
@@ -652,8 +672,11 @@ def attach_date_segments(e):
         return 'break'
 
     e.bind('<FocusIn>',  _on_focus)
+    e.bind('<Button-1>', _on_click)
     e.bind('<Right>',    _on_right)
     e.bind('<Left>',     _on_left)
+    e.bind('<Up>',       _on_up)
+    e.bind('<Down>',     _on_down)
     e.bind('<KeyPress>', _on_key, add=True)
 
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
