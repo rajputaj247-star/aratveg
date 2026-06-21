@@ -756,7 +756,83 @@ def make_combo_clickable(cb):
 
     return cb
 
-def enter_nav(widgets, on_last=None):
+def attach_search_drop(cb, all_items, container, next_widget=None):
+    """Add live-search Listbox dropdown to a Combobox, similar to KisanBill search."""
+    drop=tk.Listbox(container,font=FN,bg="#ffffff",
+                    selectbackground=SEL,selectforeground="#ffffff",height=6)
+    visible=[False]
+
+    def _hide():
+        if visible[0]:
+            drop.place_forget(); visible[0]=False
+
+    def _show(items):
+        if not items: _hide(); return
+        drop.delete(0,"end")
+        for it in items: drop.insert("end",it)
+        drop.selection_clear(0,"end"); drop.selection_set(0); drop.activate(0)
+        x=cb.winfo_x(); y=cb.winfo_y()+cb.winfo_height(); w=cb.winfo_width()
+        drop.configure(height=min(len(items),6))
+        drop.place(in_=container,x=x,y=y,width=w); drop.lift()
+        visible[0]=True
+
+    def _select(val):
+        cb.set(val); cb["values"]=all_items; _hide()
+        cb.selection_clear(); cb.icursor("end")
+        if next_widget:
+            next_widget.focus_set()
+
+    def _key(e):
+        if e.keysym=="Down":
+            if visible[0]:
+                cur=drop.curselection(); i=(cur[0]+1) if cur else 0
+                if i<drop.size():
+                    drop.selection_clear(0,"end"); drop.selection_set(i)
+                    drop.activate(i); drop.see(i)
+            return "break"
+        if e.keysym=="Up":
+            if visible[0]:
+                cur=drop.curselection(); i=(cur[0]-1) if cur else 0
+                if i>=0:
+                    drop.selection_clear(0,"end"); drop.selection_set(i)
+                    drop.activate(i); drop.see(i)
+            return "break"
+        if e.keysym in ("Return","Escape","Tab","Shift_L","Shift_R",
+                        "Control_L","Control_R","Left","Right"): return
+        cb.after_idle(lambda *_: _filter())
+
+    def _filter():
+        typed=cb.get()
+        if typed:
+            filtered=[x for x in all_items if x.lower().startswith(typed.lower())]
+            cb["values"]=filtered if filtered else all_items
+            _show(filtered)
+        else:
+            cb["values"]=all_items; _hide()
+
+    def _enter(e):
+        if visible[0]:
+            cur=drop.curselection()
+            if cur: _select(drop.get(cur[0])); return "break"
+        typed=cb.get().strip()
+        match=next((x for x in all_items if x.lower()==typed.lower() or
+                    x.lower().startswith(typed.lower())),None)
+        if match: _select(match)
+        return "break"
+
+    def _click(e):
+        idx=drop.nearest(e.y)
+        if idx>=0: _select(drop.get(idx))
+        return "break"
+
+    cb.bind("<KeyRelease>",_key)
+    cb.bind("<Return>",_enter)
+    cb.bind("<FocusOut>",lambda e: cb.after(150, lambda *_: _hide()))
+    cb.bind("<Escape>",lambda e: _hide())
+    drop.bind("<Button-1>",_click)
+    drop.bind("<ButtonRelease-1>",_click)
+
+
     """Bind Enter key so focus advances through widgets; on_last called after the final widget."""
     def _go(i):
         def _cb(e):
@@ -4473,6 +4549,10 @@ class AamadRegister(tk.Toplevel):
         kbn1e=fld(f,self.kbn1,w=10); kbn1e.grid(row=5,column=1,sticky="w",padx=4)
         lbl(f,"To",bg=CREAM).grid(row=5,column=2,sticky="e",padx=4)
         kbn2e=fld(f,self.kbn2,w=10); kbn2e.grid(row=5,column=3,sticky="w",padx=4)
+
+        # Live search on kisan and vyapari comboboxes
+        attach_search_drop(kisan_cb, kisans, f, next_widget=vyapari_cb)
+        attach_search_drop(vyapari_cb, vyaparis, f, next_widget=ok_btn)
 
         # Tab chain: OK → From Date → To Date → All → Kisan → Vyapari → OK
         chain=[ok_btn, _d1e, _d2e, all_cb, kisan_cb, vyapari_cb]
