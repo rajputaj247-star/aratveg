@@ -1333,9 +1333,12 @@ class Child(tk.Toplevel):
         self.minsize(min(self.winfo_width(), sw-40), min(self.winfo_height(), sh-80))
 
     def add_toolbar_btns(self, buttons):
+        first_btn = None
         for text, cmd in buttons:
             b = tbtn(self.tb, text, cmd)
             b.pack(side="left", padx=2, pady=2)
+            if first_btn is None:
+                first_btn = b
             # Change 8: highlight active button on click
             def _make_highlight(btn_ref, orig_cmd):
                 def _cb():
@@ -1346,6 +1349,10 @@ class Child(tk.Toplevel):
                     orig_cmd()
                 return _cb
             b.config(command=_make_highlight(b, cmd))
+        if first_btn:
+            def _focus_first(e, fb=first_btn): fb.focus_set(); return 'break'
+            self.bind("<Alt_L>", _focus_first, add=True)
+            self.bind("<Alt_R>", _focus_first, add=True)
 
 # ══════════════════════════════════════════════════════════════════
 #  MASTER FORMS
@@ -2030,13 +2037,6 @@ class KisanBill(Child):
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
-        # Alt key → focus New button
-        def _focus_new(e):
-            for w in self.tb.winfo_children():
-                if isinstance(w, tk.Button) and w.cget("text")=="New":
-                    w.focus_set(); return "break"
-        self.bind("<Alt_L>", _focus_new, add=True)
-        self.bind("<Alt_R>", _focus_new, add=True)
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -3459,12 +3459,6 @@ class VyapariBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
         self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
-        def _vb_focus_new(e):
-            for w in self.tb.winfo_children():
-                if isinstance(w, tk.Button) and w.cget("text")=="New":
-                    w.focus_set(); return "break"
-        self.bind("<Alt_L>", _vb_focus_new, add=True)
-        self.bind("<Alt_R>", _vb_focus_new, add=True)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
