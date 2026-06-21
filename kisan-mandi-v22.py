@@ -597,7 +597,7 @@ def attach_date_segments(e):
     """Segmented date editor for DD-MM-YYYY fields.
     Left/Right arrow navigates between DD, MM, YYYY segments.
     Typing digits replaces the active segment; auto-advances when full."""
-    SEGS = [(0,2),(3,5),(6,10)]   # DD, MM, YYYY
+    SEGS = [(0,2),(3,5),(8,10)]   # DD, MM, YY (last 2 digits of year)
     seg  = [0]
     buf  = ['']
 
