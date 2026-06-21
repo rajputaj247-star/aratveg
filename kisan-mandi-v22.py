@@ -3459,6 +3459,12 @@ class VyapariBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),("Print",self._print)])
         self.bind("<Destroy>", lambda e: setattr(VyapariBill, "_sticky_date", None) if e.widget is self else None)
+        def _vb_focus_new(e):
+            for w in self.tb.winfo_children():
+                if isinstance(w, tk.Button) and w.cget("text")=="New":
+                    w.focus_set(); return "break"
+        self.bind("<Alt_L>", _vb_focus_new, add=True)
+        self.bind("<Alt_R>", _vb_focus_new, add=True)
         rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
                        font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
@@ -4674,6 +4680,8 @@ class AamadRegister(tk.Toplevel):
         ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
         tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
+        self.bind("<Alt_L>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
+        self.bind("<Alt_R>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
         f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
@@ -5069,6 +5077,8 @@ class VyapariPurchaseRegister(tk.Toplevel):
         tk.Label(tb,text="||",bg=BG).pack(side="left")
         tbtn(tb,"Clear",self._clear_all,takefocus=False).pack(side="left",padx=4)
         tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
+        self.bind("<Alt_L>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
+        self.bind("<Alt_R>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
 
         f=tk.Frame(self,bg=CREAM,padx=16,pady=12,bd=1,relief="sunken")
         f.pack(fill="both",expand=True,padx=10,pady=10)
