@@ -4018,7 +4018,14 @@ class VyapariBill(Child):
             if not s or not rows_cache[0]: return
             for r in rows_cache[0]:
                 if str(r["bill_no"])==str(s[1]):
-                    win.destroy(); self._load_bill(r["id"]); return
+                    self._load_bill(r["id"])
+                    try:
+                        import winsound
+                        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                    except: pass
+                    try: self.deiconify(); self.lift(); self.focus_force()
+                    except: pass
+                    return
 
         def _print_bills_direct(bill_ids):
             conn2 = get_db()
@@ -4035,11 +4042,9 @@ class VyapariBill(Child):
             if not parts: return
             combined = ("\n\n" + "~"*42 + "\n\n").join(parts)
             title = ", ".join(label_parts) if len(label_parts) <= 3 else f"{label_parts[0]} … ({len(label_parts)} bills)"
-            win.grab_release()
             pv = self._show_print_preview(combined, title)
             if pv:
                 win.wait_window(pv)
-            win.grab_set()
 
         def print_selected():
             sel_rows=tbl.selected_items()
