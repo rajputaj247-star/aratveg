@@ -658,7 +658,7 @@ def attach_date_segments(e):
         if len(buf[0]) >= seg_len:
             buf[0] = ''
         buf[0] += ch
-        val = buf[0].ljust(seg_len,'0')
+        val = buf[0].rjust(seg_len,'0')
         # Clamp to max allowed value for this segment
         try:
             if int(val) > MAXVALS[seg[0]]:
