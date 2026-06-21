@@ -2328,9 +2328,13 @@ class KisanBill(Child):
         self.after(50, self._add_bag)
 
     def _enter_weight(self):
-        """Enter in weight field → add directly to list if bag type already chosen,
-        otherwise move focus to bag type first."""
-        if not self.v["weight"].get().strip(): return
+        """Enter in weight field → add/edit bag, or delete row if blank in edit mode."""
+        wt=self.v["weight"].get().strip()
+        editing=getattr(self,"_editing_idx",None)
+        # Blank weight in edit mode → delete row (handled in _add_bag)
+        if not wt and editing is not None:
+            self._add_bag(); return
+        if not wt: return
         if self.v["bag"].get().strip():
             self._add_bag()
         else:
