@@ -2159,14 +2159,36 @@ class KisanBill(Child):
         def _open_bag_dropdown():
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: self.bag_cb.event_generate('<Down>')
-        def _bag_typeahead(e):
-            ch=e.char
-            if not ch or not ch.isprintable(): return "break"
+            # Bind typeahead to the internal dropdown listbox so it keeps working while open
+            try:
+                popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                lb=self.bag_cb.tk.eval(f'set {popdown}.f.l')
+                self.bag_cb.tk.call('bind', lb, '<KeyPress>', '')
+                self.bag_cb.nametowidget(lb).bind('<KeyPress>', _bag_typeahead_lb)
+            except: pass
+        def _do_match(ch):
             for i,v in enumerate(self.bag_list):
                 if v.upper().startswith(ch.upper()):
                     self.bag_cb.current(i)
-                    self.after(10, _open_bag_dropdown)
-                    return "break"
+                    return True
+            return False
+        def _bag_typeahead(e):
+            ch=e.char
+            if not ch or not ch.isprintable(): return "break"
+            if _do_match(ch):
+                self.after(10, _open_bag_dropdown)
+            return "break"
+        def _bag_typeahead_lb(e):
+            ch=e.char
+            if not ch or not ch.isprintable(): return
+            if _do_match(ch):
+                try:
+                    popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                    lb=self.bag_cb.tk.eval(f'set {popdown}.f.l')
+                    self.bag_cb.nametowidget(lb).selection_clear(0,'end')
+                    self.bag_cb.nametowidget(lb).selection_set(self.bag_cb.current())
+                    self.bag_cb.nametowidget(lb).see(self.bag_cb.current())
+                except: pass
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
