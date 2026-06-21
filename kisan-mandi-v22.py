@@ -2302,8 +2302,7 @@ class KisanBill(Child):
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
-        # Keypress typeahead: open dropdown, navigate by first letter, Enter confirms
-        _lb_bound=[None]
+        # Keypress typeahead: open dropdown, navigate by first letter
         def _bag_set_item(i):
             self.bag_cb.current(i)
             try:
@@ -2312,14 +2311,6 @@ class KisanBill(Child):
                 self.bag_cb.tk.call(lb,'selection','clear',0,'end')
                 self.bag_cb.tk.call(lb,'selection','set',i)
                 self.bag_cb.tk.call(lb,'see',i)
-                # Bind our key handler to popdown listbox at widget level so it runs
-                # before the default class binding (which returns "break" for letters)
-                if _lb_bound[0] != lb:
-                    _lb_bound[0]=lb
-                    try:
-                        lb_w=self.nametowidget(lb)
-                        lb_w.bind('<KeyPress>', _bag_popdown_key, add=False)
-                    except: pass
             except: pass
         def _bag_typeahead(ch):
             if not ch or not ch.isprintable(): return
@@ -2330,12 +2321,9 @@ class KisanBill(Child):
             _bag_set_item(nxt)
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: pass
-        def _bag_popdown_key(e):
-            # Runs on popdown listbox — intercept printable chars for typeahead
-            if e.char and e.char.isprintable():
-                _bag_typeahead(e.char); return "break"
+            # Reclaim focus so next keypress comes back here, not to popdown
+            self.bag_cb.focus_set()
         def _bag_cb_key(e):
-            # Runs on combobox itself (dropdown closed)
             if e.char and e.char.isprintable():
                 _bag_typeahead(e.char); return "break"
         self.bag_cb.bind('<KeyPress>', _bag_cb_key, add=True)
