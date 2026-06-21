@@ -597,7 +597,8 @@ def attach_date_segments(e):
     """Segmented date editor for DD-MM-YYYY fields.
     Left/Right arrow navigates between DD, MM, YYYY segments.
     Typing digits replaces the active segment; auto-advances when full."""
-    SEGS = [(0,2),(3,5),(8,10)]   # DD, MM, YY (last 2 digits of year)
+    SEGS    = [(0,2),(3,5),(8,10)]   # DD, MM, YY
+    MAXVALS = [31,   12,   99  ]     # max allowed value per segment
     seg  = [0]
     buf  = ['']
 
@@ -623,6 +624,12 @@ def attach_date_segments(e):
         seg_len = en-s
         buf[0] += ch
         val = buf[0][:seg_len].ljust(seg_len,'0')
+        # Clamp to max allowed value for this segment
+        try:
+            if int(val) > MAXVALS[seg[0]]:
+                val = str(MAXVALS[seg[0]]).zfill(seg_len)
+                buf[0] = val
+        except: pass
         text = e.get()
         if len(text)<10: text = date.today().strftime("%d-%m-%Y")
         new_text = text[:s] + val + text[en:]
