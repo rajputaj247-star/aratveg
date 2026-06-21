@@ -3092,9 +3092,10 @@ class KisanBill(Child):
 
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
-        # Use root as parent so window is independent of KisanBill (won't go behind it)
-        super().__init__(master); self.callback=callback
-        self.transient('')  # remove transient — fully independent window
+        # Parent to App root (same as other Child windows) so it behaves like a sibling
+        app_root = master.master
+        super().__init__(app_root); self.callback=callback
+        self.wm_transient(app_root)
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         _setup_mini_bar(self,"Search - Kisan Bill")
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
