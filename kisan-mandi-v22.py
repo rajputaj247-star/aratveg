@@ -839,13 +839,13 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
         if idx>=0: _select(drop.get(idx))
         return "break"
 
-    def _on_click(e):
+    def _on_focus_in(e):
         typed=cb.get()
         items=[x for x in all_items if x.lower().startswith(typed.lower())] if typed else all_items
-        _show(items)
-        cb.focus_set()
+        cb.after(50, lambda *_: _show(items))
 
-    cb.bind("<Button-1>",_on_click)
+    cb.bind("<FocusIn>",_on_focus_in)
+    cb.bind("<Button-1>",lambda e: _on_focus_in(e))
     cb.bind("<KeyRelease>",_key)
     cb.bind("<Return>",_enter)
     cb.bind("<FocusOut>",_focus_out)
