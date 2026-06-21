@@ -611,6 +611,17 @@ def attach_date_segments(e):
     def _on_focus(ev):
         e.after(10, lambda: _select(0))
 
+    def _on_click(ev):
+        def _detect():
+            pos = e.index(f'@{ev.x}')
+            for i,(s,en) in enumerate(SEGS):
+                if s <= pos < en:
+                    _select(i); return
+            _select(0)
+        e.after(10, _detect)
+
+    e.bind('<Button-1>', _on_click)
+
     def _on_right(ev):
         _select(seg[0]+1); return 'break'
 
