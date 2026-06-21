@@ -5704,7 +5704,7 @@ class MainWindow(tk.Tk):
         for label,cmd in [
             ("Exit",                     self._exit),
             ("Log Off",                  self._logoff),
-            ("Vyapari Purchase Register",lambda *_:VyapariPurchaseRegister(self)),
+            ("Vyapari Register",         lambda *_:VyapariPurchaseRegister(self)),
             ("Aamad Register",           lambda *_:AamadRegister(self)),
             ("Vyapari Bill",             lambda *_:VyapariBill(self)),
             ("Kisan Bill",               lambda *_:KisanBill(self))]:
