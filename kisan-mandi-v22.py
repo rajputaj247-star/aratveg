@@ -3123,23 +3123,27 @@ class VyapariBill(Child):
                        font=("Tahoma",7),justify="left",command=self._calc).pack(side="left",padx=(4,0))
         self._vb_editable.append(e_cl)
 
+        # VARDANA row (readonly, fetched from vardana calc)
+        lbl(left,"VARDANA",font=VB_FN).grid(row=4,column=2,sticky="e",padx=(4,2),pady=2)
+        fld(left,self.v["vardana"],w=12,readonly=True).grid(row=4,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
+
         _right_editable={}
         for i,(label,key,ro) in enumerate([
             ("MANDI TAX","mandi_tax",False),
             ("OTHER CHARGES","other_charges",False),
             ("TOTAL AMT.","total_amt",True),
             ("LESS AMT.","less_amt",False)]):
-            lbl(left,label,font=VB_FN).grid(row=4+i,column=2,sticky="e",padx=(4,2),pady=2)
+            lbl(left,label,font=VB_FN).grid(row=5+i,column=2,sticky="e",padx=(4,2),pady=2)
             e=fld(left,self.v[key],w=12,readonly=ro)
-            e.grid(row=4+i,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
+            e.grid(row=5+i,column=3,columnspan=VAL_SPAN,sticky="w",padx=2)
             if not ro:
                 e.bind("<FocusOut>",lambda ev:self._calc())
                 e.bind("<KeyRelease>",lambda ev:self._calc())
                 self._vb_editable.append(e)
                 _right_editable[key]=e
 
-        lbl(left,"JAALI AMT.",font=VB_FN).grid(row=8,column=0,sticky="e",padx=(4,2),pady=2)
-        e_ja=fld(left,self.v["jaali_amt"],w=9); e_ja.grid(row=8,column=1,sticky="w",padx=2)
+        lbl(left,"JAALI AMT.",font=VB_FN).grid(row=9,column=0,sticky="e",padx=(4,2),pady=2)
+        e_ja=fld(left,self.v["jaali_amt"],w=9); e_ja.grid(row=9,column=1,sticky="w",padx=2)
         e_ja.bind("<FocusOut>",lambda ev:self._calc())
         e_ja.bind("<KeyRelease>",lambda ev:self._calc())
         e_ja.bind("<Return>",lambda ev:self._calc())
@@ -3194,10 +3198,10 @@ class VyapariBill(Child):
         # Toplevel-level fallback: if focus is on self (e.g. fresh open), Tab → CC%
         self.bind("<Tab>",                                _tab_to(e_cc))
 
-        lbl(left,"NET AMT.",font=VB_FNB).grid(row=8,column=2,sticky="e",padx=(4,2),pady=4)
+        lbl(left,"NET AMT.",font=VB_FNB).grid(row=9,column=2,sticky="e",padx=(4,2),pady=4)
         tk.Entry(left,textvariable=self.v["net_amt"],width=12,font=("Tahoma",11,"bold"),
                  bg=YELLOW,state="readonly",relief="sunken",fg=RED).grid(
-                 row=8,column=3,columnspan=VAL_SPAN,sticky="w",padx=2,pady=4)
+                 row=9,column=3,columnspan=VAL_SPAN,sticky="w",padx=2,pady=4)
 
         # ── RIGHT: kisan bag detail tables (responsive) ───────────────
         cols_kd=("Weight","BagType","Bag_Rate","KTrnNo","Kisan")
