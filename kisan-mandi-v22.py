@@ -3097,6 +3097,16 @@ class SearchKisanBill(tk.Toplevel):
         self.wm_transient(app_root)
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         _setup_mini_bar(self,"Search - Kisan Bill")
+        def _restore_minimize_btn():
+            try:
+                import ctypes
+                hwnd=ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
+                GWL_STYLE=-16; WS_MINIMIZEBOX=0x00020000
+                style=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_STYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_STYLE,style|WS_MINIMIZEBOX)
+                ctypes.windll.user32.SetWindowPos(hwnd,0,0,0,0,0,0x0001|0x0002|0x0004|0x0020)
+            except: pass
+        self.after(100, _restore_minimize_btn)
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
