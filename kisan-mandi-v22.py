@@ -631,8 +631,6 @@ def attach_date_segments(e):
         e.delete(0,'end'); e.insert(0,new_text)
         if was_state=='readonly': e.config(state='readonly')
         e.selection_range(s,en); e.icursor(s)
-        if len(buf[0])>=seg_len and seg[0]<len(SEGS)-1:
-            _select(seg[0]+1)
         return 'break'
 
     e.bind('<FocusIn>',  _on_focus)
