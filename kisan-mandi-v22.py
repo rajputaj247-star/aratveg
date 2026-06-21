@@ -2163,8 +2163,8 @@ class KisanBill(Child):
             if not ch or not ch.isprintable(): return
             if self._bag_search_after:
                 self.after_cancel(self._bag_search_after)
-            self._bag_search+=ch.upper()
-            matches=[v for v in self.bag_list if v.upper().startswith(self._bag_search)]
+            self._bag_search+=ch
+            matches=[v for v in self.bag_list if v.startswith(self._bag_search)]
             if matches:
                 self.v["bag"].set(matches[0])
                 self.bag_cb.event_generate('<Down>')
