@@ -3093,8 +3093,8 @@ class KisanBill(Child):
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
         # Parent to App root (same as other Child windows) so it behaves like a sibling
-        app_root = master.master
-        super().__init__(app_root); self.callback=callback
+        root = master.nametowidget('.')   # always returns the tk.Tk root
+        super().__init__(root); self.callback=callback
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         _setup_mini_bar(self,"Search - Kisan Bill")
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
