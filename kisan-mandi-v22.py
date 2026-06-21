@@ -667,6 +667,7 @@ def attach_date_segments(e):
     def _on_down(ev): _step(-1); return 'break'
 
     def _on_key(ev):
+        if ev.keysym in ('Tab', 'ISO_Left_Tab'): return  # let Tab bindings handle it
         ch = ev.char
         if not ch or not ch.isdigit(): return 'break'
         s,en = SEGS[seg[0]]
@@ -712,9 +713,9 @@ def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
                      bg=bg, fg=fg, font=FN, relief="raised", bd=2,
                      cursor="hand2", **kw)
 
-def tbtn(parent, text, cmd):
+def tbtn(parent, text, cmd, **kw):
     return tk.Button(parent, text=text, command=cmd, font=FN,
-                     bg=BG, relief="raised", bd=1, cursor="hand2", padx=4, pady=1)
+                     bg=BG, relief="raised", bd=1, cursor="hand2", padx=4, pady=1, **kw)
 
 def make_combo_clickable(cb):
     """Open dropdown on click. Enter key: first press opens dropdown, second press moves to next field."""
@@ -4438,9 +4439,9 @@ class AamadRegister(tk.Toplevel):
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
         _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
-        tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
+        ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
-        tbtn(tb,"Cancel",self.destroy).pack(side="left",padx=4)
+        tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
         f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
@@ -4449,7 +4450,8 @@ class AamadRegister(tk.Toplevel):
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
-        tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
+        all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN)
+        all_cb.grid(row=0,column=4,padx=6)
         conn=get_db()
         kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
         vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
@@ -4458,15 +4460,34 @@ class AamadRegister(tk.Toplevel):
         conn.close()
         self.kv=tk.StringVar(); self.vv=tk.StringVar(); self.vill_v=tk.StringVar()
         self.iv=tk.StringVar(); self.kbn1=tk.StringVar(); self.kbn2=tk.StringVar()
+        combos=[]
         for i,(label,var,vals) in enumerate([
             ("Kisan",self.kv,kisans),("Vyapari",self.vv,vyaparis),
             ("Villege",self.vill_v,villages),("Item Name",self.iv,items)]):
             lbl(f,label,bg=CREAM).grid(row=1+i,column=0,sticky="e",padx=6,pady=4)
-            ttk.Combobox(f,textvariable=var,values=vals,width=35,font=FN).grid(row=1+i,column=1,columnspan=4,sticky="w",padx=4)
+            cb=ttk.Combobox(f,textvariable=var,values=vals,width=35,font=FN)
+            cb.grid(row=1+i,column=1,columnspan=4,sticky="w",padx=4)
+            combos.append(cb)
+        kisan_cb,vyapari_cb,village_cb,item_cb=combos
         lbl(f,"KBN From",bg=CREAM).grid(row=5,column=0,sticky="e",padx=6,pady=4)
-        fld(f,self.kbn1,w=10).grid(row=5,column=1,sticky="w",padx=4)
+        kbn1e=fld(f,self.kbn1,w=10); kbn1e.grid(row=5,column=1,sticky="w",padx=4)
         lbl(f,"To",bg=CREAM).grid(row=5,column=2,sticky="e",padx=4)
-        fld(f,self.kbn2,w=10).grid(row=5,column=3,sticky="w",padx=4)
+        kbn2e=fld(f,self.kbn2,w=10); kbn2e.grid(row=5,column=3,sticky="w",padx=4)
+
+        # Tab chain: OK → From Date → To Date → All → Kisan → Vyapari → OK
+        chain=[ok_btn, _d1e, _d2e, all_cb, kisan_cb, vyapari_cb]
+        for w in [village_cb, item_cb, kbn1e, kbn2e]:
+            w.config(takefocus=False)
+        def _tab_to(w):
+            w.focus_set()
+            if isinstance(w, tk.Entry): w.selection_range(0,'end')
+        def _make_tab(i):
+            nxt=chain[(i+1)%len(chain)]
+            prv=chain[(i-1)%len(chain)]
+            chain[i].bind('<Tab>',      lambda e,w=nxt: (_tab_to(w),'break')[1])
+            chain[i].bind('<Shift-Tab>',lambda e,w=prv: (_tab_to(w),'break')[1])
+        for i in range(len(chain)): _make_tab(i)
+        self.after(50, lambda *_: ok_btn.focus_set())
 
     def _run(self):
         self.destroy()
