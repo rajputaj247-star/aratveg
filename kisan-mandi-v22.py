@@ -758,7 +758,8 @@ def make_combo_clickable(cb):
 
 def attach_search_drop(cb, all_items, container, next_widget=None):
     """Add live-search Listbox dropdown to a Combobox, similar to KisanBill search."""
-    drop=tk.Listbox(container,font=FN,bg="#ffffff",
+    win=cb.winfo_toplevel()
+    drop=tk.Listbox(win,font=FN,bg="#ffffff",
                     selectbackground=SEL,selectforeground="#ffffff",height=6)
     visible=[False]
 
@@ -779,8 +780,19 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
     def _select(val):
         cb.set(val); cb["values"]=all_items; _hide()
         cb.selection_clear(); cb.icursor("end")
-        if next_widget:
-            next_widget.focus_set()
+        if next_widget: next_widget.focus_set()
+
+    def _clear():
+        cb.set(''); cb["values"]=all_items; _hide()
+
+    def _filter():
+        typed=cb.get()
+        if typed:
+            filtered=[x for x in all_items if x.lower().startswith(typed.lower())]
+            cb["values"]=filtered if filtered else all_items
+            _show(filtered)
+        else:
+            cb["values"]=all_items; _hide()
 
     def _key(e):
         if e.keysym=="Down":
@@ -801,24 +813,26 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
                         "Control_L","Control_R","Left","Right"): return
         cb.after_idle(lambda *_: _filter())
 
-    def _filter():
-        typed=cb.get()
-        if typed:
-            filtered=[x for x in all_items if x.lower().startswith(typed.lower())]
-            cb["values"]=filtered if filtered else all_items
-            _show(filtered)
-        else:
-            cb["values"]=all_items; _hide()
-
     def _enter(e):
         if visible[0]:
             cur=drop.curselection()
             if cur: _select(drop.get(cur[0])); return "break"
         typed=cb.get().strip()
-        match=next((x for x in all_items if x.lower()==typed.lower() or
-                    x.lower().startswith(typed.lower())),None)
-        if match: _select(match)
+        if typed:
+            match=next((x for x in all_items if x.lower()==typed.lower() or
+                        x.lower().startswith(typed.lower())),None)
+            if match: _select(match)
+            else: _clear()
         return "break"
+
+    def _focus_out(e):
+        def _check(*_):
+            typed=cb.get().strip()
+            if typed and not any(x.lower()==typed.lower() for x in all_items):
+                _clear()
+            else:
+                _hide()
+        cb.after(200, _check)
 
     def _click(e):
         idx=drop.nearest(e.y)
@@ -827,7 +841,7 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
 
     cb.bind("<KeyRelease>",_key)
     cb.bind("<Return>",_enter)
-    cb.bind("<FocusOut>",lambda e: cb.after(150, lambda *_: _hide()))
+    cb.bind("<FocusOut>",_focus_out)
     cb.bind("<Escape>",lambda e: _hide())
     drop.bind("<Button-1>",_click)
     drop.bind("<ButtonRelease-1>",_click)
