@@ -593,6 +593,53 @@ def fld(parent, var, w=18, readonly=False, show="", bg=None, **kw):
     e.bind("<Down>", _dn)
     return e
 
+def attach_date_segments(e):
+    """Segmented date editor for DD-MM-YYYY fields.
+    Left/Right arrow navigates between DD, MM, YYYY segments.
+    Typing digits replaces the active segment; auto-advances when full."""
+    SEGS = [(0,2),(3,5),(6,10)]   # DD, MM, YYYY
+    seg  = [0]
+    buf  = ['']
+
+    def _select(i):
+        seg[0] = max(0, min(i, len(SEGS)-1))
+        buf[0] = ''
+        s,en = SEGS[seg[0]]
+        e.after(1, lambda: (e.selection_range(s,en), e.icursor(s)))
+
+    def _on_focus(ev):
+        e.after(10, lambda: _select(0))
+
+    def _on_right(ev):
+        _select(seg[0]+1); return 'break'
+
+    def _on_left(ev):
+        _select(seg[0]-1); return 'break'
+
+    def _on_key(ev):
+        ch = ev.char
+        if not ch or not ch.isdigit(): return 'break'
+        s,en = SEGS[seg[0]]
+        seg_len = en-s
+        buf[0] += ch
+        val = buf[0][:seg_len].ljust(seg_len,'0')
+        text = e.get()
+        if len(text)<10: text = date.today().strftime("%d-%m-%Y")
+        new_text = text[:s] + val + text[en:]
+        was_state = e.cget('state')
+        if was_state=='readonly': e.config(state='normal')
+        e.delete(0,'end'); e.insert(0,new_text)
+        if was_state=='readonly': e.config(state='readonly')
+        e.selection_range(s,en); e.icursor(s)
+        if len(buf[0])>=seg_len and seg[0]<len(SEGS)-1:
+            _select(seg[0]+1)
+        return 'break'
+
+    e.bind('<FocusIn>',  _on_focus)
+    e.bind('<Right>',    _on_right)
+    e.bind('<Left>',     _on_left)
+    e.bind('<KeyPress>', _on_key, add=True)
+
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
     return tk.Button(parent, text=text, command=cmd, width=w,
                      bg=bg, fg=fg, font=FN, relief="raised", bd=2,
@@ -1835,6 +1882,7 @@ class KisanBill(Child):
         _date_e = fld(top,self.v["trn_date"],w=12)
         _date_e.grid(row=0,column=3,sticky="w",padx=2)
         _date_e.bind("<Return>", lambda e: self.kisan_cb.focus())
+        attach_date_segments(_date_e)
         self.v["trn_date"].trace_add("write",
             lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
@@ -3007,6 +3055,7 @@ class SearchKisanBill(tk.Toplevel):
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,self.dv,w=14); de.pack(side="left",padx=4)
+        attach_date_segments(de)
         de.bind("<Return>",lambda e:self._load())
         de.bind("<FocusOut>",lambda e:self._load())
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
@@ -3129,6 +3178,7 @@ class VyapariBill(Child):
         lbl(top,"Bill Date",font=("Tahoma",10)).grid(row=0,column=2,sticky="e",padx=3)
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
+        attach_date_segments(self._bill_date_entry)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
         self._bill_date_entry.bind("<Return>", lambda e: (self._refresh_vyapari_by_date(), self.vcb.focus()))
         self.v["bill_date"].trace_add("write",
@@ -3704,6 +3754,7 @@ class VyapariBill(Child):
         lbl(ff,"Date:").pack(side="left")
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
+        attach_date_segments(de)
         cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
         wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
@@ -4141,7 +4192,8 @@ def _voucher_form(master, title, table, prefix):
     lbl(g,"Voucher No:").grid(row=0,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["vr_no"],w=12,readonly=True).grid(row=0,column=1,sticky="w",padx=3)
     lbl(g,"Date:").grid(row=0,column=2,sticky="e",padx=3)
-    fld(g,v["vr_date"],w=12).grid(row=0,column=3,sticky="w",padx=3)
+    _vr_date_e=fld(g,v["vr_date"],w=12); _vr_date_e.grid(row=0,column=3,sticky="w",padx=3)
+    attach_date_segments(_vr_date_e)
     lbl(g,"Party:").grid(row=1,column=0,sticky="e",padx=3,pady=3)
     ttk.Combobox(g,textvariable=v["party"],values=plist,width=34,font=FN).grid(row=1,column=1,columnspan=3,sticky="w",padx=3)
     lbl(g,"Pay Mode:").grid(row=2,column=0,sticky="e",padx=3,pady=3)
@@ -4152,7 +4204,8 @@ def _voucher_form(master, title, table, prefix):
     lbl(g,"Cheque/Ref:").grid(row=3,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["ch_no"],w=15).grid(row=3,column=1,sticky="w",padx=3)
     lbl(g,"Ch. Date:").grid(row=3,column=2,sticky="e",padx=3)
-    fld(g,v["ch_date"],w=12).grid(row=3,column=3,sticky="w",padx=3)
+    _ch_date_e=fld(g,v["ch_date"],w=12); _ch_date_e.grid(row=3,column=3,sticky="w",padx=3)
+    attach_date_segments(_ch_date_e)
     lbl(g,"Bank:").grid(row=4,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["bank"],w=32).grid(row=4,column=1,columnspan=3,sticky="w",padx=3)
     lbl(g,"Narration:").grid(row=5,column=0,sticky="e",padx=3,pady=3)
@@ -4247,10 +4300,10 @@ class AamadRegister(tk.Toplevel):
         f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d1,w=13).grid(row=0,column=1,sticky="w",padx=4)
+        _d1e=fld(f,self.d1,w=13); _d1e.grid(row=0,column=1,sticky="w",padx=4); attach_date_segments(_d1e)
         lbl(f,"To Date",bg=CREAM).grid(row=0,column=2,sticky="e",padx=6)
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d2,w=13).grid(row=0,column=3,sticky="w",padx=4)
+        _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
         tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
         conn=get_db()
@@ -4546,10 +4599,10 @@ class VyapariPurchaseRegister(tk.Toplevel):
         # ── date row ──
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d1,w=13).grid(row=0,column=1,sticky="w",padx=4)
+        _d1e=fld(f,self.d1,w=13); _d1e.grid(row=0,column=1,sticky="w",padx=4); attach_date_segments(_d1e)
         lbl(f,"To Date",bg=CREAM).grid(row=0,column=2,sticky="e",padx=6)
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d2,w=13).grid(row=0,column=3,sticky="w",padx=4)
+        _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
         tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
 
