@@ -1799,7 +1799,7 @@ class KisanBill(Child):
         self.bag_map={r["name"]:{"code":r["code"],"rate":r["rate"]} for r in bags}
         self.bag_list=sorted(self.bag_map)
         conn.close()
-        self.bag_rows=[]
+        self.bag_rows=[]; self._editing_idx=None
 
     def _build(self):
         KB   = self.KB_DARK
@@ -2164,7 +2164,7 @@ class KisanBill(Child):
         # A and R buttons
         self._btn_add=tk.Button(bfr,text="A",command=self._add_bag,width=3,font=FN_B,
                   bg="#2e7d32",fg="white",cursor="hand2",relief="raised",bd=2); self._btn_add.grid(row=1,column=4,padx=4,pady=(0,2))
-        self._btn_rem=tk.Button(bfr,text="R",command=self._remove_bag,width=3,font=FN_B,
+        self._btn_rem=tk.Button(bfr,text="R",command=self._edit_bag_row,width=3,font=FN_B,
                   bg="#c62828",fg="white",cursor="hand2",relief="raised",bd=2); self._btn_rem.grid(row=1,column=5,padx=2,pady=(0,2))
 
         # Split pane
@@ -2354,14 +2354,48 @@ class KisanBill(Child):
             wt_f=float(wt); br_f=float(br or 0)
         except:
             messagebox.showerror("Error","Invalid weight or rate.",parent=self); return
-        self.bag_rows.append({"name":bag,"qty":wt_f,"rate":br_f})
-        self._refresh_bag_table()
-        # Clear weight only, keep bag type + rate for next entry
-        self.v["weight"].set("")
-        self._calc()
-        # Update Sr. counter and move focus back to weight
-        self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
-        self.wt_entry.focus()
+        editing=getattr(self,"_editing_idx",None)
+        if editing is not None and 0<=editing<len(self.bag_rows):
+            # Save edit back to the original row
+            self.bag_rows[editing]={"name":bag,"qty":wt_f,"rate":br_f}
+            self._editing_idx=None
+            self._refresh_bag_table(); self._calc()
+            self.v["weight"].set("")
+            self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+            # Load next selected row into fields if one is selected
+            next_idx=self.bag_tbl.selected_index()
+            if next_idx is not None and 0<=next_idx<len(self.bag_rows):
+                self._edit_bag_row_at(next_idx)
+            else:
+                self.wt_entry.focus()
+        else:
+            self.bag_rows.append({"name":bag,"qty":wt_f,"rate":br_f})
+            self._refresh_bag_table()
+            self.v["weight"].set("")
+            self._calc()
+            self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+            self.wt_entry.focus()
+
+    def _edit_bag_row_at(self, idx):
+        """Load row at idx into entry fields and move list selection to next row."""
+        if not (0<=idx<len(self.bag_rows)): self.wt_entry.focus(); return
+        self._editing_idx=idx
+        row=self.bag_rows[idx]
+        self.v["weight"].set(str(row["qty"]) if row["qty"]!=int(row["qty"]) else str(int(row["qty"])))
+        self.v["bag"].set(row["name"])
+        self.v["bag_rate"].set(str(row["rate"]) if row["rate"]!=int(row["rate"]) else str(int(row["rate"])))
+        total=len(self.bag_rows)
+        next_idx=idx+1 if idx+1<total else idx-1
+        if next_idx>=0 and next_idx!=idx:
+            self.bag_tbl._sel_idx=next_idx; self.bag_tbl._redraw()
+        self.wt_entry.focus(); self.wt_entry.selection_range(0,"end")
+
+    def _edit_bag_row(self):
+        """R button: load selected row into entry fields for editing; move list selection to next row."""
+        idx=self.bag_tbl.selected_index()
+        if idx is None:
+            messagebox.showinfo("","Select a row to edit.",parent=self); return
+        self._edit_bag_row_at(idx)
 
     def _remove_bag(self):
         idx=self.bag_tbl.selected_index()
@@ -2416,7 +2450,7 @@ class KisanBill(Child):
 
     def _new(self):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
-        self.bag_rows=[]; self._refresh_bag_table()
+        self.bag_rows=[]; self._editing_idx=None; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
         self.v["trn_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
