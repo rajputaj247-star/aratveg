@@ -606,10 +606,10 @@ def attach_date_segments(e):
         seg[0] = max(0, min(i, len(SEGS)-1))
         buf[0] = ''
         s,en = SEGS[seg[0]]
-        e.after(1, lambda: (e.selection_range(s,en), e.icursor(s)))
+        e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
     def _on_focus(ev):
-        e.after(10, lambda: _select(0))
+        e.after(10, lambda *_: _select(0))
 
     def _on_click(ev):
         def _detect(*_):
@@ -1054,7 +1054,7 @@ def _setup_mini_bar(win, title):
                   command=_restore).pack(side="right")
         tk.Button(bar, text="✕", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
                   relief="flat", cursor="hand2", padx=4,
-                  command=lambda: (_close_mini(), win.destroy())).pack(side="right")
+                  command=lambda *_: (_close_mini(), win.destroy())).pack(side="right")
         win._mini_bar = bar
         _MINI_BARS.append(bar)
 
@@ -1063,7 +1063,7 @@ def _setup_mini_bar(win, title):
         win.deiconify()
         win.attributes('-topmost', True)
         win.lift(); win.focus_force()
-        win.after(150, lambda: win.attributes('-topmost', False))
+        win.after(150, lambda *_: win.attributes('-topmost', False))
 
     def _close_mini():
         if win._mini_bar and win._mini_bar.winfo_exists():
@@ -1170,7 +1170,7 @@ class Child(tk.Toplevel):
         self.deiconify()
         self.attributes('-topmost', True)
         self.lift(); self.focus_force()
-        self.after(150, lambda: self.attributes('-topmost', False))
+        self.after(150, lambda *_: self.attributes('-topmost', False))
 
     def _on_close(self):
         _OPEN_WINDOWS.pop(getattr(self, "_win_key", None), None)
@@ -1194,7 +1194,7 @@ class Child(tk.Toplevel):
                 next_win.attributes('-topmost', True)
                 next_win.lift()
                 next_win.focus_force()
-                next_win.after(150, lambda: next_win.attributes('-topmost', False))
+                next_win.after(150, lambda *_: next_win.attributes('-topmost', False))
             except: pass
 
     def centre(self):
@@ -1228,7 +1228,7 @@ class CompanyForm(Child):
         if not self._child_ready: return
         self.centre()
         self.add_toolbar_btns([("Save",self._save),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         d = get_company()
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
@@ -1244,7 +1244,7 @@ class CompanyForm(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         conn=get_db()
         try:
@@ -1311,7 +1311,7 @@ class PartyForm(tk.Toplevel):
             _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
         super().__init__(master); _OPEN_WINDOWS[key]=self
         self.wm_transient(master)
-        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
         _setup_mini_bar(self, "Party Master")
         self.after(80, lambda *_: _restore_win_buttons(self))
         self.data=data; self.ptype=ptype; self.cb=cb
@@ -1319,7 +1319,7 @@ class PartyForm(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
             tbtn(tb,text,cmd).pack(side="left",padx=2,pady=2)
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="PARTY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
@@ -1391,13 +1391,13 @@ class PartyForm(tk.Toplevel):
         enter_nav(nav, on_last=self._save)
 
         # Focus on Party Group and open dropdown
-        self.after(100, lambda: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
+        self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
 
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper()
         name=self.v["name"].get().strip()
@@ -1490,13 +1490,13 @@ class QuickPartyDialog(tk.Toplevel):
         self.vill_cb.bind("<Return>",lambda e:(self._save(),"break")[-1])
 
         self.bind("<Escape>",lambda e:self.destroy())
-        self.after(100,lambda:(self.name_entry.focus(),self.name_entry.icursor("end")))
+        self.after(100,lambda *_:(self.name_entry.focus(),self.name_entry.icursor("end")))
 
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.name_var.get().strip()
         if not name:
@@ -1532,7 +1532,7 @@ class BagTypeMaster(Child):
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="BAG TYPE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
 
         # Form fields
@@ -1582,7 +1582,7 @@ class BagTypeMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name is required.",parent=self); return
@@ -1626,7 +1626,7 @@ class BagTypeMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name required.",parent=self); return
@@ -1659,7 +1659,7 @@ class ItemMaster(Child):
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="ITEM MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","group_code","name","unit"]}
@@ -1718,7 +1718,7 @@ class ItemMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Item Name is required.",parent=self); return
@@ -1758,7 +1758,7 @@ class VillageMaster(Child):
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="VILLAGE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","name","district","post","road","kiraya_rate"]}
@@ -1811,7 +1811,7 @@ class VillageMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Village Name is required.",parent=self); return
@@ -1901,7 +1901,7 @@ class KisanBill(Child):
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
         self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -1984,7 +1984,7 @@ class KisanBill(Child):
             self.kisan_cb.selection_range(0,"end")
             return "break"
         self.item_cb.bind("<Return>",_item_enter)
-        tk.Button(top,text="-",command=lambda:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
+        tk.Button(top,text="-",command=lambda *_:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
 
         # Row 1: Kisan
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
@@ -2100,7 +2100,7 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Farmer",typed,_added)
             return "break"
         self.kisan_cb.bind("<Return>",_kisan_enter)
-        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(150,_kisan_hide_drop))
+        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(150, lambda *_: _kisan_hide_drop()))
         self.kisan_cb.bind("<Escape>",lambda e:(_kisan_hide_drop(),None)[-1])
         self.kisan_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.kisan_cb.selection_clear(),
@@ -2109,7 +2109,7 @@ class KisanBill(Child):
             _kisan_hide_drop(),
             self.vyapari_cb.focus(),
             self.vyapari_cb.selection_range(0,"end")))
-        tk.Button(top,text="-",command=lambda:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda *_:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
 
         # Row 2: Vyapari
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
@@ -2222,7 +2222,7 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Merchant",typed,_added)
             return "break"
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
-        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150,_vyapari_hide_drop))
+        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150, lambda *_: _vyapari_hide_drop()))
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
         def _on_vyapari_selected(e):
             self.vyapari_cb.selection_clear()
@@ -2253,7 +2253,7 @@ class KisanBill(Child):
             self.rate_entry.focus()
             self.rate_entry.selection_range(0, "end")
         self.vyapari_cb.bind("<<ComboboxSelected>>", _on_vyapari_selected)
-        tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda *_:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
 
         # Row 3: Rate
         klbl(top,"Rate").grid(row=3,column=0,sticky="e",padx=3,pady=2)
@@ -2705,7 +2705,7 @@ class KisanBill(Child):
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
-        self.after(300, lambda: setattr(self, '_saving', False))
+        self.after(300, lambda *_: setattr(self, '_saving', False))
 
     def _save_inner(self):
         kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
@@ -3097,15 +3097,15 @@ class KisanBill(Child):
                 messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
         tk.Button(bf, text="System Print",
-                  command=lambda: _html_system_print(bill_text, title, get_company().get("name","")),
+                  command=lambda *_: _html_system_print(bill_text, title, get_company().get("name","")),
                   bg="#00796B", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
-                  command=lambda: _do_escpos(win, bill_text),
+                  command=lambda *_: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print",
-                  command=lambda: _raw_print_text(win, bill_text, title),
+                  command=lambda *_: _raw_print_text(win, bill_text, title),
                   bg="#2196F3", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
@@ -3117,7 +3117,7 @@ class KisanBill(Child):
                   bg="#FF9800", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
-                  command=lambda: _ask_printer_name(win),
+                  command=lambda *_: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
                   relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close",
@@ -3156,7 +3156,7 @@ class SearchKisanBill(tk.Toplevel):
         de.bind("<Return>",lambda e:self._load())
         de.bind("<FocusOut>",lambda e:self._load())
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
-        btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
+        btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
         cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Net Wt","Net Amt")
         wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Net Wt":70,"Net Amt":75}
@@ -3230,7 +3230,7 @@ class VyapariBill(Child):
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
         rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None; self.linked_bills=[]
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
 
     def _refs(self):
         conn=get_db()
@@ -3305,11 +3305,11 @@ class VyapariBill(Child):
                       for n in self.vyapari_list]
             self.vcb["values"] = marked
             self.tk.call('ttk::combobox::Post', str(self.vcb))
-        self.vcb.bind("<Button-1>", lambda e: self.after(10, _open_with_marks))
+        self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda *_: _open_with_marks()))
         # Restore plain values when dropdown closes
         def _restore_values(*_):
             self.vcb["values"] = self.vyapari_list
-        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, _restore_values)))
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, lambda *_: _restore_values())))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
         # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
@@ -3317,7 +3317,7 @@ class VyapariBill(Child):
             try: top.focus_set()
             except Exception: pass
         self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, _blur), self.after(20, _restore_values)))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, lambda *_: _blur()), self.after(20, lambda *_: _restore_values())))
 
         self._refresh_vyapari_by_date()
 
@@ -3437,7 +3437,7 @@ class VyapariBill(Child):
         enter_nav([self.e_bags_return, e_cc, e_cl,
                    _right_editable["mandi_tax"], _right_editable["other_charges"],
                    _right_editable["less_amt"], e_ja, e_narr])
-        self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
+        self._focus_bags_return = lambda *_: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
         # vcb is readonly with <Key>→break and FocusIn→blur. We use a flag to suppress
@@ -3455,8 +3455,8 @@ class VyapariBill(Child):
         self.vcb.bind("<FocusIn>",        lambda e: self.after(1, _blur_to_self), add=False)
         self.vcb.bind("<<ComboboxSelected>>",
             lambda e: (self._on_vyapari_selected(),
-                       self.after(10, _blur_to_self),
-                       self.after(20, _restore_values)), add=False)
+                       self.after(10, lambda *_: _blur_to_self()),
+                       self.after(20, lambda *_: _restore_values())), add=False)
 
         def _tab_to(w):
             def _do(e):
@@ -3506,7 +3506,7 @@ class VyapariBill(Child):
 
         self._edit_mode=True
         self._new()
-        self.after(150, lambda: self.vcb.focus())
+        self.after(150, lambda *_: self.vcb.focus())
 
     def _calc(self):
         try:
@@ -3727,7 +3727,7 @@ class VyapariBill(Child):
                 try: w.config(state="normal")
                 except: pass
         self._edit_mode=True
-        self.after(100, lambda: self.vcb.focus())
+        self.after(100, lambda *_: self.vcb.focus())
 
     def _set_view_mode(self):
         self._edit_mode=False
@@ -3769,7 +3769,7 @@ class VyapariBill(Child):
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
-        self.after(300, lambda: setattr(self, '_saving', False))
+        self.after(300, lambda *_: setattr(self, '_saving', False))
 
     def _save_inner(self):
         vs=self.v["vyapari"].get(); vc=self.vyapari_map.get(vs)
@@ -4087,11 +4087,11 @@ class VyapariBill(Child):
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
         tk.Button(bf, text="System Print",
-                  command=lambda: _html_system_print(bill_text, "Vyapari Bill", comp_name),
+                  command=lambda *_: _html_system_print(bill_text, "Vyapari Bill", comp_name),
                   bg="#00796B", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
-                  command=lambda: _do_escpos(win, bill_text),
+                  command=lambda *_: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print", command=do_print,
@@ -4104,7 +4104,7 @@ class VyapariBill(Child):
                   bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
-                  command=lambda: _ask_printer_name(win),
+                  command=lambda *_: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
                   relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close", command=win.destroy,
@@ -4244,7 +4244,7 @@ class AddKisanToBill(tk.Toplevel):
         self.dv=tk.StringVar(value=date.today().strftime("%Y-%m-%d"))
         fld(ff,self.dv,w=12).pack(side="left",padx=4)
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
-        btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
+        btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         lbl(ff,"  Double-click to add",fg="#666666").pack(side="left",padx=8)
         cols=("Trn No","Date","Kisan","Vyapari","Bags","Total Wg","Net Amt")
         wids={"Trn No":72,"Date":82,"Kisan":155,"Vyapari":155,"Bags":45,"Total Wg":72,"Net Amt":80}
@@ -4403,10 +4403,10 @@ class AamadRegister(tk.Toplevel):
         if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
             _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
         super().__init__(master); _OPEN_WINDOWS[key]=self
-        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
         self.title("Report Filter (Aamad Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
         _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4450,7 +4450,7 @@ class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1100x600")
         _setup_mini_bar(self, "Aamad Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -4685,12 +4685,12 @@ class AamadResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="System Print",command=lambda *_:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda *_:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda *_:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
@@ -4702,10 +4702,10 @@ class VyapariPurchaseRegister(tk.Toplevel):
         if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
             _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
         super().__init__(master); _OPEN_WINDOWS[key]=self
-        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
         self.title("Report Filter (Vyapari Purchase Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
@@ -4859,7 +4859,7 @@ class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1000x580")
         _setup_mini_bar(self, "Vyapari Purchase Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -5096,12 +5096,12 @@ class VyapariPurchaseResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="System Print",command=lambda *_:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda *_:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda *_:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
@@ -5111,7 +5111,7 @@ class VoucherRpt(tk.Toplevel):
         if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
             _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
         super().__init__(master); _OPEN_WINDOWS[key]=self
-        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
         self.title(title); self.configure(bg=BG); self.geometry("900x520")
         fb=tk.Frame(self,bg=BG,padx=6,pady=4); fb.pack(fill="x")
         lbl(fb,"From:").pack(side="left")
@@ -5213,33 +5213,33 @@ class MainWindow(tk.Tk):
                 if item is None: mn.add_separator()
                 else: mn.add_command(label=item[0],command=item[1])
         m(mb,"Master",[
-            ("Company Master",            lambda:CompanyForm(self)),
+            ("Company Master",            lambda *_:CompanyForm(self)),
             None,
-            ("Party Master",              lambda:PartyForm(self,None,"Farmer",lambda:None)),
-            ("Party Master - Search",     lambda:PartyMaster(self)),
+            ("Party Master",              lambda *_:PartyForm(self,None,"Farmer",lambda *_:None)),
+            ("Party Master - Search",     lambda *_:PartyMaster(self)),
             None,
-            ("Item Master",               lambda:ItemMaster(self)),
-            ("Bag Type Master",           lambda:BagTypeMaster(self)),
-            ("Village Master",            lambda:VillageMaster(self)),
+            ("Item Master",               lambda *_:ItemMaster(self)),
+            ("Bag Type Master",           lambda *_:BagTypeMaster(self)),
+            ("Village Master",            lambda *_:VillageMaster(self)),
             None,
-            ("User Master",               lambda:UserMaster(self)),
+            ("User Master",               lambda *_:UserMaster(self)),
         ])
         m(mb,"Transactions",[
-            ("Kisan Bill",      lambda:KisanBill(self)),
-            ("Vyapari Bill",    lambda:VyapariBill(self)),
+            ("Kisan Bill",      lambda *_:KisanBill(self)),
+            ("Vyapari Bill",    lambda *_:VyapariBill(self)),
             None,
-            ("Receipt Voucher", lambda:_voucher_form(self,"Receipt","receipts","RCP")),
-            ("Payment Voucher", lambda:_voucher_form(self,"Payment","payments","PMT")),
+            ("Receipt Voucher", lambda *_:_voucher_form(self,"Receipt","receipts","RCP")),
+            ("Payment Voucher", lambda *_:_voucher_form(self,"Payment","payments","PMT")),
         ])
         m(mb,"Report",[
-            ("Aamad Register",            lambda:AamadRegister(self)),
-            ("Vyapari Purchase Register", lambda:VyapariPurchaseRegister(self)),
+            ("Aamad Register",            lambda *_:AamadRegister(self)),
+            ("Vyapari Purchase Register", lambda *_:VyapariPurchaseRegister(self)),
             None,
-            ("Receipt Register",  lambda:VoucherRpt(self,"receipts","Receipt Register")),
-            ("Payment Register",  lambda:VoucherRpt(self,"payments","Payment Register")),
+            ("Receipt Register",  lambda *_:VoucherRpt(self,"receipts","Receipt Register")),
+            ("Payment Register",  lambda *_:VoucherRpt(self,"payments","Payment Register")),
         ])
         m(mb,"Utility",[
-            ("Change Password",  lambda:ChangePassword(self)),
+            ("Change Password",  lambda *_:ChangePassword(self)),
             None,
             ("Backup Database",  self._backup),
             ("About",            self._about),
@@ -5254,7 +5254,7 @@ class MainWindow(tk.Tk):
                  font=("Tahoma",11,"bold"),padx=10,pady=3).pack(side="left")
         self._active_tb_btn=None
         def _make_tb_btn(label,cmd,parent):
-            b=tk.Button(parent,text=label,command=lambda:None,bg=CREAM,fg=BLUE,font=FN_B,
+            b=tk.Button(parent,text=label,command=lambda *_:None,bg=CREAM,fg=BLUE,font=FN_B,
                       relief="flat",cursor="hand2",padx=8,pady=2,activebackground="#d0e8ff")
             def _cb():
                 if self._active_tb_btn and self._active_tb_btn.winfo_exists():
@@ -5267,10 +5267,10 @@ class MainWindow(tk.Tk):
         for label,cmd in [
             ("Exit",        self._exit),
             ("Log Off",     self._logoff),
-            ("Payment",     lambda:_voucher_form(self,"Payment","payments","PMT")),
-            ("Receipt",     lambda:_voucher_form(self,"Receipt","receipts","RCP")),
-            ("Vyapari Bill",lambda:VyapariBill(self)),
-            ("Kisan Bill",  lambda:KisanBill(self))]:
+            ("Payment",     lambda *_:_voucher_form(self,"Payment","payments","PMT")),
+            ("Receipt",     lambda *_:_voucher_form(self,"Receipt","receipts","RCP")),
+            ("Vyapari Bill",lambda *_:VyapariBill(self)),
+            ("Kisan Bill",  lambda *_:KisanBill(self))]:
             _make_tb_btn(label,cmd,tb).pack(side="right",padx=2)
 
     def _build_workspace(self):
