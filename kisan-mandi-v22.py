@@ -4834,7 +4834,8 @@ class AamadResult(tk.Toplevel):
                 fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_old,2)),fv(round(t_adv,2)),
                 fv(round(t_kir,2)),fv(round(t_fr,2)),"",""])
             W,H=landscape(A4)
-            cw=[(W-20*mm)/len(headers)]*len(headers)
+            # Explicit column widths (mm) for 19 cols — Sr,BillNo,Date,Kisan,Bags,Rate,T.Wt,N.Wt,Amt,NetAmt,Vyapari,CC,CL,OldBal,Adv,Kiraya,Bhada,Less,Item
+            cw=[c*mm for c in [6,13,15,30,8,11,13,13,15,15,28,11,11,13,11,11,11,9,15]]
             doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
             styles=getSampleStyleSheet()
             title_p=Paragraph("<b><u>Aamad Register</u></b>",styles["Title"])
@@ -5333,7 +5334,8 @@ class VyapariPurchaseResult(tk.Toplevel):
                 fv(round(t_mandi,2)),fv(round(t_other,2)),fv(round(t_less,2)),
                 fv(round(t_jaali,2)),""])
             W,H=landscape(A4)
-            cw=[(W-16*mm)/len(headers)]*len(headers)
+            # Explicit column widths (mm) for 17 cols — Sr,BillNo,Date,Vyapari,T.Bags,NetAmt,TotalWg,NetWg,Amount,Commission,Lever,Vardana,MandiTax,Other,LessAmt,JaaliAmt,Item
+            cw=[c*mm for c in [6,13,15,32,10,15,14,14,15,16,14,14,15,13,14,14,20]]
             doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
             styles=getSampleStyleSheet()
             title_p=Paragraph("<b><u>Vyapari Purchase Register</u></b>",styles["Title"])
