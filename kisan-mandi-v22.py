@@ -1301,7 +1301,7 @@ class PartyMaster(Child):
 class PartyForm(tk.Toplevel):
     def __init__(self,master,data,ptype,cb):
         super().__init__(master); self.data=data; self.ptype=ptype; self.cb=cb
-        self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420"); self.grab_set()
+        self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
             tbtn(tb,text,cmd).pack(side="left",padx=2,pady=2)
@@ -1424,7 +1424,7 @@ class QuickPartyDialog(tk.Toplevel):
     def __init__(self,master,ptype,init_name,cb):
         super().__init__(master); self.ptype=ptype; self.cb=cb
         self.title("Party Master - Add New"); self.configure(bg=BG)
-        self.geometry("420x230"); self.grab_set(); self.resizable(False,False)
+        self.geometry("420x230"); self.resizable(False,False)
         prefix = "M" if ptype=="Merchant" else "P"
         self.code_var=tk.StringVar(value=next_no("parties","code",prefix))
         self.name_var=tk.StringVar(value=init_name.strip())
