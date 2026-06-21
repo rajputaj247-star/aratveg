@@ -2303,8 +2303,8 @@ class KisanBill(Child):
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
         # Keypress typeahead: open dropdown, navigate by first letter, Enter confirms
+        _lb_bound=[None]
         def _bag_set_item(i):
-            """Set combobox to index i and update internal listbox highlight if open."""
             self.bag_cb.current(i)
             try:
                 popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
@@ -2312,29 +2312,33 @@ class KisanBill(Child):
                 self.bag_cb.tk.call(lb,'selection','clear',0,'end')
                 self.bag_cb.tk.call(lb,'selection','set',i)
                 self.bag_cb.tk.call(lb,'see',i)
+                # Bind our key handler to popdown listbox at widget level so it runs
+                # before the default class binding (which returns "break" for letters)
+                if _lb_bound[0] != lb:
+                    _lb_bound[0]=lb
+                    try:
+                        lb_w=self.nametowidget(lb)
+                        lb_w.bind('<KeyPress>', _bag_popdown_key, add=False)
+                    except: pass
             except: pass
-        def _bag_has_focus():
-            try: fw=str(self.focus_get() or '')
-            except: fw=''
-            cb=str(self.bag_cb)
-            return cb in fw or 'popdown' in fw or 'combobox' in fw.lower()
-        def _bag_global_key(e):
-            if not _bag_has_focus(): return
-            ch=e.char
-            if not ch or not ch.isprintable(): return "break"
+        def _bag_typeahead(ch):
+            if not ch or not ch.isprintable(): return
             matches=[i for i,v in enumerate(self.bag_list) if v.upper().startswith(ch.upper())]
-            if not matches: return "break"
+            if not matches: return
             cur=self.bag_cb.current()
-            if cur in matches:
-                nxt=matches[(matches.index(cur)+1)%len(matches)]
-            else:
-                nxt=matches[0]
+            nxt=matches[(matches.index(cur)+1)%len(matches)] if cur in matches else matches[0]
             _bag_set_item(nxt)
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: pass
-            return "break"
-        self.bag_cb.bind('<FocusIn>', lambda e: None)
-        self.bind_all('<KeyPress>', _bag_global_key, add=True)
+        def _bag_popdown_key(e):
+            # Runs on popdown listbox — intercept printable chars for typeahead
+            if e.char and e.char.isprintable():
+                _bag_typeahead(e.char); return "break"
+        def _bag_cb_key(e):
+            # Runs on combobox itself (dropdown closed)
+            if e.char and e.char.isprintable():
+                _bag_typeahead(e.char); return "break"
+        self.bag_cb.bind('<KeyPress>', _bag_cb_key, add=True)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
