@@ -653,8 +653,11 @@ def attach_date_segments(e):
         if not ch or not ch.isdigit(): return 'break'
         s,en = SEGS[seg[0]]
         seg_len = en-s
+        # Reset buffer when full so next keypress starts fresh
+        if len(buf[0]) >= seg_len:
+            buf[0] = ''
         buf[0] += ch
-        val = buf[0][:seg_len].ljust(seg_len,'0')
+        val = buf[0].ljust(seg_len,'0')
         # Clamp to max allowed value for this segment
         try:
             if int(val) > MAXVALS[seg[0]]:
@@ -671,6 +674,7 @@ def attach_date_segments(e):
         e.selection_range(s,en); e.icursor(s)
         return 'break'
 
+    e.config(insertwidth=0)  # hide blinking cursor
     e.bind('<FocusIn>',  _on_focus)
     e.bind('<Button-1>', _on_click)
     e.bind('<Right>',    _on_right)
