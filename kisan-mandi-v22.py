@@ -2155,6 +2155,27 @@ class KisanBill(Child):
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
+        # Typeahead search: accumulate typed chars, match from beginning
+        self._bag_search=""
+        self._bag_search_after=None
+        def _bag_typeahead(e):
+            ch=e.char
+            if not ch or not ch.isprintable(): return
+            if self._bag_search_after:
+                self.after_cancel(self._bag_search_after)
+            self._bag_search+=ch.upper()
+            matches=[v for v in self.bag_list if v.upper().startswith(self._bag_search)]
+            if matches:
+                self.v["bag"].set(matches[0])
+                self.bag_cb.event_generate('<Down>')
+                # Highlight matching item in dropdown
+                try:
+                    midx=self.bag_list.index(matches[0])
+                    self.bag_cb.current(midx)
+                except: pass
+            self._bag_search_after=self.after(800,lambda: setattr(self,"_bag_search",""))
+            return "break"
+        self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
