@@ -2170,10 +2170,7 @@ class KisanBill(Child):
             try:
                 self.bag_cb.current(self.bag_list.index(nxt))
             except: pass
-            self._bag_sel()
-            # If weight is already filled, auto-add to list
-            if self.v["weight"].get().strip():
-                self.after(50, self._add_bag)
+            self._bag_sel(auto_add=False)
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
@@ -2340,13 +2337,14 @@ class KisanBill(Child):
         self._btn_rem.config(state="normal")
         self.rate_entry.focus()
 
-    def _bag_sel(self,e=None):
+    def _bag_sel(self,e=None,auto_add=True):
         name=self.v["bag"].get()
         if name in self.bag_map:
             r = float(self.bag_map[name]["rate"])
             self.v["bag_rate"].set(str(int(r)) if r == int(r) else str(r))
-        # rate is auto-filled; add immediately
-        self.after(50, self._add_bag)
+        # rate is auto-filled; add immediately (only when selected via dropdown/click)
+        if auto_add:
+            self.after(50, self._add_bag)
 
     def _enter_weight(self):
         """Enter in weight field → add directly to list if bag type already chosen,
