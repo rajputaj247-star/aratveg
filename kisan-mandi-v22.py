@@ -2171,6 +2171,9 @@ class KisanBill(Child):
                 self.bag_cb.current(self.bag_list.index(nxt))
             except: pass
             self._bag_sel()
+            # If weight is already filled, auto-add to list
+            if self.v["weight"].get().strip():
+                self.after(50, self._add_bag)
             return "break"
         self.bag_cb.bind("<KeyPress>",_bag_typeahead)
 
