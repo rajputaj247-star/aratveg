@@ -2155,17 +2155,26 @@ class KisanBill(Child):
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
-        # Keypress typeahead: works whether dropdown is open or closed
+        # Keypress typeahead: open dropdown, navigate by first letter, Enter confirms
         _bag_active=[False]
+        def _bag_set_item(i):
+            """Set combobox to index i and update internal listbox highlight if open."""
+            self.bag_cb.current(i)
+            try:
+                popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                lb=str(popdown)+'.f.l'
+                self.bag_cb.tk.call(lb,'selection','clear',0,'end')
+                self.bag_cb.tk.call(lb,'selection','set',i)
+                self.bag_cb.tk.call(lb,'see',i)
+            except: pass
         def _bag_global_key(e):
             if not _bag_active[0]: return
             ch=e.char
             if not ch or not ch.isprintable(): return "break"
             for i,v in enumerate(self.bag_list):
                 if v.upper().startswith(ch.upper()):
-                    try: self.bag_cb.tk.call('ttk::combobox::Unpost', self.bag_cb)
-                    except: pass
-                    self.bag_cb.current(i)
+                    _bag_set_item(i)
+                    # Open if not already open
                     try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
                     except: pass
                     return "break"
@@ -2173,9 +2182,8 @@ class KisanBill(Child):
         def _bag_focus_in(e):
             _bag_active[0]=True
         def _bag_focus_out(e):
-            # Defer: if focus went to dropdown internals, stay active
             def _check():
-                fw=str(self.focus_get())
+                fw=str(self.focus_get() or '')
                 if str(self.bag_cb) in fw or 'popdown' in fw or 'combobox' in fw.lower():
                     _bag_active[0]=True
                 else:
