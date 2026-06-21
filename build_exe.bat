@@ -55,15 +55,13 @@ REM ── Build EXE ───────────────────�
 echo [5/5] Building EXE (may take 1-2 minutes)...
 echo.
 
-set ADD_DB=
-if exist mandi_data.db set ADD_DB=--add-data "mandi_data.db;."
+REM DB stays next to the EXE at runtime — do NOT bundle it inside the exe
 
 python -m PyInstaller ^
     --onefile ^
     --windowed ^
     --name "KisanMandi" ^
     %ICON_ARG% ^
-    %ADD_DB% ^
     --add-data "garlic.png;." ^
     --hidden-import win32print ^
     --hidden-import win32api ^
