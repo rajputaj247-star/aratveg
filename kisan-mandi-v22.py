@@ -3092,11 +3092,15 @@ class KisanBill(Child):
 
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
-        # Parent to App root (same as other Child windows) so it behaves like a sibling
-        root = master.nametowidget('.')   # always returns the tk.Tk root
+        root = master.nametowidget('.')
         super().__init__(root); self.callback=callback
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
         _setup_mini_bar(self,"Search - Kisan Bill")
+        # Lift search window whenever KisanBill gets focus so it never disappears behind it
+        def _lift(e=None):
+            if self.winfo_exists() and self.state()=='normal': self.lift()
+        master.bind('<FocusIn>', _lift, add=True)
+        self.bind('<Destroy>', lambda e: master.unbind('<FocusIn>') if e.widget is self else None)
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
