@@ -4595,9 +4595,9 @@ class AamadRegister(tk.Toplevel):
             chain[i].bind('<Shift-Tab>',     _bwd)
             chain[i].bind('<ISO_Left_Tab>',  _bwd)
         for i in range(len(chain)): _make_tab(i)
-        ok_btn.bind('<Return>', lambda e: (self._run(), 'break')[1])
-        ok_btn.bind('<space>',  lambda e: (self._run(), 'break')[1])
-        all_cb.bind('<Return>', lambda e: (all_cb.toggle(), 'break')[1])
+        ok_btn.bind('<Return>', lambda e: ok_btn.invoke())
+        ok_btn.bind('<space>',  lambda e: ok_btn.invoke())
+        all_cb.bind('<Return>', lambda e: all_cb.invoke())
         self.after(50, lambda *_: ok_btn.focus_set())
 
     def _run(self):
