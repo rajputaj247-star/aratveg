@@ -643,6 +643,7 @@ def attach_date_segments(e):
         if was_state=='readonly': e.config(state='normal')
         e.delete(0,'end'); e.insert(0,new_text)
         if was_state=='readonly': e.config(state='readonly')
+        e.config(insertwidth=0, insertontime=0)
         e.selection_range(s,en); e.icursor(s)
 
     def _on_up(ev):   _step(+1); return 'break'
@@ -674,7 +675,7 @@ def attach_date_segments(e):
         e.selection_range(s,en); e.icursor(s)
         return 'break'
 
-    e.config(insertwidth=0)  # hide blinking cursor
+    e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
     e.bind('<FocusIn>',  _on_focus)
     e.bind('<Button-1>', _on_click)
     e.bind('<Right>',    _on_right)
