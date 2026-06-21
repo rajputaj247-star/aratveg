@@ -811,8 +811,10 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
                     drop.selection_clear(0,"end"); drop.selection_set(i)
                     drop.activate(i); drop.see(i)
             return "break"
-        if e.keysym in ("Return","Escape","Tab","Shift_L","Shift_R",
-                        "Control_L","Control_R","Left","Right"): return
+        if e.keysym in ("Tab","ISO_Left_Tab"):
+            _hide(); return
+        if e.keysym in ("Escape","Shift_L","Shift_R",
+                        "Control_L","Control_R","Left","Right","Return"): return
         cb.after_idle(lambda *_: _filter())
 
     def _enter(e):
@@ -4587,8 +4589,11 @@ class AamadRegister(tk.Toplevel):
         def _make_tab(i):
             nxt=chain[(i+1)%len(chain)]
             prv=chain[(i-1)%len(chain)]
-            chain[i].bind('<Tab>',      lambda e,w=nxt: (_tab_to(w),'break')[1])
-            chain[i].bind('<Shift-Tab>',lambda e,w=prv: (_tab_to(w),'break')[1])
+            def _fwd(e,w=nxt): _tab_to(w); return 'break'
+            def _bwd(e,w=prv): _tab_to(w); return 'break'
+            chain[i].bind('<Tab>',           _fwd)
+            chain[i].bind('<Shift-Tab>',     _bwd)
+            chain[i].bind('<ISO_Left_Tab>',  _bwd)
         for i in range(len(chain)): _make_tab(i)
         self.after(50, lambda *_: ok_btn.focus_set())
 
