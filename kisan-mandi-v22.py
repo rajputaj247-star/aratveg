@@ -2702,6 +2702,9 @@ class KisanBill(Child):
         # Clear weight only, keep bag type + rate for next entry
         self.v["weight"].set("")
         self._calc()
+        try:
+            import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        except: pass
         # Update Sr. counter and move focus back to weight
         self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
         self.wt_entry.focus()
