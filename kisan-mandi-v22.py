@@ -2321,8 +2321,7 @@ class KisanBill(Child):
             _bag_set_item(nxt)
             try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
             except: pass
-            # Reclaim focus so next keypress comes back here, not to popdown
-            self.bag_cb.focus_set()
+            self.after_idle(lambda *_: self.bag_cb.focus_set())
         def _bag_cb_key(e):
             if e.char and e.char.isprintable():
                 _bag_typeahead(e.char); return "break"
