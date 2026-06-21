@@ -857,25 +857,6 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
     drop.bind("<Button-1>",_click)
     drop.bind("<ButtonRelease-1>",_click)
 
-
-    """Bind Enter key so focus advances through widgets; on_last called after the final widget."""
-    def _go(i):
-        def _cb(e):
-            if i + 1 < len(widgets):
-                w = widgets[i + 1]
-                w.focus()
-                if isinstance(w, ttk.Combobox):
-                    w.event_generate('<Down>')
-                else:
-                    try: w.selection_range(0, "end"); w.icursor("end")
-                    except: pass
-            elif on_last:
-                on_last()
-            return "break"
-        return _cb
-    for idx, w in enumerate(widgets):
-        w.bind("<Return>", _go(idx))
-
 def combo(parent, var, values, w=18, **kw):
     cb = ttk.Combobox(parent, textvariable=var, values=values, width=w, font=FN, **kw)
     make_combo_clickable(cb)
