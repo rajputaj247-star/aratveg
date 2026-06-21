@@ -1082,6 +1082,7 @@ class Child(tk.Toplevel):
         # Single-window guard: only one window per class (but different
         # instances of same class are allowed when coming from MainWindow
         # toolbars / menus).  We DO allow multitasking across DIFFERENT forms.
+        self._child_ready = False
         self._win_key = f"{self.__class__.__name__}:{title}"
         if self._win_key in _OPEN_WINDOWS:
             existing = _OPEN_WINDOWS[self._win_key]
@@ -1112,6 +1113,7 @@ class Child(tk.Toplevel):
             _WIN_STACK.append(self)
         # wm_transient removes min/max buttons on Windows — restore via ctypes
         self.after(50, lambda *_: self._restore_minmax())
+        self._child_ready = True
 
     def _restore_minmax(self):
         try:
@@ -1222,7 +1224,9 @@ class Child(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class CompanyForm(Child):
     def __init__(self, master):
-        super().__init__(master,"Company Master",520,380); self.centre()
+        super().__init__(master,"Company Master",520,380)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Save",self._save),("Cancel",self.destroy)])
         self.after(100, lambda: _bind_alt_s(self, self._save))
         d = get_company()
@@ -1258,6 +1262,7 @@ class CompanyForm(Child):
 class PartyMaster(Child):
     def __init__(self, master, ptype="Farmer"):
         self.ptype=ptype; super().__init__(master,"Party Master",900,540)
+        if not self._child_ready: return
         self.wm_transient('')
         self.attributes('-topmost', True)
         self.centre()
@@ -1303,7 +1308,12 @@ class PartyMaster(Child):
 
 class PartyForm(tk.Toplevel):
     def __init__(self,master,data,ptype,cb):
-        super().__init__(master); self.data=data; self.ptype=ptype; self.cb=cb
+        key=f"PartyForm:{data['code'] if data else 'new'}"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.data=data; self.ptype=ptype; self.cb=cb
         self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
@@ -1512,7 +1522,9 @@ class QuickPartyDialog(tk.Toplevel):
 
 class BagTypeMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Bag Type Master",500,420); self.centre()
+        super().__init__(master,"Bag Type Master",500,420)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
         self.after(100, lambda: _bind_alt_s(self, self._save))
@@ -1633,7 +1645,9 @@ class BagTypeMaster(Child):
 
 class ItemMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Item Master",540,420); self.centre()
+        super().__init__(master,"Item Master",540,420)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
         self.after(100, lambda: _bind_alt_s(self, self._save))
@@ -1726,7 +1740,9 @@ class ItemMaster(Child):
 
 class VillageMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Village Master",580,460); self.centre()
+        super().__init__(master,"Village Master",580,460)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
         self.after(100, lambda: _bind_alt_s(self, self._save))
@@ -1814,7 +1830,9 @@ class VillageMaster(Child):
 
 class UserMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"User Master",560,360); self.centre()
+        super().__init__(master,"User Master",560,360)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Change Password",self._chpw),("Cancel",self.destroy)])
         self.tbl=Table(self,("Username","Full Name","Role","Status"),
                        {"Username":110,"Full Name":180,"Role":80,"Status":70},height=12)
@@ -1853,7 +1871,9 @@ class KisanBill(Child):
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",720,440); self.centre()
+        super().__init__(master,"Kisan Bill",720,440)
+        if not self._child_ready: return
+        self.centre()
         self.resizable(True,True)
         self.minsize(620,400)
         # Apply colour scheme to window and toolbar
@@ -3177,7 +3197,9 @@ class VyapariBill(Child):
     VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,560); self.centre()
+        super().__init__(master,"Vyapari Bill",920,560)
+        if not self._child_ready: return
+        self.centre()
         self.resizable(True,True)
         self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
@@ -4360,7 +4382,12 @@ def _voucher_form(master, title, table, prefix):
 # ══════════════════════════════════════════════════════════════════
 class AamadRegister(tk.Toplevel):
     def __init__(self,master):
-        super().__init__(master); self.title("Report Filter (Aamad Register)")
+        key="AamadRegister"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title("Report Filter (Aamad Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
         self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
@@ -4654,7 +4681,12 @@ class VyapariPurchaseRegister(tk.Toplevel):
     MAX_SEL = 4
 
     def __init__(self,master):
-        super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
+        key="VyapariPurchaseRegister"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title("Report Filter (Vyapari Purchase Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
         self.after(50, lambda: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
@@ -5058,7 +5090,12 @@ class VyapariPurchaseResult(tk.Toplevel):
 
 class VoucherRpt(tk.Toplevel):
     def __init__(self,master,table,title):
-        super().__init__(master); self.title(title); self.configure(bg=BG); self.geometry("900x520")
+        key=f"VoucherRpt:{title}"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title(title); self.configure(bg=BG); self.geometry("900x520")
         fb=tk.Frame(self,bg=BG,padx=6,pady=4); fb.pack(fill="x")
         lbl(fb,"From:").pack(side="left")
         self.d1=tk.StringVar(value=date.today().replace(day=1).strftime("%Y-%m-%d"))
@@ -5086,7 +5123,9 @@ class VoucherRpt(tk.Toplevel):
 
 class ChangePassword(Child):
     def __init__(self,master):
-        super().__init__(master,"Change Password",380,240); self.centre()
+        super().__init__(master,"Change Password",380,240)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Change",self._change),("Cancel",self.destroy)])
         f=tk.Frame(self,bg=BG,padx=30,pady=16); f.pack()
         self.old=tk.StringVar(); self.new=tk.StringVar(); self.conf=tk.StringVar()
