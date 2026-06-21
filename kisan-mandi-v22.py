@@ -772,9 +772,11 @@ def attach_search_drop(cb, all_items, container, next_widget=None):
         drop.delete(0,"end")
         for it in items: drop.insert("end",it)
         drop.selection_clear(0,"end"); drop.selection_set(0); drop.activate(0)
-        x=cb.winfo_x(); y=cb.winfo_y()+cb.winfo_height(); w=cb.winfo_width()
+        rx=cb.winfo_rootx(); ry=cb.winfo_rooty()+cb.winfo_height()
+        wx=win.winfo_rootx(); wy=win.winfo_rooty()
+        w=cb.winfo_width()
         drop.configure(height=min(len(items),6))
-        drop.place(in_=container,x=x,y=y,width=w); drop.lift()
+        drop.place(x=rx-wx, y=ry-wy, width=w); drop.lift()
         visible[0]=True
 
     def _select(val):
