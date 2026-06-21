@@ -526,7 +526,7 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                 LINE_SP  = b"\x1b\x33\x1c"   # ESC 3 28 — line spacing 28 dots (~15% more than default 24)
 
                 chunks = [INIT, FONT_A, LINE_SP, NORMAL, BOLD_ON]
-                for line in (text + "\n\n\n\n\n\n\n\n").split("\n"):
+                for line in (text + "\n\n\n\n\n\n\n\n\n\n\n\n\n\n").split("\n"):
                     is_bold  = (line.startswith("\x02") and line.endswith("\x03"))
                     line     = line.strip("\x02\x03")
                     line     = line.replace("─", "-").replace("═", "=")
