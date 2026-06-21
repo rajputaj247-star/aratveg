@@ -1310,7 +1310,10 @@ class PartyForm(tk.Toplevel):
         if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
             _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
         super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.wm_transient(master)
         self.protocol("WM_DELETE_WINDOW", lambda: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        _setup_mini_bar(self, "Party Master")
+        self.after(80, lambda *_: _restore_win_buttons(self))
         self.data=data; self.ptype=ptype; self.cb=cb
         self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
