@@ -1074,7 +1074,7 @@ class Table(tk.Frame):
             self._sel_idx = idx
         self._redraw()
         for cb in self._sel_cbs:
-            self.after(0, lambda f=cb: f(event))
+            self.after(0, lambda *_, f=cb, ev=event: f(ev))
 
     def _dblclick(self, event):
         idx = self._row_at(event.y)
@@ -1082,7 +1082,7 @@ class Table(tk.Frame):
             self._sel_idx = idx
             self._redraw()
             for cb in self._dbl_cbs:
-                self.after(0, lambda f=cb: f(event))
+                self.after(0, lambda *_, f=cb, ev=event: f(ev))
 
     # ── public API ─────────────────────────────────────────────────
     def load(self, rows, bold_rows=(), highlight_rows=()):
