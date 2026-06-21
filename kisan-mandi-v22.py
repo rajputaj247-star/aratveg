@@ -4013,18 +4013,24 @@ class VyapariBill(Child):
                       for i,r in enumerate(rows)])
             rows_cache[0]=rows
 
+        def _beep():
+            try:
+                import winsound
+                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            except: pass
+
+        def _focus_vyapari():
+            try: self.deiconify(); self.lift(); self.focus_force()
+            except: pass
+
         def select(e=None):
             s=tbl.selected()
             if not s or not rows_cache[0]: return
             for r in rows_cache[0]:
                 if str(r["bill_no"])==str(s[1]):
                     self._load_bill(r["id"])
-                    try:
-                        import winsound
-                        winsound.MessageBeep(winsound.MB_ICONASTERISK)
-                    except: pass
-                    try: self.deiconify(); self.lift(); self.focus_force()
-                    except: pass
+                    win.after(50, _beep)
+                    win.after(80, _focus_vyapari)
                     return
 
         def _print_bills_direct(bill_ids):
