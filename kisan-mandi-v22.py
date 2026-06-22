@@ -2243,6 +2243,22 @@ class KisanBill(Child):
             self.vyapari_cb.selection_range(0,"end")
 
         def _kisan_key(e):
+            if e.keysym in ("Down","Up"): return "break"
+            if e.keysym in ("Return","Escape","Tab","Left","Right",
+                            "Shift_L","Shift_R","Control_L","Control_R"): return
+            typed=self.kisan_cb.get()
+            if typed:
+                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
+                self.kisan_cb["values"]=filtered
+                if filtered:
+                    _kisan_show_drop(filtered)
+                else:
+                    _kisan_hide_drop()
+            else:
+                self.kisan_cb["values"]=self.kisan_list
+                _kisan_show_drop(self.kisan_list)
+        self.kisan_cb.bind("<KeyRelease>",_kisan_key)
+        def _kisan_keypress(e):
             if e.keysym=="Down":
                 if not self._kisan_drop_visible:
                     _kisan_show_drop(self.kisan_list)
@@ -2263,21 +2279,7 @@ class KisanBill(Child):
                         self.kisan_drop.selection_set(i); self.kisan_drop.activate(i)
                         self.kisan_drop.see(i)
                 return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.kisan_cb.get()
-            if typed:
-                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
-                self.kisan_cb["values"]=filtered
-                if filtered:
-                    _kisan_show_drop(filtered)
-                else:
-                    _kisan_hide_drop()
-            else:
-                self.kisan_cb["values"]=self.kisan_list
-                _kisan_show_drop(self.kisan_list)
-        self.kisan_cb.bind("<KeyRelease>",_kisan_key)
-        self.kisan_cb.bind("<KeyPress-Down>", lambda e: (_kisan_show_drop(self.kisan_list), "break")[1])
+        self.kisan_cb.bind("<KeyPress>", _kisan_keypress)
 
         def _kisan_drop_click(e):
             idx=self.kisan_drop.nearest(e.y)
@@ -2379,6 +2381,22 @@ class KisanBill(Child):
             self.rate_entry.selection_range(0,"end")
 
         def _vyapari_key(e):
+            if e.keysym in ("Down","Up"): return "break"
+            if e.keysym in ("Return","Escape","Tab","Left","Right",
+                            "Shift_L","Shift_R","Control_L","Control_R"): return
+            typed=self.vyapari_cb.get()
+            if typed:
+                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
+                self.vyapari_cb["values"]=filtered
+                if filtered:
+                    _vyapari_show_drop(filtered)
+                else:
+                    _vyapari_hide_drop()
+            else:
+                self.vyapari_cb["values"]=self.vyapari_list
+                _vyapari_show_drop(self.vyapari_list)
+        self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
+        def _vyapari_keypress(e):
             if e.keysym=="Down":
                 if not self._vyapari_drop_visible:
                     _vyapari_show_drop(self.vyapari_list)
@@ -2399,21 +2417,7 @@ class KisanBill(Child):
                         self.vyapari_drop.selection_set(i); self.vyapari_drop.activate(i)
                         self.vyapari_drop.see(i)
                 return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.vyapari_cb.get()
-            if typed:
-                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
-                self.vyapari_cb["values"]=filtered
-                if filtered:
-                    _vyapari_show_drop(filtered)
-                else:
-                    _vyapari_hide_drop()
-            else:
-                self.vyapari_cb["values"]=self.vyapari_list
-                _vyapari_show_drop(self.vyapari_list)
-        self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
-        self.vyapari_cb.bind("<KeyPress-Down>", lambda e: (_vyapari_show_drop(self.vyapari_list), "break")[1])
+        self.vyapari_cb.bind("<KeyPress>", _vyapari_keypress)
 
         def _vyapari_drop_click(e):
             idx=self.vyapari_drop.nearest(e.y)
