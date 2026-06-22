@@ -198,6 +198,13 @@ def init_db():
     """)
     c.execute("INSERT OR IGNORE INTO users VALUES (1,\'admin\',?,?,?,1)",
               (hash_pw("123"),"Administrator","admin"))
+    # Migrations — run BEFORE inserts so columns exist on old DBs
+    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
+    except: pass
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cc_pct REAL DEFAULT 5.0")
+    except: pass
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cl_rate REAL DEFAULT 10.0")
+    except: pass
     c.execute("INSERT OR IGNORE INTO company (id,name,address,city,state,phone,mobile,gst_no,commission_pct,cl_rate,net_fact,year_name,vyapari_cc_pct,vyapari_cl_rate) VALUES (1,?,'Etah Mandi','Etah','Uttar Pradesh','','','',1.0,11.0,105.0,'2025-26',5.0,10.0)",
               (COMP_NAME,))
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG001\',\'Farmers Group\')")
@@ -216,14 +223,6 @@ def init_db():
         code, name = entry.split("|",1)
         ptype = "Merchant" if code.startswith("M") else "Farmer"
         c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (?,?,?)",(code,name,ptype))
-    # Migration: add jaali_amt column if missing
-    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
-    except: pass
-    # Migration: add vyapari CC/CL columns to company table
-    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cc_pct REAL DEFAULT 5.0")
-    except: pass
-    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cl_rate REAL DEFAULT 10.0")
-    except: pass
     conn.commit(); conn.close()
 
 def get_company():
