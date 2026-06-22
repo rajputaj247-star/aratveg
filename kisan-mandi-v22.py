@@ -968,6 +968,7 @@ class Table(tk.Frame):
 
     # ── geometry helpers ───────────────────────────────────────────
     def _col_geom(self):
+        if not self._cv.winfo_exists(): return []
         base_widths = [self._widths.get(c, 100) for c in self._cols]
         total = sum(base_widths)
         canvas_w = self._cv.winfo_width()
@@ -986,11 +987,13 @@ class Table(tk.Frame):
 
     # ── drawing ────────────────────────────────────────────────────
     def _redraw(self):
+        if not self._cv.winfo_exists(): return
         cv       = self._cv
         H        = self._HEAD_H
         RH       = self._ROW_H
         B        = self._BORDER
         geom     = self._col_geom()
+        if not geom: return
         total_w  = sum(w for _, _, w in geom)
         total_h  = H + len(self._rows) * RH
         cv.delete("all")
@@ -4082,8 +4085,10 @@ class VyapariBill(Child):
 
     def _set_view_mode(self):
         self._edit_mode=False
-        self.vcb.config(state="disabled")
-        self._bill_date_entry.config(state="readonly")
+        try:
+            self.vcb.config(state="disabled")
+            self._bill_date_entry.config(state="readonly")
+        except Exception: return
         for w in self._vb_editable:
             try: w.config(state="readonly")
             except: pass
@@ -4092,8 +4097,10 @@ class VyapariBill(Child):
         if not self.current_id:
             messagebox.showinfo("","Load a bill first via Search.",parent=self); return
         self._edit_mode=True
-        self.vcb.config(state="normal")
-        self._bill_date_entry.config(state="normal")
+        try:
+            self.vcb.config(state="normal")
+            self._bill_date_entry.config(state="normal")
+        except Exception: return
         for w in self._vb_editable:
             try: w.config(state="normal")
             except: pass
