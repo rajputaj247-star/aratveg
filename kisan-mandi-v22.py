@@ -921,11 +921,12 @@ class Table(tk.Frame):
     _ODD_BG  = "#ffffff"
     _EVEN_BG = "#ddeeff"
 
-    def __init__(self, parent, cols, widths=None, height=14, multiselect=False, center_cols=None, **kw):
+    def __init__(self, parent, cols, widths=None, height=14, multiselect=False, center_cols=None, right_cols=None, **kw):
         super().__init__(parent, bg="#555555", bd=2, relief="solid", **kw)
         self._cols        = cols
         self._widths      = widths or {}
         self._center_cols = set(center_cols) if center_cols else set()
+        self._right_cols  = set(right_cols)  if right_cols  else set()
         self._rows        = []
         self._bold_rows   = set()       # row indices to draw bold
         self._hi_rows     = set()       # row indices: blue bg, white large text
@@ -1030,6 +1031,8 @@ class Table(tk.Frame):
                 centered = hi or (col in self._center_cols)
                 if centered:
                     cv.create_text(cx+cw//2, y+RH//2, text=text, anchor="center", fill=fg, font=font)
+                elif col in self._right_cols:
+                    cv.create_text(cx+cw-6, y+RH//2, text=text, anchor="e", fill=fg, font=font)
                 else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
@@ -4981,7 +4984,8 @@ class AamadResult(tk.Toplevel):
                 fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
         wids=_auto_col_widths(cols, table_rows)
-        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols=set(cols))
+        _num_cols={"Bags","Rate","Total Wt","Net Wt","Amount","Net Amt","CC","CL","Old Bal","Advance","Kiraya","Bhada","Less Wg"}
+        self.tbl=Table(self,cols,wids,height=18,multiselect=True,center_cols={"Sr","Bill No","Date"},right_cols=_num_cols)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.load(table_rows, highlight_rows=hi_idx)
 
