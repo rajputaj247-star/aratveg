@@ -55,7 +55,7 @@ COMP_NAME = "AMARJEET TRADING CO. ETAH MANDI"
 
 # Session date limits — bills outside this range cannot be saved
 SESSION_DATE_FROM = "2026-04-01"
-SESSION_DATE_TO   = "2027-03-31"
+SESSION_DATE_TO   = "2028-03-31"
 DEV_NAME  = "Aniwyte Software Solutions"
 
 PARTY_DATA = [
