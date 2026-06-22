@@ -1357,22 +1357,21 @@ class Child(tk.Toplevel):
                 def _fwd(e):
                     _tab_nav[0] = True
                     tb_btns[(i + 1) % len(tb_btns)].focus_set()
-                    _tab_nav[0] = False
                     return 'break'
                 def _bwd(e):
                     _tab_nav[0] = True
                     tb_btns[(i - 1) % len(tb_btns)].focus_set()
-                    _tab_nav[0] = False
                     return 'break'
+                def _on_focus_in(e, b=tb_btns[i]):
+                    if _tab_nav[0]:
+                        b.config(highlightbackground="#2196F3", highlightcolor="#2196F3", bg="#BBDEFB")
+                    _tab_nav[0] = False
                 tb_btns[i].bind('<Tab>', _fwd)
                 tb_btns[i].bind('<Shift-Tab>', _bwd)
                 tb_btns[i].bind('<ISO_Left_Tab>', _bwd)
                 tb_btns[i].bind('<Return>', lambda e, b=tb_btns[i]: b.invoke())
                 tb_btns[i].config(highlightthickness=2, highlightbackground=BG, highlightcolor=BG)
-                tb_btns[i].bind('<FocusIn>',  lambda e, b=tb_btns[i]: b.config(
-                    highlightbackground="#2196F3" if _tab_nav[0] else BG,
-                    highlightcolor="#2196F3" if _tab_nav[0] else BG,
-                    bg="#BBDEFB" if _tab_nav[0] else BG))
+                tb_btns[i].bind('<FocusIn>',  _on_focus_in)
                 tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(
                     highlightbackground=BG, highlightcolor=BG, bg=BG))
             for i in range(len(tb_btns)):
