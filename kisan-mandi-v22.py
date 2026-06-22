@@ -2199,16 +2199,22 @@ class KisanBill(Child):
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.kisan_cb.bind("<Button-1>",lambda e:self.after(10, lambda *_: _kisan_show_drop(self.kisan_list)))
+        self.kisan_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_kisan_hide_drop() if self._kisan_drop_visible else _kisan_show_drop(self.kisan_list))))
 
-        # --- Custom search dropdown (Listbox) so typing never loses focus ---
-        self.kisan_drop=tk.Listbox(self,font=FN,bg="#ffffff",
-                                    selectbackground=KB,selectforeground="#ffffff",height=6)
+        # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
+        self._kisan_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
+        self.kisan_drop=tk.Listbox(self._kisan_drop_frame,font=FN,bg="#ffffff",
+                                    selectbackground=KB,selectforeground="#ffffff",height=10,
+                                    activestyle="none",bd=0,highlightthickness=0)
+        _kisan_sb=tk.Scrollbar(self._kisan_drop_frame,orient="vertical",command=self.kisan_drop.yview)
+        self.kisan_drop.configure(yscrollcommand=_kisan_sb.set)
+        _kisan_sb.pack(side="right",fill="y")
+        self.kisan_drop.pack(side="left",fill="both",expand=True)
         self._kisan_drop_visible=False
 
         def _kisan_hide_drop():
             if self._kisan_drop_visible:
-                self.kisan_drop.place_forget()
+                self._kisan_drop_frame.place_forget()
                 self._kisan_drop_visible=False
 
         def _kisan_show_drop(items):
@@ -2223,10 +2229,9 @@ class KisanBill(Child):
             x=self.kisan_cb.winfo_x()
             y=self.kisan_cb.winfo_y()+self.kisan_cb.winfo_height()
             w=self.kisan_cb.winfo_width()
-            h=min(len(items),6)
-            self.kisan_drop.configure(width=0,height=h)
-            self.kisan_drop.place(in_=top,x=x,y=y,width=w)
-            self.kisan_drop.lift()
+            self.kisan_drop.configure(width=0,height=10)
+            self._kisan_drop_frame.place(in_=top,x=x,y=y,width=w)
+            self._kisan_drop_frame.lift()
             self._kisan_drop_visible=True
 
         def _kisan_select_value(disp):
@@ -2315,7 +2320,7 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Farmer",typed,_added)
             return "break"
         self.kisan_cb.bind("<Return>",_kisan_enter)
-        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(150, lambda *_: _kisan_hide_drop()))
+        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _kisan_hide_drop() if self.focus_get() not in (self.kisan_drop, self._kisan_drop_frame) else None))
         self.kisan_cb.bind("<Escape>",lambda e:(_kisan_hide_drop(),None)[-1])
         self.kisan_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.kisan_cb.selection_clear(),
@@ -2330,16 +2335,22 @@ class KisanBill(Child):
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
         self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
-        self.vyapari_cb.bind("<Button-1>",lambda e:self.after(10, lambda *_: _vyapari_show_drop(self.vyapari_list)))
+        self.vyapari_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_vyapari_hide_drop() if self._vyapari_drop_visible else _vyapari_show_drop(self.vyapari_list))))
 
-        # --- Custom search dropdown (Listbox) so typing never loses focus ---
-        self.vyapari_drop=tk.Listbox(self,font=FN,bg="#ffffff",
-                                     selectbackground="#3399ff",height=6)
+        # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
+        self._vyapari_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
+        self.vyapari_drop=tk.Listbox(self._vyapari_drop_frame,font=FN,bg="#ffffff",
+                                     selectbackground="#3399ff",selectforeground="#ffffff",height=10,
+                                     activestyle="none",bd=0,highlightthickness=0)
+        _vyapari_sb=tk.Scrollbar(self._vyapari_drop_frame,orient="vertical",command=self.vyapari_drop.yview)
+        self.vyapari_drop.configure(yscrollcommand=_vyapari_sb.set)
+        _vyapari_sb.pack(side="right",fill="y")
+        self.vyapari_drop.pack(side="left",fill="both",expand=True)
         self._vyapari_drop_visible=False
 
         def _vyapari_hide_drop():
             if self._vyapari_drop_visible:
-                self.vyapari_drop.place_forget()
+                self._vyapari_drop_frame.place_forget()
                 self._vyapari_drop_visible=False
 
         def _vyapari_show_drop(items):
@@ -2354,10 +2365,9 @@ class KisanBill(Child):
             x=self.vyapari_cb.winfo_x()
             y=self.vyapari_cb.winfo_y()+self.vyapari_cb.winfo_height()
             w=self.vyapari_cb.winfo_width()
-            h=min(len(items),6)
-            self.vyapari_drop.configure(width=0,height=h)
-            self.vyapari_drop.place(in_=top,x=x,y=y,width=w)
-            self.vyapari_drop.lift()
+            self.vyapari_drop.configure(width=0,height=10)
+            self._vyapari_drop_frame.place(in_=top,x=x,y=y,width=w)
+            self._vyapari_drop_frame.lift()
             self._vyapari_drop_visible=True
 
         def _vyapari_select_value(disp):
@@ -2443,7 +2453,7 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Merchant",typed,_added)
             return "break"
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
-        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150, lambda *_: _vyapari_hide_drop()))
+        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _vyapari_hide_drop() if self.focus_get() not in (self.vyapari_drop, self._vyapari_drop_frame) else None))
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
         def _on_vyapari_selected(e):
             self.vyapari_cb.selection_clear()
