@@ -3049,7 +3049,7 @@ class KisanBill(Child):
             s=str(int(av)) if av==int(av) else f"{av:.2f}".rstrip("0").rstrip(".")
             return f"-{s}" if neg else s
         def drow(label,val,prefix=""):
-            s=prefix+fmt_n(val)
+            s=prefix+(val if isinstance(val,str) else fmt_n(val))
             lbl_w=max(len(label),9); val_w=W-lbl_w-2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
         from datetime import datetime as _dt
@@ -3065,7 +3065,7 @@ class KisanBill(Child):
         item=b["iname"] or ""
         lines=[SEP,f"Date    : {trn_date}  |  {_now}",f"Bill No.: {trn_no}",
                f"Kisan   : {kname}",f"Item    : {item}",SEP,
-               drow("Bags Qty",total_bags),drow("NET WG.",net_wg),
+               drow("Bags Qty",total_bags),drow("NET WG.",f"{net_wg:.3f}"),
                drow("Rate",rate),drow("Amount",amount)]
         if freight: lines.append(drow("BHADA",freight,"-"))
         if advance: lines.append(drow("ADVANCE",advance,"-"))
@@ -3296,7 +3296,7 @@ class KisanBill(Child):
 
         def drow(label, val, prefix=""):
             """Right-align value at column W."""
-            s = prefix + fmt_n(val)
+            s = prefix + (val if isinstance(val, str) else fmt_n(val))
             lbl_w = max(len(label), 9)
             val_w = W - lbl_w - 2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
@@ -3311,7 +3311,7 @@ class KisanBill(Child):
         lines.append(f"Item    : {item_name}")
         lines.append(SEP)
         lines.append(drow("Bags Qty", total_bags))
-        lines.append(drow("NET WG.", net_wg))
+        lines.append(drow("NET WG.", f"{net_wg:.3f}"))
         lines.append(drow("Rate", rate_disp))
         lines.append(drow("Amount", amount))
         if freight_p:
