@@ -1371,9 +1371,10 @@ class Child(tk.Toplevel):
                 tb_btns[i].config(highlightthickness=2, highlightbackground=BG, highlightcolor=BG)
                 tb_btns[i].bind('<FocusIn>',  lambda e, b=tb_btns[i]: b.config(
                     highlightbackground="#2196F3" if _tab_nav[0] else BG,
-                    highlightcolor="#2196F3" if _tab_nav[0] else BG))
+                    highlightcolor="#2196F3" if _tab_nav[0] else BG,
+                    bg="#BBDEFB" if _tab_nav[0] else BG))
                 tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(
-                    highlightbackground=BG, highlightcolor=BG))
+                    highlightbackground=BG, highlightcolor=BG, bg=BG))
             for i in range(len(tb_btns)):
                 _make_tab(i)
             # Alt → first toolbar button (no blue border)
