@@ -1381,10 +1381,6 @@ class Child(tk.Toplevel):
                     highlightbackground=BG, highlightcolor=BG, bg=BG))
             for i in range(len(tb_btns)):
                 _make_tab(i)
-            # Alt → first toolbar button (no blue border)
-            def _focus_first(e, fb=tb_btns[0]): fb.focus_set(); return 'break'
-            self.bind("<Alt_L>", _focus_first, add=True)
-            self.bind("<Alt_R>", _focus_first, add=True)
 
 # ══════════════════════════════════════════════════════════════════
 #  MASTER FORMS
@@ -4749,8 +4745,6 @@ class AamadRegister(tk.Toplevel):
         ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
         tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
-        self.bind("<Alt_L>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
-        self.bind("<Alt_R>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
         f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
@@ -5178,8 +5172,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
         tk.Label(tb,text="||",bg=BG).pack(side="left")
         tbtn(tb,"Clear",self._clear_all,takefocus=False).pack(side="left",padx=4)
         tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
-        self.bind("<Alt_L>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
-        self.bind("<Alt_R>", lambda e: (ok_btn.focus_set(),'break')[1], add=True)
+
 
         f=tk.Frame(self,bg=CREAM,padx=16,pady=12,bd=1,relief="sunken")
         f.pack(fill="both",expand=True,padx=10,pady=10)
