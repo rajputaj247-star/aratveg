@@ -4715,11 +4715,13 @@ class AamadRegister(tk.Toplevel):
         all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
         all_cb.grid(row=0,column=4,padx=6)
         conn=get_db()
-        kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
-        vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+        all_kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
+        all_vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
         villages=[""]+ [r["name"] for r in conn.execute("SELECT name FROM villages ORDER BY name").fetchall()]
         items=[""]+ [r["name"] for r in conn.execute("SELECT name FROM items ORDER BY name").fetchall()]
         conn.close()
+        kisans=list(all_kisans)
+        vyaparis=list(all_vyaparis)
         self.kv=tk.StringVar(); self.vv=tk.StringVar(); self.vill_v=tk.StringVar()
         self.iv=tk.StringVar(); self.kbn1=tk.StringVar(); self.kbn2=tk.StringVar()
         combos=[]
@@ -4739,6 +4741,36 @@ class AamadRegister(tk.Toplevel):
         # Live search on kisan and vyapari comboboxes
         attach_search_drop(kisan_cb, kisans, f, next_widget=vyapari_cb)
         attach_search_drop(vyapari_cb, vyaparis, f, next_widget=ok_btn)
+
+        def _refresh_party_lists(*_):
+            if self.all_var.get():
+                new_k=list(all_kisans); new_v=list(all_vyaparis)
+            else:
+                try:
+                    fd=parse_date(self.d1.get()); td=parse_date(self.d2.get())
+                except: return
+                conn=get_db()
+                new_k=[""]+[r["name"] for r in conn.execute(
+                    """SELECT DISTINCT p.name FROM kisan_bills kb
+                       LEFT JOIN parties p ON kb.kisan_code=p.code
+                       WHERE kb.trn_date BETWEEN ? AND ? AND p.name IS NOT NULL
+                       ORDER BY p.name""",(fd,td)).fetchall()]
+                new_v=[""]+[r["name"] for r in conn.execute(
+                    """SELECT DISTINCT p.name FROM kisan_bills kb
+                       LEFT JOIN parties p ON kb.vyapari_code=p.code
+                       WHERE kb.trn_date BETWEEN ? AND ? AND p.name IS NOT NULL
+                       ORDER BY p.name""",(fd,td)).fetchall()]
+                conn.close()
+            kisans.clear(); kisans.extend(new_k)
+            vyaparis.clear(); vyaparis.extend(new_v)
+            kisan_cb["values"]=kisans; vyapari_cb["values"]=vyaparis
+            if self.kv.get() not in kisans: self.kv.set("")
+            if self.vv.get() not in vyaparis: self.vv.set("")
+
+        self.d1.trace_add("write", lambda *_: self.after(400, _refresh_party_lists))
+        self.d2.trace_add("write", lambda *_: self.after(400, _refresh_party_lists))
+        self.all_var.trace_add("write", lambda *_: _refresh_party_lists())
+        _refresh_party_lists()  # initial filter for today's date
 
         # Tab chain: OK → From Date → To Date → All → Kisan → Vyapari → OK
         chain=[ok_btn, _d1e, _d2e, all_cb, kisan_cb, vyapari_cb]
