@@ -2239,7 +2239,9 @@ class KisanBill(Child):
 
         def _kisan_key(e):
             if e.keysym=="Down":
-                if self._kisan_drop_visible:
+                if not self._kisan_drop_visible:
+                    _kisan_show_drop(self.kisan_list)
+                else:
                     cur=self.kisan_drop.curselection()
                     i=(cur[0]+1) if cur else 0
                     if i<self.kisan_drop.size():
@@ -2267,6 +2269,7 @@ class KisanBill(Child):
                 self.kisan_cb["values"]=self.kisan_list
                 _kisan_show_drop(self.kisan_list)
         self.kisan_cb.bind("<KeyRelease>",_kisan_key)
+        self.kisan_cb.bind("<KeyPress-Down>", lambda e: (_kisan_show_drop(self.kisan_list), "break")[1])
 
         def _kisan_drop_click(e):
             idx=self.kisan_drop.nearest(e.y)
@@ -2364,7 +2367,9 @@ class KisanBill(Child):
 
         def _vyapari_key(e):
             if e.keysym=="Down":
-                if self._vyapari_drop_visible:
+                if not self._vyapari_drop_visible:
+                    _vyapari_show_drop(self.vyapari_list)
+                else:
                     cur=self.vyapari_drop.curselection()
                     i=(cur[0]+1) if cur else 0
                     if i<self.vyapari_drop.size():
@@ -2392,6 +2397,7 @@ class KisanBill(Child):
                 self.vyapari_cb["values"]=self.vyapari_list
                 _vyapari_show_drop(self.vyapari_list)
         self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
+        self.vyapari_cb.bind("<KeyPress-Down>", lambda e: (_vyapari_show_drop(self.vyapari_list), "break")[1])
 
         def _vyapari_drop_click(e):
             idx=self.vyapari_drop.nearest(e.y)
