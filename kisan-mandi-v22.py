@@ -2908,7 +2908,7 @@ class KisanBill(Child):
             self.v["kiraya"].set(fmtv(kiraya))
             freight=float(self.v["freight"].get() or 0)
             net=round(t_amount-old_bal-advance-kiraya-freight,2)
-            self.v["net_amt"].set(f"{net:.2f}")
+            self.v["net_amt"].set(f"{int(net)}.00")
         except: pass
 
     def _new(self):
@@ -3072,7 +3072,7 @@ class KisanBill(Child):
         if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
         if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
         if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
-        lines+=[SEP,drow("Net Amount",f"{net_amt:.2f}"),SEP2]
+        lines+=[SEP,drow("Net Amount",f"{int(net_amt)}.00"),SEP2]
         return "\n".join(INDENT+l for l in lines)
 
     def _print_from_search(self, bill_ids, parent_win):
@@ -3325,7 +3325,7 @@ class KisanBill(Child):
         if cc_cl:
             lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
-        lines.append(drow("Net Amount", f"{net_amt:.2f}"))
+        lines.append(drow("Net Amount", f"{int(net_amt)}.00"))
         lines.append(SEP2)
 
         INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
