@@ -2199,7 +2199,7 @@ class KisanBill(Child):
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.after(0, lambda *_: self.kisan_cb.event_generate('<Down>')))
+        self.kisan_cb.bind("<Button-1>",lambda e:self.after(10, lambda *_: _kisan_show_drop(self.kisan_list)))
 
         # --- Custom search dropdown (Listbox) so typing never loses focus ---
         self.kisan_drop=tk.Listbox(self,font=FN,bg="#ffffff",
@@ -2260,12 +2260,12 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.kisan_cb.get()
             if typed:
-                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
+                filtered=[x for x in self.kisan_list if typed.lower() in x.lower()]
                 self.kisan_cb["values"]=filtered if filtered else []
-                _kisan_show_drop(filtered)
+                _kisan_show_drop(filtered if filtered else self.kisan_list)
             else:
                 self.kisan_cb["values"]=self.kisan_list
-                _kisan_hide_drop()
+                _kisan_show_drop(self.kisan_list)
         self.kisan_cb.bind("<KeyRelease>",_kisan_key)
 
         def _kisan_drop_click(e):
@@ -2324,7 +2324,7 @@ class KisanBill(Child):
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
         self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
-        self.vyapari_cb.bind("<Button-1>",lambda e:self.vyapari_cb.event_generate('<Down>'))
+        self.vyapari_cb.bind("<Button-1>",lambda e:self.after(10, lambda *_: _vyapari_show_drop(self.vyapari_list)))
 
         # --- Custom search dropdown (Listbox) so typing never loses focus ---
         self.vyapari_drop=tk.Listbox(self,font=FN,bg="#ffffff",
@@ -2385,12 +2385,12 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.vyapari_cb.get()
             if typed:
-                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
+                filtered=[x for x in self.vyapari_list if typed.lower() in x.lower()]
                 self.vyapari_cb["values"]=filtered if filtered else []
-                _vyapari_show_drop(filtered)
+                _vyapari_show_drop(filtered if filtered else self.vyapari_list)
             else:
                 self.vyapari_cb["values"]=self.vyapari_list
-                _vyapari_hide_drop()
+                _vyapari_show_drop(self.vyapari_list)
         self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
 
         def _vyapari_drop_click(e):
