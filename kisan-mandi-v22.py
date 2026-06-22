@@ -3476,6 +3476,7 @@ class SearchKisanBill(tk.Toplevel):
         super().__init__(app_root); self.callback=callback
         self.wm_transient(app_root)
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
+        master.bind("<Destroy>", lambda e: self.destroy() if self.winfo_exists() else None, add=True)
         _setup_mini_bar(self,"Search - Kisan Bill")
         def _restore_minimize_btn(*_):
             try:
