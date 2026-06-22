@@ -4394,11 +4394,11 @@ class VyapariBill(Child):
         lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty,wg,rate,amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
         lines.append("="*W)
 
         # Summary rows — values aligned to Amount column
-        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         net_bags = total_qty - given_bags
@@ -4582,9 +4582,9 @@ class VyapariBill(Child):
         lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
         lines.append("="*W)
-        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
