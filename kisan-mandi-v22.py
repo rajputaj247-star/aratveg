@@ -3697,8 +3697,8 @@ class VyapariBill(Child):
         # ── row 0: kisan bills box spanning all columns ───────────────
         kbox=tk.LabelFrame(left,text=" Kisan Bills ",bg=BG,fg=BLUE,font=FN_B,bd=2,relief="groove")
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
-        cols1=("KTrnNo","QtyBags","Total Wg.","Rate","Amt")
-        wids1={"KTrnNo":65,"QtyBags":50,"Total Wg.":65,"Rate":60,"Amt":70}
+        cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
+        wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
         self.kbill_tbl=Table(kbox,cols1,wids1,height=4)
         self.kbill_tbl._ODD_BG=BG; self.kbill_tbl._cv.config(bg=BG)
         self.kbill_tbl.pack(fill="x",expand=False)
@@ -4028,13 +4028,12 @@ class VyapariBill(Child):
         except: return
         conn = get_db()
         rows = conn.execute(
-            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.amount,kb.rate
+            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.amount
                FROM kisan_bills kb WHERE kb.vyapari_code=? AND kb.trn_date=?
                ORDER BY kb.id""", (vc, parsed)).fetchall()
         conn.close()
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
-                              "rate":r["rate"],"amt":r["amount"]}
+                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
                              for r in rows]
         self._refresh_kbill_table()
         # Auto-fill BAGS RETURN from "vyapari" bag type qty across all linked bills
@@ -4108,7 +4107,7 @@ class VyapariBill(Child):
         def fn(v):
             v = float(v)
             return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        rows=[(i+1,b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("rate",0)),fn(b.get("amt",0))) for i,b in enumerate(self.linked_bills)]
+        rows=[(i+1,b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("amt",0))) for i,b in enumerate(self.linked_bills)]
         self.kbill_tbl.load(rows)
 
     def _remove_kisan(self):
@@ -4182,7 +4181,7 @@ class VyapariBill(Child):
         conn=get_db()
         b=conn.execute("""SELECT vb.*,p.name as vname FROM vyapari_bills vb
             LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?""",(bill_id,)).fetchone()
-        items=conn.execute("""SELECT vbi.*,COALESCE(kb.rate,0) as rate FROM vyapari_bill_items vbi LEFT JOIN kisan_bills kb ON vbi.kisan_bill_id=kb.id WHERE vbi.vbill_id=?""",(bill_id,)).fetchall()
+        items=conn.execute("SELECT * FROM vyapari_bill_items WHERE vbill_id=?",(bill_id,)).fetchall()
         conn.close()
         if not b: return
         self._loading = True
@@ -4205,8 +4204,7 @@ class VyapariBill(Child):
         self.v["net_amt"].set(f"{float(b['net_amt'] or 0):.2f}"); self.v["narration"].set(b["narration"] or "")
         self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
-                            "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],
-                            "rate":r["rate"],"amt":r["amt"]}
+                            "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
                            for r in items]
         self._refresh_kbill_table(); self._refresh_right_panel()
         self._loading = False
@@ -4630,12 +4628,12 @@ class AddKisanToBill(tk.Toplevel):
         conn=get_db()
         if all_dates:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.rate,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.rate,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
                 WHERE kb.trn_date=? ORDER BY kb.id DESC""",(self.dv.get(),)).fetchall()
@@ -4652,8 +4650,7 @@ class AddKisanToBill(tk.Toplevel):
         for r in self._rows:
             if r["trn_no"]==s[0]:
                 bill={"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
-                      "rate":r["rate"],"amt":r["amount"]}
+                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
                 self.callback(bill); self.destroy(); return
 
 
