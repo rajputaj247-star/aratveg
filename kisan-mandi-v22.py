@@ -2459,6 +2459,17 @@ class KisanBill(Child):
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
         self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _vyapari_hide_drop() if self.focus_get() not in (self.vyapari_drop, self._vyapari_drop_frame) else None))
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
+
+        def _global_click(e):
+            w = e.widget
+            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame}
+            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame}
+            if w not in kisan_widgets:
+                _kisan_hide_drop()
+            if w not in vyapari_widgets:
+                _vyapari_hide_drop()
+        self.bind("<Button-1>", _global_click, add=True)
+
         def _on_vyapari_selected(e):
             self.vyapari_cb.selection_clear()
             self.vyapari_cb.icursor("end")
