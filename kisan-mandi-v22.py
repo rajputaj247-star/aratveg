@@ -4964,7 +4964,7 @@ class AamadResult(tk.Toplevel):
             table_rows.append((
                 "","","","TOTAL :",
                 t_bags,"",fn(t_total_wg),fn(t_net_wg),
-                fn(t_amount),fn(round(t_net_amt,2)),fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
+                fn(t_amount),str(int(round(t_net_amt))),fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
                 fn(round(t_old,2)),fn(round(t_adv,2)),
                 fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
