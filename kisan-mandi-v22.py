@@ -5449,7 +5449,7 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_jaali+=float(r["jaali_amt"] or 0)
             table_rows.append((
                 i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
-                r["total_bags"], f"{float(r['net_amt'] or 0):.2f}",
+                r["total_bags"], f"{int(float(r['net_amt'] or 0))}.00",
                 f"{float(r['total_wg'] or 0):.3f}", f"{float(r['net_wg'] or 0):.3f}", fn(r["amount"]),
                 fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
                 fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
@@ -5458,7 +5458,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         if table_rows:
             hi_idx.add(len(table_rows))
             table_rows.append((
-                "","","","TOTAL :", t_bags, f"{t_net_amt:.2f}",
+                "","","","TOTAL :", t_bags, f"{int(t_net_amt)}.00",
                 f"{t_total_wg:.3f}", f"{t_net_wg:.3f}", fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
                 fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
@@ -5525,7 +5525,7 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_net+=float(r["net_amt"] or 0)
             t_jaali+=float(r["jaali_amt"] or 0)
             cells=[i, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
-                   r["total_bags"], f"{float(r['net_amt'] or 0):.2f}",
+                   r["total_bags"], f"{int(float(r['net_amt'] or 0))}.00",
                    f"{float(r['total_wg'] or 0):.3f}", f"{float(r['net_wg'] or 0):.3f}", fn(r["amount"]),
                    fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
                    fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
@@ -5533,7 +5533,7 @@ class VyapariPurchaseResult(tk.Toplevel):
             tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
-        total_cells=["","","","TOTAL :", t_bags, f"{t_net:.2f}",
+        total_cells=["","","","TOTAL :", t_bags, f"{int(t_net)}.00",
                      f"{t_twg:.3f}", f"{t_nwg:.3f}", fn(round(t_amt,2)),
                      fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vard,2)),
                      fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
@@ -5621,11 +5621,11 @@ class VyapariPurchaseResult(tk.Toplevel):
                 t_other+=float(r["other_charges"] or 0); t_less+=float(r["less_amt"] or 0)
                 t_net+=float(r["net_amt"] or 0); t_jaali+=float(r["jaali_amt"] or 0)
                 data.append([str(i),str(r["bill_no"]),fmt_date(r["bill_date"]),str(r["name"] or ""),
-                    str(r["total_bags"]),f"{float(r['net_amt'] or 0):.2f}",f"{float(r['total_wg'] or 0):.3f}",f"{float(r['net_wg'] or 0):.3f}",
+                    str(r["total_bags"]),f"{int(float(r['net_amt'] or 0))}.00",f"{float(r['total_wg'] or 0):.3f}",f"{float(r['net_wg'] or 0):.3f}",
                     fv(r["amount"]),fv(r["cc_amt"] or 0),fv(r["cl_amt"] or 0),fv(r["vardana"] or 0),
                     fv(r["mandi_tax"] or 0),fv(r["other_charges"] or 0),fv(r["less_amt"] or 0),
                     fv(r["jaali_amt"] or 0),str(r["item_name"] or "")])
-            data.append(["","","","TOTAL",str(int(t_bags)),f"{t_net:.2f}",
+            data.append(["","","","TOTAL",str(int(t_bags)),f"{int(t_net)}.00",
                 f"{t_twg:.3f}",f"{t_nwg:.3f}",fv(round(t_amt,2)),
                 fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_vard,2)),
                 fv(round(t_mandi,2)),fv(round(t_other,2)),fv(round(t_less,2)),
