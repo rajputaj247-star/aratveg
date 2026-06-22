@@ -2323,7 +2323,15 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Farmer",typed,_added)
             return "break"
         self.kisan_cb.bind("<Return>",_kisan_enter)
-        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _kisan_hide_drop() if self.focus_get() not in (self.kisan_drop, self._kisan_drop_frame) else None))
+        def _kisan_focusout(e):
+            def _check():
+                if self.focus_get() in (self.kisan_drop, self._kisan_drop_frame): return
+                _kisan_hide_drop()
+                typed=self.kisan_cb.get().strip()
+                if typed and typed not in self.kisan_list:
+                    self.v["kisan"].set("")
+            self.after(200, _check)
+        self.kisan_cb.bind("<FocusOut>", _kisan_focusout)
         self.kisan_cb.bind("<Escape>",lambda e:(_kisan_hide_drop(),None)[-1])
         tk.Button(top,text="-",command=lambda *_:self.v["kisan"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
 
@@ -2468,7 +2476,15 @@ class KisanBill(Child):
                 QuickPartyDialog(self,"Merchant",typed,_added)
             return "break"
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
-        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _vyapari_hide_drop() if self.focus_get() not in (self.vyapari_drop, self._vyapari_drop_frame) else None))
+        def _vyapari_focusout(e):
+            def _check():
+                if self.focus_get() in (self.vyapari_drop, self._vyapari_drop_frame): return
+                _vyapari_hide_drop()
+                typed=self.vyapari_cb.get().strip()
+                if typed and typed not in self.vyapari_list:
+                    self.v["vyapari"].set("")
+            self.after(200, _check)
+        self.vyapari_cb.bind("<FocusOut>", _vyapari_focusout)
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
 
         def _global_click(e):
