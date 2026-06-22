@@ -52,6 +52,10 @@ FN_H  = ("Tahoma", 10, "bold")
 FN_T  = ("Tahoma", 12, "bold")
 
 COMP_NAME = "AMARJEET TRADING CO. ETAH MANDI"
+
+# Session date limits — bills outside this range cannot be saved
+SESSION_DATE_FROM = "2026-04-01"
+SESSION_DATE_TO   = "2027-03-31"
 DEV_NAME  = "Aniwyte Software Solutions"
 
 PARTY_DATA = [
@@ -2939,6 +2943,9 @@ class KisanBill(Child):
             ic=self.item_map.get(self.v["item"].get(),"")
             td=parse_date(self.v["trn_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
+        if not (SESSION_DATE_FROM <= td <= SESSION_DATE_TO):
+            messagebox.showerror("Invalid Date","Invalid Date, Contact The Administration , Session Expired",parent=self)
+            return
         conn=get_db()
         try:
             trn_no=self.v["trn_no"].get()
