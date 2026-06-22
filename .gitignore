@@ -4,3 +4,4 @@ __pycache__/
 *.spec
 dist/
 build/
+kisan_mandi.db
