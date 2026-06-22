@@ -3519,7 +3519,7 @@ class SearchKisanBill(tk.Toplevel):
         conn.close()
         def fn(v): v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
-            r["total_bags"] or 0, fn(r['net_wg']), fn(r['net_amt'])) for r in rows])
+            r["total_bags"] or 0, fn(r['net_wg']), str(int(round(float(r['net_amt'] or 0))))) for r in rows])
         self._rows=rows
 
     def _edit_selected(self):
@@ -4955,7 +4955,7 @@ class AamadResult(tk.Toplevel):
             table_rows.append((
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],
                 r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
-                fn(r['amount']),fn(r['net_amt']),r["vname"],fn(cc),fn(cl),
+                fn(r['amount']),str(int(round(float(r['net_amt'] or 0)))),r["vname"],fn(cc),fn(cl),
                 fn(r["old_bal"] or 0),fn(r["advance"] or 0),fn(r["kiraya"] or 0),fn(r["freight"] or 0),
                 fn(r["less_wg"] or 0),r["iname"]))
         hi_idx = set()
