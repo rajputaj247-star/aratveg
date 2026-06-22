@@ -3496,8 +3496,8 @@ class SearchKisanBill(tk.Toplevel):
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
         btn(ff,"Print Selected",self._print_selected,w=13).pack(side="left",padx=4)
         btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
-        cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Net Wt","Net Amt")
-        wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Net Wt":70,"Net Amt":75}
+        cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Rate","Net Wt","Net Amt")
+        wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Rate":70,"Net Wt":70,"Net Amt":75}
         self.tbl=Table(self,cols,wids,height=14,multiselect=True); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_double(lambda e:self._edit_selected())
         self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
@@ -3507,19 +3507,19 @@ class SearchKisanBill(tk.Toplevel):
         conn=get_db()
         if all_dates:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.net_wg,kb.net_amt
+                kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.net_wg,kb.net_amt
+                kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.trn_date=?
                 ORDER BY kb.id DESC""",(parse_date(self.dv.get()),)).fetchall()
         conn.close()
         def fn(v): v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
-            r["total_bags"] or 0, fn(r['net_wg']), str(int(round(float(r['net_amt'] or 0))))) for r in rows])
+            r["total_bags"] or 0, fn(r['rate'] or 0), fn(r['net_wg']), str(int(round(float(r['net_amt'] or 0))))) for r in rows])
         self._rows=rows
 
     def _edit_selected(self):
