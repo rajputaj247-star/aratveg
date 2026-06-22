@@ -4108,7 +4108,7 @@ class VyapariBill(Child):
         def fn(v):
             v = float(v)
             return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        rows=[(b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("rate",0)),fn(b.get("amt",0))) for b in self.linked_bills]
+        rows=[(b.get("trn_no",""),b.get("qty_bags",0),f"{float(b.get('total_wg',0)):.3f}",fn(b.get("rate",0)),fn(b.get("amt",0))) for b in self.linked_bills]
         self.kbill_tbl.load(rows)
 
     def _remove_kisan(self):
