@@ -2078,7 +2078,7 @@ class KisanBill(Child):
         comp=conn.execute("SELECT * FROM company WHERE id=1").fetchone()
         self.net_fact=float(comp["net_fact"]) if comp else 105
         self.cc_pct=float(comp["commission_pct"]) if comp else 1
-        self.cl_rate=20.0  # Change 10: Kisan CL = 20 Rs per 100 kg
+        self.cl_rate=float(comp["cl_rate"]) if comp else 11.0
         kisans=conn.execute("SELECT code,name FROM parties WHERE party_type='Farmer' AND active=1 ORDER BY name").fetchall()
         self.kisan_map={f"{r['name']}, .":r["code"] for r in kisans}
         self.kisan_list=sorted(self.kisan_map)
