@@ -2885,7 +2885,7 @@ class KisanBill(Child):
             total_wt=sum(r["qty"] for r in self.bag_rows); bags=len(self.bag_rows)
             self.bags_lbl.config(text=str(bags)); self.weight_lbl.config(text=fmtv(total_wt))
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
-            self.v["total_wg"].set(fmtv(tot_wg))
+            self.v["total_wg"].set(f"{tot_wg:.3f}")
             nf=float(self.v["net_fact"].get() or 100)
             net_wg=round(tot_wg*100/nf,3) if nf else 0
             self.v["net_wg"].set(fmtv(net_wg))
@@ -2923,7 +2923,7 @@ class KisanBill(Child):
         self.v["net_fact"].set(_fmt_init(self.net_fact))
         # Change 11: preserve cc_pct and cl_rate until user changes
         self.v["cc_pct"].set(_fmt_init(self.cc_pct)); self.v["cl_rate"].set(_fmt_init(self.cl_rate))
-        self.v["total_wg"].set("0"); self.v["kiraya_rate"].set("0")
+        self.v["total_wg"].set("0.000"); self.v["kiraya_rate"].set("0")
         self.cl_by_net.set(0); self.bags_lbl.config(text="-"); self.weight_lbl.config(text="-")
         self.sr_lbl.config(text="01")
         self.current_id=None
@@ -3865,7 +3865,7 @@ class VyapariBill(Child):
                 return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
             total_wg=sum(b.get("total_wg",0) for b in self.linked_bills)
             total_bags=sum(b.get("qty_bags",0) for b in self.linked_bills)
-            self.v["total_bags"].set(fn(total_bags)); self.v["total_wg"].set(fn(total_wg))
+            self.v["total_bags"].set(fn(total_bags)); self.v["total_wg"].set(f"{float(total_wg):.3f}")
             br=int(float(self.v["bags_return"].get() or 0))
             self.v["net_bags"].set(fn(total_bags-br))
             nf=float(self.v["net_fact"].get() or 105)
@@ -4192,7 +4192,7 @@ class VyapariBill(Child):
         self.v["bill_no"].set(b["bill_no"]); self.v["bill_date"].set(fmt_date(b["bill_date"]))
         self.v["vyapari"].set(f"{b['vname']}, .")
         self.v["total_bags"].set(fn(b["total_bags"])); self.v["bags_return"].set(fn(b["bags_return"]))
-        self.v["net_bags"].set(fn(b["net_bags"])); self.v["total_wg"].set(fn(b["total_wg"]))
+        self.v["net_bags"].set(fn(b["net_bags"])); self.v["total_wg"].set(f"{float(b['total_wg'] or 0):.3f}")
         self.v["net_wg"].set(fn(b["net_wg"])); self.v["net_fact"].set(fn(b["net_fact"]))
         self.v["amount"].set(fn(b["amount"]))
         self.v["cc_amt_pct"].set(fn(b["cc_amt_pct"])); self.v["cc_amt"].set(fn(b["cc_amt"]))
@@ -4361,10 +4361,8 @@ class VyapariBill(Child):
         HDR_SEP = "─"*W
 
         def fmt_wt(v):
-            s=fv(float(v))
-            if "." in s:
-                i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
-            else: return f"{s:>{WI}}    "
+            s=f"{float(v):.3f}"
+            i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
 
         def r2(v):
             # format without trailing .00 or .0
@@ -4557,13 +4555,9 @@ class VyapariBill(Child):
         HDR_SEP = "─" * W
 
         def fmt_wt(v):
-            f = float(v)
-            s = fv(f)
-            if "." in s:
-                i, d = s.split(".")
-                return f"{i:>{WI}}.{d:<{WD}}"
-            else:
-                return f"{s:>{WI}}    "
+            s = f"{float(v):.3f}"
+            i, d = s.split(".")
+            return f"{i:>{WI}}.{d:<{WD}}"
 
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
