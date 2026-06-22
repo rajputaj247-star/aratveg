@@ -1580,17 +1580,20 @@ class PartyForm(tk.Toplevel):
             for k,v in self.vill_map.items():
                 if v==d.get("village_code"): self.v["village_code"].set(k); break
 
-        # Enter-key navigation: Group → Name → Address → FName → BankAc1 → Village → BankAc2 → Mobile → PAN → Save
-        e_name    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["name"])]
-        e_addr    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["address"])]
-        e_fname   = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["fname"])]
-        e_bac1    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac1"])]
-        e_bac2    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac2"])]
-        e_mob     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["mobile"])]
-        e_pan     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["pan_no"])]
-        nav = [self.grp_cb]
-        nav += e_name + e_addr + e_fname + e_bac1 + [self.vill_cb] + e_bac2 + e_mob + e_pan
-        enter_nav(nav, on_last=self._save)
+        # Tab chain: Group → Name → Village → Group (loop)
+        e_name = next((w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["name"])),None)
+        def _focus(w):
+            def _do(e):
+                w.focus_set()
+                if hasattr(w,'selection_range'): w.selection_range(0,"end")
+                return "break"
+            return _do
+        self.grp_cb.bind("<Tab>",  _focus(e_name) if e_name else lambda e:None)
+        if e_name:
+            e_name.bind("<Tab>",   _focus(self.vill_cb))
+            e_name.bind("<Return>",_focus(self.vill_cb))
+        self.vill_cb.bind("<Tab>", _focus(self.grp_cb))
+        self.grp_cb.bind("<Return>", _focus(e_name) if e_name else lambda e:None)
 
         # Focus on Party Group and open dropdown
         self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
