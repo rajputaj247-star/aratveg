@@ -2200,6 +2200,7 @@ class KisanBill(Child):
         self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
         self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         self.kisan_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_kisan_hide_drop() if self._kisan_drop_visible else _kisan_show_drop(self.kisan_list))))
+        self.kisan_cb.bind("<<ComboboxOpened>>", lambda e: (self.kisan_cb.tk.call("ttk::combobox::Unpost", str(self.kisan_cb)), _kisan_show_drop(self.kisan_list)))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
         self._kisan_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
@@ -2338,6 +2339,7 @@ class KisanBill(Child):
         self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
         self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
         self.vyapari_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_vyapari_hide_drop() if self._vyapari_drop_visible else _vyapari_show_drop(self.vyapari_list))))
+        self.vyapari_cb.bind("<<ComboboxOpened>>", lambda e: (self.vyapari_cb.tk.call("ttk::combobox::Unpost", str(self.vyapari_cb)), _vyapari_show_drop(self.vyapari_list)))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
         self._vyapari_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
