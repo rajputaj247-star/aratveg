@@ -114,7 +114,8 @@ def init_db():
         city TEXT DEFAULT \'\', state TEXT DEFAULT \'Uttar Pradesh\',
         phone TEXT DEFAULT \'\', mobile TEXT DEFAULT \'\', gst_no TEXT DEFAULT \'\',
         commission_pct REAL DEFAULT 1.0, cl_rate REAL DEFAULT 11.0,
-        net_fact REAL DEFAULT 105.0, year_name TEXT DEFAULT \'2025-26\');
+        net_fact REAL DEFAULT 105.0, year_name TEXT DEFAULT \'2025-26\',
+        vyapari_cc_pct REAL DEFAULT 5.0, vyapari_cl_rate REAL DEFAULT 10.0);
     CREATE TABLE IF NOT EXISTS party_groups (
         code TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS villages (
@@ -197,7 +198,7 @@ def init_db():
     """)
     c.execute("INSERT OR IGNORE INTO users VALUES (1,\'admin\',?,?,?,1)",
               (hash_pw("123"),"Administrator","admin"))
-    c.execute("INSERT OR IGNORE INTO company VALUES (1,?,\'Etah Mandi\',\'Etah\',\'Uttar Pradesh\',\'\',\'\',\'\',1.0,11.0,105.0,\'2025-26\')",
+    c.execute("INSERT OR IGNORE INTO company (id,name,address,city,state,phone,mobile,gst_no,commission_pct,cl_rate,net_fact,year_name,vyapari_cc_pct,vyapari_cl_rate) VALUES (1,?,'Etah Mandi','Etah','Uttar Pradesh','','','',1.0,11.0,105.0,'2025-26',5.0,10.0)",
               (COMP_NAME,))
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG001\',\'Farmers Group\')")
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG002\',\'Merchant Group\')")
