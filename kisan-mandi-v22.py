@@ -5803,7 +5803,7 @@ class MainWindow(tk.Tk):
         tk.Label(tb,textvariable=self.cv,bg=CREAM,fg=BLUE,
                  font=("Tahoma",11,"bold"),padx=10,pady=3).pack(side="left")
         self._active_tb_btn=None
-        self._home_tb_btns=[]
+        tb_btns=[]
         def _make_tb_btn(label,cmd,parent):
             b=tk.Button(parent,text=label,command=lambda *_:None,bg=CREAM,fg=BLUE,font=FN_B,
                       relief="flat",cursor="hand2",padx=8,pady=2,activebackground="#d0e8ff")
@@ -5823,46 +5823,14 @@ class MainWindow(tk.Tk):
             ("Vyapari Bill",             lambda *_:VyapariBill(self)),
             ("Kisan Bill",               lambda *_:KisanBill(self))]:
             b=_make_tb_btn(label,cmd,tb); b.pack(side="right",padx=2)
-            self._home_tb_btns.append(b)
-
-        # Alt key: toggle between current widget and Home toolbar
-        _alt = {"prev": None}   # saves (widget, window) before jumping to Home
-        _alt = {"prev": None, "_pending": False}
-
-        def _do_alt():
-            _alt["_pending"] = False
-            focused = self.focus_get()
-            home_btn_ids = {str(b) for b in self._home_tb_btns}
-            if str(focused) in home_btn_ids:
-                if _alt["prev"]:
-                    w, win = _alt["prev"]
-                    _alt["prev"] = None
-                    try:
-                        win.deiconify(); win.lift(); win.focus_force()
-                        self.after(30, lambda: w.focus_set())
-                    except: pass
-            else:
-                try: win = focused.winfo_toplevel()
-                except: win = self
-                _alt["prev"] = (focused, win)
-                self.lift(); self.focus_force()
-                self.after(30, lambda: self._home_tb_btns[-1].focus_set())
-
-        def _on_alt(e):
-            if _alt["_pending"]: return "break"
-            _alt["_pending"] = True
-            self.after(50, _do_alt)
-            return "break"
-
-        self.bind_all("<KeyRelease-Alt_L>", _on_alt, add=True)
-        self.bind_all("<KeyRelease-Alt_R>", _on_alt, add=True)
+            tb_btns.append(b)
 
         # Tab / Shift-Tab cycles through Home toolbar buttons; Enter invokes focused one
-        n = len(self._home_tb_btns)
-        for i, b in enumerate(self._home_tb_btns):
-            b.bind("<Tab>",          lambda e, j=i: (self._home_tb_btns[(j-1)%n].focus_set(), "break")[1])
-            b.bind("<Shift-Tab>",    lambda e, j=i: (self._home_tb_btns[(j+1)%n].focus_set(), "break")[1])
-            b.bind("<ISO_Left_Tab>", lambda e, j=i: (self._home_tb_btns[(j+1)%n].focus_set(), "break")[1])
+        n = len(tb_btns)
+        for i, b in enumerate(tb_btns):
+            b.bind("<Tab>",          lambda e, j=i: (tb_btns[(j-1)%n].focus_set(), "break")[1])
+            b.bind("<Shift-Tab>",    lambda e, j=i: (tb_btns[(j+1)%n].focus_set(), "break")[1])
+            b.bind("<ISO_Left_Tab>", lambda e, j=i: (tb_btns[(j+1)%n].focus_set(), "break")[1])
             b.bind("<Return>",       lambda e, b=b: b.invoke())
             b.config(highlightthickness=2, highlightbackground=CREAM, highlightcolor=CREAM)
             b.bind("<FocusIn>",  lambda e, b=b: b.config(highlightbackground="#2196F3", highlightcolor="#2196F3", bg="#BBDEFB", fg=BLUE))
