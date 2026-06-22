@@ -5172,7 +5172,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.title("Report Filter (Vyapari Purchase Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
         self.after(50, lambda *_: _restore_win_buttons(self))
-        self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
+        self.configure(bg=BG); self.geometry("580x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
