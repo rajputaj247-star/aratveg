@@ -2260,8 +2260,8 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.kisan_cb.get()
             if typed:
-                filtered=[x for x in self.kisan_list if typed.lower() in x.lower()]
-                self.kisan_cb["values"]=filtered if filtered else []
+                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
+                self.kisan_cb["values"]=filtered if filtered else self.kisan_list
                 _kisan_show_drop(filtered if filtered else self.kisan_list)
             else:
                 self.kisan_cb["values"]=self.kisan_list
@@ -2385,8 +2385,8 @@ class KisanBill(Child):
                             "Shift_L","Shift_R","Control_L","Control_R"): return
             typed=self.vyapari_cb.get()
             if typed:
-                filtered=[x for x in self.vyapari_list if typed.lower() in x.lower()]
-                self.vyapari_cb["values"]=filtered if filtered else []
+                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
+                self.vyapari_cb["values"]=filtered if filtered else self.vyapari_list
                 _vyapari_show_drop(filtered if filtered else self.vyapari_list)
             else:
                 self.vyapari_cb["values"]=self.vyapari_list
