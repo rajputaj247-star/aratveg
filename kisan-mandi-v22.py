@@ -3604,7 +3604,8 @@ class VyapariBill(Child):
         else:
             self.vyapari_map = dict(self.all_vyapari_map)
         self.vyapari_list = sorted(self.vyapari_map)
-        pass  # vcb is now a tk.Entry; list is always read from self.vyapari_list
+        if hasattr(self, 'vcb'):
+            self.vcb["values"] = self.vyapari_list
 
     def _build(self):
         main=tk.Frame(self,bg=BG); main.pack(fill="both",expand=True,padx=4,pady=2)
@@ -3629,123 +3630,29 @@ class VyapariBill(Child):
         self.v["bill_date"].trace_add("write",
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() and not getattr(self,'_loading',False) else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        _vcb_frame=tk.Frame(top,bg=BG); _vcb_frame.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.vcb=tk.Entry(_vcb_frame,textvariable=self.v["vyapari"],width=42,font=FN)
-        self.vcb.pack(side="left")
-        self._vcb_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
-        self._vcb_drop=tk.Listbox(self._vcb_drop_frame,font=FN,bg="#ffffff",
-                                   selectbackground="#3399ff",selectforeground="#ffffff",
-                                   height=10,activestyle="none",bd=0,highlightthickness=0)
-        _vcb_sb=tk.Scrollbar(self._vcb_drop_frame,orient="vertical",command=self._vcb_drop.yview)
-        self._vcb_drop.configure(yscrollcommand=_vcb_sb.set)
-        _vcb_sb.pack(side="right",fill="y")
-        self._vcb_drop.pack(side="left",fill="both",expand=True)
-        self._vcb_drop_visible=False
-
-        def _vcb_marked_list():
-            billed=self._get_billed_codes()
-            return ["✓ "+n if self.vyapari_map.get(n) in billed else n for n in self.vyapari_list]
-
-        def _vcb_hide_drop():
-            if self._vcb_drop_visible:
-                self._vcb_drop_frame.place_forget()
-                self._vcb_drop_visible=False
-
-        def _vcb_show_drop(items):
-            if not items: _vcb_hide_drop(); return
-            self._vcb_drop.delete(0,"end")
-            for it in items: self._vcb_drop.insert("end",it)
-            self._vcb_drop.selection_clear(0,"end")
-            self._vcb_drop.selection_set(0); self._vcb_drop.activate(0)
-            x=_vcb_frame.winfo_x(); y=_vcb_frame.winfo_y()+_vcb_frame.winfo_height()
-            w=_vcb_frame.winfo_width()
-            self._vcb_drop.configure(width=0,height=10)
-            self._vcb_drop_frame.place(in_=top,x=x,y=y,width=w)
-            self._vcb_drop_frame.lift()
-            self._vcb_drop_visible=True
-
-        def _vcb_select_value(disp):
-            clean=disp.lstrip("✓ ").strip() if disp.startswith("✓") else disp
-            self.v["vyapari"].set(clean)
-            _vcb_hide_drop()
-            self.vcb.selection_clear(); self.vcb.icursor("end")
-            self._on_vyapari_selected()
-
-        def _vcb_open():
-            if self.vcb["state"]=="disabled": return
-            if self._vcb_drop_visible: _vcb_hide_drop()
-            else: _vcb_show_drop(_vcb_marked_list())
-
-        tk.Button(_vcb_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
-                  command=_vcb_open).pack(side="left")
-        self.vcb.bind("<Button-1>",lambda e:self.after(10,lambda *_:_vcb_open()))
-
-        def _vcb_keypress(e):
-            if self.vcb["state"]=="disabled": return "break"
-            if e.keysym=="Down":
-                if not self._vcb_drop_visible:
-                    _vcb_show_drop(_vcb_marked_list())
-                else:
-                    cur=self._vcb_drop.curselection()
-                    i=(cur[0]+1) if cur else 0
-                    if i<self._vcb_drop.size():
-                        self._vcb_drop.selection_clear(0,"end")
-                        self._vcb_drop.selection_set(i); self._vcb_drop.activate(i)
-                        self._vcb_drop.see(i)
-                return "break"
-            if e.keysym=="Up":
-                if self._vcb_drop_visible:
-                    cur=self._vcb_drop.curselection()
-                    i=(cur[0]-1) if cur else 0
-                    if i>=0:
-                        self._vcb_drop.selection_clear(0,"end")
-                        self._vcb_drop.selection_set(i); self._vcb_drop.activate(i)
-                        self._vcb_drop.see(i)
-                return "break"
-        self.vcb.bind("<KeyPress>",_vcb_keypress)
-
-        def _vcb_key(e):
-            if e.keysym in ("Down","Up"): return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.vcb.get()
-            if typed:
-                base=[n.lstrip("✓ ").strip() if n.startswith("✓") else n for n in _vcb_marked_list()]
-                marked=_vcb_marked_list()
-                filtered=[marked[i] for i,n in enumerate(base) if n.lower().startswith(typed.lower())]
-                if filtered: _vcb_show_drop(filtered)
-                else: _vcb_hide_drop()
-            else:
-                _vcb_show_drop(_vcb_marked_list())
-        self.vcb.bind("<KeyRelease>",_vcb_key)
-
-        def _vcb_enter(e):
-            if self._vcb_drop_visible:
-                cur=self._vcb_drop.curselection()
-                if cur:
-                    _vcb_select_value(self._vcb_drop.get(cur[0])); return "break"
-            typed=self.vcb.get().strip()
-            match=next((n for n in self.vyapari_list if n.lower()==typed.lower()),None)
-            if match: _vcb_select_value(match)
-            return "break"
-        self.vcb.bind("<Return>",_vcb_enter)
-        self.vcb.bind("<Escape>",lambda e:(_vcb_hide_drop(),None)[-1])
-        self.vcb.bind("<FocusOut>",lambda e:self.after(200,lambda *_:_vcb_hide_drop() if self.focus_get() not in (self._vcb_drop,self._vcb_drop_frame) else None))
-
-        def _vcb_drop_click(e):
-            idx=self._vcb_drop.nearest(e.y)
-            if idx>=0: _vcb_select_value(self._vcb_drop.get(idx))
-            return "break"
-        self._vcb_drop.bind("<Button-1>",_vcb_drop_click)
-        self._vcb_drop.bind("<ButtonRelease-1>",_vcb_drop_click)
-
-        def _vcb_global_click(e):
-            if e.widget not in {self.vcb,self._vcb_drop,self._vcb_drop_frame,_vcb_frame}:
-                _vcb_hide_drop()
-        self.bind("<Button-1>",_vcb_global_click,add=True)
-
-        # Keep _restore_values for compatibility with later rebind
-        def _restore_values(*_): pass
+        self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
+                               width=36,font=FN,state="readonly",height=8)
+        self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
+        # Open dropdown: inject ✓ prefix for billed vyaparis then post
+        def _open_with_marks():
+            billed = self._get_billed_codes()
+            marked = ["✓ " + n if self.vyapari_map.get(n) in billed else n
+                      for n in self.vyapari_list]
+            self.vcb["values"] = marked
+            self.tk.call('ttk::combobox::Post', str(self.vcb))
+        self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda *_: _open_with_marks()))
+        # Restore plain values when dropdown closes
+        def _restore_values(*_):
+            self.vcb["values"] = self.vyapari_list
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, lambda *_: _restore_values())))
+        # Block all keyboard input — list-only selection
+        self.vcb.bind("<Key>", lambda e: "break")
+        # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
+        def _blur(*_):
+            try: top.focus_set()
+            except Exception: pass
+        self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, lambda *_: _blur()), self.after(20, lambda *_: _restore_values())))
 
         self._refresh_vyapari_by_date()
 
@@ -3868,6 +3775,24 @@ class VyapariBill(Child):
         self._focus_bags_return = lambda *_: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
 
         # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
+        # vcb is readonly with <Key>→break and FocusIn→blur. We use a flag to suppress
+        # the blur when arriving via Tab, so the combobox visually receives focus.
+        # <Tab> on vcb is more specific than <Key>, so it fires first and bypasses the block.
+        _tab_to_vcb = [False]  # flag: suppress blur when Tab-navigating to vcb
+
+        def _blur_to_self(*_):
+            if _tab_to_vcb[0]:
+                _tab_to_vcb[0] = False
+                return  # keep focus on vcb when arriving via Tab
+            try: self.focus_set()
+            except Exception: pass
+
+        self.vcb.bind("<FocusIn>",        lambda e: self.after(1, _blur_to_self), add=False)
+        self.vcb.bind("<<ComboboxSelected>>",
+            lambda e: (self._on_vyapari_selected(),
+                       self.after(10, lambda *_: _blur_to_self()),
+                       self.after(20, lambda *_: _restore_values())), add=False)
+
         def _tab_to(w):
             def _do(e):
                 w.focus_set()
@@ -3876,6 +3801,7 @@ class VyapariBill(Child):
             return _do
 
         def _tab_to_vyapari(e):
+            _tab_to_vcb[0] = True
             self.vcb.focus_set()
             return "break"
 
