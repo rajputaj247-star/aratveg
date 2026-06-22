@@ -3072,7 +3072,7 @@ class KisanBill(Child):
         if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
         if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
         if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
-        lines+=[SEP,drow("Net Amount",int(round(net_amt))),SEP2]
+        lines+=[SEP,drow("Net Amount",f"{net_amt:.2f}"),SEP2]
         return "\n".join(INDENT+l for l in lines)
 
     def _print_from_search(self, bill_ids, parent_win):
@@ -3325,7 +3325,7 @@ class KisanBill(Child):
         if cc_cl:
             lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
-        lines.append(drow("Net Amount", int(round(net_amt))))
+        lines.append(drow("Net Amount", f"{net_amt:.2f}"))
         lines.append(SEP2)
 
         INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
@@ -4411,7 +4411,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(net_amt)), bold=True))
+        lines.append(srow("Net Amount :", f"{net_amt:.2f}", bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
         INDENT = "   "
@@ -4600,7 +4600,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(float(net_amt or 0))), bold=True))
+        lines.append(srow("Net Amount :", f"{float(net_amt or 0):.2f}", bold=True))
         lines.append(SEP2)
         if narration:
             lines.append(f"Note: {narration}")
