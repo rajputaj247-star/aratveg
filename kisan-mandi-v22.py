@@ -3699,7 +3699,7 @@ class VyapariBill(Child):
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
         cols1=("KTrnNo","QtyBags","Total Wg.","Rate","Amt")
         wids1={"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Rate":60,"Amt":70}
-        self.kbill_tbl=Table(kbox,cols1,wids1,height=4)
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=4,center_cols=set(cols1))
         self.kbill_tbl._ODD_BG=BG; self.kbill_tbl._cv.config(bg=BG)
         self.kbill_tbl.pack(fill="x",expand=False)
 
