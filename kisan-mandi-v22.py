@@ -218,6 +218,11 @@ def init_db():
     # Migration: add jaali_amt column if missing
     try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
     except: pass
+    # Migration: add vyapari CC/CL columns to company table
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cc_pct REAL DEFAULT 5.0")
+    except: pass
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cl_rate REAL DEFAULT 10.0")
+    except: pass
     conn.commit(); conn.close()
 
 def get_company():
@@ -1394,14 +1399,28 @@ class CompanyForm(Child):
         d = get_company()
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
-        keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]
-        labels=["Company Name","Address","City","Phone","GST No","CC %","CL Rate","Net Fact","Year"]
-        widths=[35,35,20,15,20,8,8,8,10]
+        keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name",
+              "vyapari_cc_pct","vyapari_cl_rate"]
+        labels=["Company Name","Address","City","Phone","GST No","CC %","CL Rate","Net Fact","Year",
+                "Vyapari CC %","Vyapari CL Rate"]
+        widths=[35,35,20,15,20,8,8,8,10,8,8]
         COMPANY_NAME = "AMARJEET TRADING COMPANY"
         self.v={k:tk.StringVar(value=str(d.get(k,""))) for k in keys}
         self.v["name"].set(COMPANY_NAME)
-        for i,(label,k,w) in enumerate(zip(labels,keys,widths)):
+        kisan_keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]
+        vyapari_keys=["vyapari_cc_pct","vyapari_cl_rate"]
+        kisan_labels=labels[:len(kisan_keys)]
+        vyapari_labels=labels[len(kisan_keys):]
+        kisan_widths=widths[:len(kisan_keys)]
+        vyapari_widths=widths[len(kisan_keys):]
+        for i,(label,k,w) in enumerate(zip(kisan_labels,kisan_keys,kisan_widths)):
             frow(f,label,self.v[k],i,w=w,readonly=(k=="name"))
+        # Vyapari Bill section separator
+        sep_row=len(kisan_keys)
+        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=sep_row,column=0,columnspan=4,sticky="ew",pady=(8,2))
+        tk.Label(f,text="Vyapari Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=sep_row,column=0,columnspan=2,sticky="w",padx=4)
+        for i,(label,k,w) in enumerate(zip(vyapari_labels,vyapari_keys,vyapari_widths)):
+            frow(f,label,self.v[k],sep_row+1+i,w=w)
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
@@ -1410,8 +1429,8 @@ class CompanyForm(Child):
     def _save_inner(self):
         conn=get_db()
         try:
-            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=? WHERE id=1",
-                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]))
+            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=?,vyapari_cc_pct=?,vyapari_cl_rate=? WHERE id=1",
+                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
             conn.commit()
             messagebox.showinfo("Saved","Company info saved successfully!",parent=self)
             if hasattr(self.master,"_refresh_title"): self.master._refresh_title()
@@ -3505,8 +3524,8 @@ class VyapariBill(Child):
         conn=get_db()
         comp=conn.execute("SELECT * FROM company WHERE id=1").fetchone()
         self.net_fact=float(comp["net_fact"]) if comp else 105
-        self.cc_pct=5.0   # Vyapari CC = 5% of amount
-        self.cl_rate=10.0  # Vyapari CL = 10 Rs per 100 kg (added weight)
+        self.cc_pct=float(comp["vyapari_cc_pct"]) if comp else 5.0
+        self.cl_rate=float(comp["vyapari_cl_rate"]) if comp else 10.0
         # Store all merchants for fallback
         vyaparis=conn.execute("SELECT code,name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()
         self.all_vyapari_map={f"{r['name']}, .":r["code"] for r in vyaparis}
