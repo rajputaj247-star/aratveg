@@ -1630,7 +1630,14 @@ class PartyForm(tk.Toplevel):
                 msg = f"Party '{name}' added successfully!\nCode: {code}"
             conn.commit()
             messagebox.showinfo("Saved",msg,parent=self)
-            self.cb(); self.destroy()
+            self.cb()
+            if not self.data:
+                # Reset form for next new party
+                prefix = "M" if self.ptype=="Merchant" else "P"
+                self.v["code"].set(next_no("parties","code",prefix))
+                for k in ["group_code","name","address","fname","village_code","mobile","bank_ac1","bank_ac2","pan_no"]:
+                    self.v[k].set("")
+                self.after(50, lambda: self.grp_cb.focus())
         except sqlite3.IntegrityError:
             messagebox.showerror("Error",f"Party code '{code}' already exists.",parent=self)
         except Exception as e:
