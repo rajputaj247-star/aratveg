@@ -2197,10 +2197,12 @@ class KisanBill(Child):
 
         # Row 1: Kisan
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
-        self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
+        _kisan_frame=tk.Frame(top,bg=BG); _kisan_frame.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
+        self.kisan_cb=tk.Entry(_kisan_frame,textvariable=self.v["kisan"],width=30,font=FN)
+        self.kisan_cb.pack(side="left")
+        tk.Button(_kisan_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_kisan_hide_drop() if self._kisan_drop_visible else (_kisan_show_drop(self.kisan_list),self.kisan_cb.focus()))).pack(side="left")
         self.kisan_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_kisan_hide_drop() if self._kisan_drop_visible else _kisan_show_drop(self.kisan_list))))
-        self.kisan_cb.bind("<<ComboboxOpened>>", lambda e: (self.kisan_cb.tk.call("ttk::combobox::Unpost", str(self.kisan_cb)), _kisan_show_drop(self.kisan_list)))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
         self._kisan_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
@@ -2227,9 +2229,9 @@ class KisanBill(Child):
             self.kisan_drop.selection_clear(0,"end")
             self.kisan_drop.selection_set(0)
             self.kisan_drop.activate(0)
-            x=self.kisan_cb.winfo_x()
-            y=self.kisan_cb.winfo_y()+self.kisan_cb.winfo_height()
-            w=self.kisan_cb.winfo_width()
+            x=_kisan_frame.winfo_x()
+            y=_kisan_frame.winfo_y()+_kisan_frame.winfo_height()
+            w=_kisan_frame.winfo_width()
             self.kisan_drop.configure(width=0,height=10)
             self._kisan_drop_frame.place(in_=top,x=x,y=y,width=w)
             self._kisan_drop_frame.lift()
@@ -2239,7 +2241,6 @@ class KisanBill(Child):
             self.v["kisan"].set(disp)
             _kisan_hide_drop()
             self.kisan_cb.selection_clear(); self.kisan_cb.icursor("end")
-            self.kisan_cb["values"]=self.kisan_list
             self.vyapari_cb.focus()
             self.vyapari_cb.selection_range(0,"end")
 
@@ -2250,13 +2251,11 @@ class KisanBill(Child):
             typed=self.kisan_cb.get()
             if typed:
                 filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
-                self.kisan_cb["values"]=filtered
                 if filtered:
                     _kisan_show_drop(filtered)
                 else:
                     _kisan_hide_drop()
             else:
-                self.kisan_cb["values"]=self.kisan_list
                 _kisan_show_drop(self.kisan_list)
         self.kisan_cb.bind("<KeyRelease>",_kisan_key)
         def _kisan_keypress(e):
@@ -2314,10 +2313,8 @@ class KisanBill(Child):
                 def _added(name,code):
                     disp=f"{name}, ."
                     self._refs()
-                    self.kisan_cb["values"]=self.kisan_list
                     self.v["kisan"].set(disp)
                     self.kisan_cb.selection_clear(); self.kisan_cb.icursor("end")
-                    self.kisan_cb["values"]=self.kisan_list
                     self.vyapari_cb.focus()
                     self.vyapari_cb.selection_range(0,"end")
                 QuickPartyDialog(self,"Farmer",typed,_added)
@@ -2325,21 +2322,16 @@ class KisanBill(Child):
         self.kisan_cb.bind("<Return>",_kisan_enter)
         self.kisan_cb.bind("<FocusOut>",lambda e:self.after(200, lambda *_: _kisan_hide_drop() if self.focus_get() not in (self.kisan_drop, self._kisan_drop_frame) else None))
         self.kisan_cb.bind("<Escape>",lambda e:(_kisan_hide_drop(),None)[-1])
-        self.kisan_cb.bind("<<ComboboxSelected>>",lambda e:(
-            self.kisan_cb.selection_clear(),
-            self.kisan_cb.icursor("end"),
-            self.kisan_cb.__setitem__("values",self.kisan_list),
-            _kisan_hide_drop(),
-            self.vyapari_cb.focus(),
-            self.vyapari_cb.selection_range(0,"end")))
-        tk.Button(top,text="-",command=lambda *_:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda *_:self.v["kisan"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
 
         # Row 2: Vyapari
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
-        self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
-        self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
+        _vyapari_frame=tk.Frame(top,bg=BG); _vyapari_frame.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
+        self.vyapari_cb=tk.Entry(_vyapari_frame,textvariable=self.v["vyapari"],width=30,font=FN)
+        self.vyapari_cb.pack(side="left")
+        tk.Button(_vyapari_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_vyapari_hide_drop() if self._vyapari_drop_visible else (_vyapari_show_drop(self.vyapari_list),self.vyapari_cb.focus()))).pack(side="left")
         self.vyapari_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_vyapari_hide_drop() if self._vyapari_drop_visible else _vyapari_show_drop(self.vyapari_list))))
-        self.vyapari_cb.bind("<<ComboboxOpened>>", lambda e: (self.vyapari_cb.tk.call("ttk::combobox::Unpost", str(self.vyapari_cb)), _vyapari_show_drop(self.vyapari_list)))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
         self._vyapari_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
@@ -2366,9 +2358,9 @@ class KisanBill(Child):
             self.vyapari_drop.selection_clear(0,"end")
             self.vyapari_drop.selection_set(0)
             self.vyapari_drop.activate(0)
-            x=self.vyapari_cb.winfo_x()
-            y=self.vyapari_cb.winfo_y()+self.vyapari_cb.winfo_height()
-            w=self.vyapari_cb.winfo_width()
+            x=_vyapari_frame.winfo_x()
+            y=_vyapari_frame.winfo_y()+_vyapari_frame.winfo_height()
+            w=_vyapari_frame.winfo_width()
             self.vyapari_drop.configure(width=0,height=10)
             self._vyapari_drop_frame.place(in_=top,x=x,y=y,width=w)
             self._vyapari_drop_frame.lift()
@@ -2378,7 +2370,25 @@ class KisanBill(Child):
             self.v["vyapari"].set(disp)
             _vyapari_hide_drop()
             self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
-            self.vyapari_cb["values"]=self.vyapari_list
+            # Check duplicate bill for this vyapari on the current date
+            vc = self.vyapari_map.get(disp)
+            if vc:
+                try:
+                    parsed = parse_date(self.v["trn_date"].get().strip())
+                    conn = get_db()
+                    exists = conn.execute(
+                        "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=? LIMIT 1",
+                        (vc, parsed)).fetchone()
+                    conn.close()
+                    if exists:
+                        self.bell()
+                        messagebox.showwarning("Already Billed",
+                            f"Vyapari bill already created for\n'{disp.rstrip(', .')}'\non {self.v['trn_date'].get()}.",
+                            parent=self)
+                        self.v["vyapari"].set("")
+                        return
+                except Exception:
+                    pass
             self.rate_entry.focus()
             self.rate_entry.selection_range(0,"end")
 
@@ -2389,13 +2399,11 @@ class KisanBill(Child):
             typed=self.vyapari_cb.get()
             if typed:
                 filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
-                self.vyapari_cb["values"]=filtered
                 if filtered:
                     _vyapari_show_drop(filtered)
                 else:
                     _vyapari_hide_drop()
             else:
-                self.vyapari_cb["values"]=self.vyapari_list
                 _vyapari_show_drop(self.vyapari_list)
         self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
         def _vyapari_keypress(e):
@@ -2450,10 +2458,8 @@ class KisanBill(Child):
                 def _added(name,code):
                     disp=f"{name}, ."
                     self._refs()
-                    self.vyapari_cb["values"]=self.vyapari_list
                     self.v["vyapari"].set(disp)
                     self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
-                    self.vyapari_cb["values"]=self.vyapari_list
                     self.rate_entry.focus()
                     self.rate_entry.selection_range(0,"end")
                 QuickPartyDialog(self,"Merchant",typed,_added)
@@ -2464,44 +2470,15 @@ class KisanBill(Child):
 
         def _global_click(e):
             w = e.widget
-            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame}
-            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame}
+            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame, _kisan_frame}
+            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame, _vyapari_frame}
             if w not in kisan_widgets:
                 _kisan_hide_drop()
             if w not in vyapari_widgets:
                 _vyapari_hide_drop()
         self.bind("<Button-1>", _global_click, add=True)
 
-        def _on_vyapari_selected(e):
-            self.vyapari_cb.selection_clear()
-            self.vyapari_cb.icursor("end")
-            self.vyapari_cb["values"] = self.vyapari_list
-            _vyapari_hide_drop()
-            # Check if a vyapari bill already exists for this vyapari on the current date
-            vs = self.v["vyapari"].get()
-            vc = self.vyapari_map.get(vs)
-            if vc:
-                try:
-                    parsed = parse_date(self.v["trn_date"].get().strip())
-                    conn = get_db()
-                    exists = conn.execute(
-                        "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=? LIMIT 1",
-                        (vc, parsed)).fetchone()
-                    conn.close()
-                    if exists:
-                        self.bell()
-                        messagebox.showwarning(
-                            "Already Billed",
-                            f"Vyapari bill already created for\n'{vs.rstrip(', .')}'\non {self.v['trn_date'].get()}.",
-                            parent=self)
-                        self.v["vyapari"].set("")
-                        return
-                except Exception:
-                    pass
-            self.rate_entry.focus()
-            self.rate_entry.selection_range(0, "end")
-        self.vyapari_cb.bind("<<ComboboxSelected>>", _on_vyapari_selected)
-        tk.Button(top,text="-",command=lambda *_:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda *_:self.v["vyapari"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
 
         # Row 3: Rate
         klbl(top,"Rate").grid(row=3,column=0,sticky="e",padx=3,pady=2)
