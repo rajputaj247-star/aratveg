@@ -3030,7 +3030,10 @@ class KisanBill(Child):
             conn.execute("DELETE FROM kisan_bills WHERE id=?",(self.current_id,))
             conn.commit(); conn.close(); self._new()
 
-    def _search(self): SearchKisanBill(self,self._load_bill)
+    def _search(self):
+        if hasattr(self,"_search_win") and self._search_win.winfo_exists():
+            self._search_win.lift(); self._search_win.focus_force(); return
+        self._search_win=SearchKisanBill(self,self._load_bill)
 
     def _build_receipt_for_id(self, bill_id):
         """Build receipt text for a bill by ID without changing UI state."""
@@ -4221,9 +4224,12 @@ class VyapariBill(Child):
         self._set_view_mode()
 
     def _search(self):
+        if hasattr(self,"_search_win") and self._search_win.winfo_exists():
+            self._search_win.lift(); self._search_win.focus_force(); return
         app_root=self.master
         win=tk.Toplevel(app_root); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
         win.wm_transient(app_root); win.lift(); win.focus_force()
+        self._search_win=win
         self.bind("<Destroy>", lambda e: win.destroy() if win.winfo_exists() else None, add=True)
         _setup_mini_bar(win,"Search - Vyapari Bill")
         def _restore_minimize_btn(*_):
