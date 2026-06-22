@@ -4375,7 +4375,7 @@ class VyapariBill(Child):
 
         def srow(label, val, bold=False):
             """Summary row: value right-aligned to Amount column edge."""
-            s = r2(val)
+            s = val if isinstance(val, str) else r2(val)
             # label_w aligns value with Amount column: CQ+2+(CW+2)+2+CR+2
             label_w = CQ + 2 + (CW + 2) + 2 + CR + 2
             line = f"{label:<{label_w}}{s:>{CA}}"
@@ -4402,7 +4402,7 @@ class VyapariBill(Child):
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
         net_bags = total_qty - given_bags
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
         if other_chg: lines.append(srow("Other Chg  :", other_chg))
         if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
@@ -4566,7 +4566,7 @@ class VyapariBill(Child):
         ROW_SEP = f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|"
 
         def srow(label, val, bold=False):
-            s = r2(val)
+            s = val if isinstance(val, str) else r2(val)
             label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
@@ -4579,15 +4579,15 @@ class VyapariBill(Child):
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':^{CR}}  {'Amount':^{CA}}")
+        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):^{CR}}  {fv(amt,2):^{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
         lines.append("="*W)
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
         if other_chg: lines.append(srow("Other Chg  :", other_chg))
         if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
