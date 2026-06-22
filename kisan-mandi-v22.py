@@ -5827,29 +5827,35 @@ class MainWindow(tk.Tk):
 
         # Alt key: toggle between current widget and Home toolbar
         _alt = {"prev": None}   # saves (widget, window) before jumping to Home
-        def _on_alt(e):
+        _alt = {"prev": None, "_pending": False}
+
+        def _do_alt():
+            _alt["_pending"] = False
             focused = self.focus_get()
             home_btn_ids = {str(b) for b in self._home_tb_btns}
             if str(focused) in home_btn_ids:
-                # Already on Home toolbar — restore previous focus if any
                 if _alt["prev"]:
                     w, win = _alt["prev"]
                     _alt["prev"] = None
                     try:
-                        win.lift(); win.focus_force()
-                        w.focus_set()
+                        win.deiconify(); win.lift(); win.focus_force()
+                        self.after(30, lambda: w.focus_set())
                     except: pass
             else:
-                # Save current focus, jump to Home toolbar first button
-                try:
-                    win = focused.winfo_toplevel()
+                try: win = focused.winfo_toplevel()
                 except: win = self
                 _alt["prev"] = (focused, win)
                 self.lift(); self.focus_force()
-                self._home_tb_btns[-1].focus_set()   # "Kisan Bill" = last added = rightmost
+                self.after(30, lambda: self._home_tb_btns[-1].focus_set())
+
+        def _on_alt(e):
+            if _alt["_pending"]: return "break"
+            _alt["_pending"] = True
+            self.after(50, _do_alt)
             return "break"
-        self.bind_all("<Alt_L>", _on_alt, add=True)
-        self.bind_all("<Alt_R>", _on_alt, add=True)
+
+        self.bind_all("<KeyRelease-Alt_L>", _on_alt, add=True)
+        self.bind_all("<KeyRelease-Alt_R>", _on_alt, add=True)
 
         # Tab / Shift-Tab cycles through Home toolbar buttons; Enter invokes focused one
         n = len(self._home_tb_btns)
