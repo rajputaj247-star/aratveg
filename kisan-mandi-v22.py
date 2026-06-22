@@ -2961,10 +2961,10 @@ class KisanBill(Child):
         self.after(300, lambda *_: setattr(self, '_saving', False))
 
     def _save_inner(self):
-        kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
-        vc=self._resolve(self.v["vyapari"].get(),self.vyapari_map)
-        if not kc: messagebox.showerror("Error","Select valid Kisan.",parent=self); return
-        if not vc: messagebox.showerror("Error","Select valid Vyapari.",parent=self); return
+        kc=self.kisan_map.get(self.v["kisan"].get())
+        vc=self.vyapari_map.get(self.v["vyapari"].get())
+        if not kc: messagebox.showerror("Error","Kisan name is required. Please select a valid Kisan.",parent=self); self.kisan_cb.focus(); return
+        if not vc: messagebox.showerror("Error","Vyapari name is required. Please select a valid Vyapari.",parent=self); self.vyapari_cb.focus(); return
         if not self.bag_rows: messagebox.showerror("Error","Add at least one bag entry.",parent=self); return
         try:
             rate=float(self.v["rate"].get() or 0)
