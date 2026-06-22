@@ -1586,8 +1586,9 @@ class PartyForm(tk.Toplevel):
         if e_name:
             e_name.bind("<Tab>",   _focus(self.vill_cb))
             e_name.bind("<Return>",_focus(self.vill_cb))
-        self.vill_cb.bind("<Tab>", _focus(self.grp_cb))
-        self.grp_cb.bind("<Return>", _focus(e_name) if e_name else lambda e:None)
+        self.vill_cb.bind("<Tab>",    _focus(self.grp_cb))
+        self.vill_cb.bind("<Return>", _focus(self.grp_cb))
+        self.grp_cb.bind("<Return>",  _focus(e_name) if e_name else lambda e:None)
 
         # Focus on Party Group and open dropdown
         self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
