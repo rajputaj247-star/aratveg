@@ -1676,7 +1676,7 @@ class QuickPartyDialog(tk.Toplevel):
         self.name_entry.grid(row=0,column=1,sticky="w",padx=4)
 
         lbl(f,"Party Group:").grid(row=1,column=0,sticky="e",padx=4,pady=6)
-        self.grp_cb=ttk.Combobox(f,textvariable=self.grp_var,values=list(self.grp_map),width=27,font=FN)
+        self.grp_cb=ttk.Combobox(f,textvariable=self.grp_var,values=list(self.grp_map),width=27,font=FN,state="readonly")
         make_combo_clickable(self.grp_cb)
         self.grp_cb.grid(row=1,column=1,sticky="w",padx=4)
 
