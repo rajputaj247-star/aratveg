@@ -4952,7 +4952,7 @@ class AamadResult(tk.Toplevel):
             table_rows.append((
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],
                 r["total_bags"],fn(r["rate"]),f"{float(r['total_wg'] or 0):.3f}",fn(r['net_wg']),
-                fn(r['amount']),str(int(round(float(r['net_amt'] or 0)))),r["vname"],fn(cc),fn(cl),
+                fn(r['amount']),str(int(float(r['net_amt'] or 0))),r["vname"],fn(cc),fn(cl),
                 fn(r["old_bal"] or 0),fn(r["advance"] or 0),fn(r["kiraya"] or 0),fn(r["freight"] or 0),
                 fn(r["less_wg"] or 0),r["iname"]))
         hi_idx = set()
@@ -4961,7 +4961,7 @@ class AamadResult(tk.Toplevel):
             table_rows.append((
                 "","","","TOTAL :",
                 t_bags,"",f"{t_total_wg:.3f}",fn(t_net_wg),
-                fn(t_amount),str(int(round(t_net_amt))),fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
+                fn(t_amount),str(int(t_net_amt)),fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
                 fn(round(t_old,2)),fn(round(t_adv,2)),
                 fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
@@ -5027,7 +5027,7 @@ class AamadResult(tk.Toplevel):
             cells = [str(i), str(r["trn_no"]), fmt_date(r["trn_date"]),
                      str(r["kname"] or ""), str(r["total_bags"]),
                      fn(r["rate"]), f"{float(r['total_wg'] or 0):.3f}", fn(r["net_wg"]),
-                     fn(r["amount"]), fn(r["net_amt"]), str(r["vname"] or ""),
+                     fn(r["amount"]), str(int(float(r["net_amt"] or 0))), str(r["vname"] or ""),
                      fn(cc), fn(cl), fn(r["old_bal"]), fn(r["advance"]),
                      fn(r["kiraya"] or 0), fn(r["freight"] or 0), fn(r["less_wg"] or 0), str(r["iname"] or "")]
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
@@ -5035,7 +5035,7 @@ class AamadResult(tk.Toplevel):
 
         total_cells = ["","","","TOTAL :", fn(t_bags), "",
                        f"{t_twg:.3f}", fn(round(t_nwg,2)),
-                       fn(round(t_amt,2)), fn(round(t_net_amt,2)),
+                       fn(round(t_amt,2)), str(int(t_net_amt)),
                        fn(round(t_cc+t_cl,2)) + " =",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
                        fn(round(t_old,2)), fn(round(t_adv,2)),
@@ -5123,11 +5123,11 @@ class AamadResult(tk.Toplevel):
                 t_kir+=float(r["kiraya"] or 0); t_fr+=float(r["freight"] or 0)
                 data.append([str(i),str(r["trn_no"]),fmt_date(r["trn_date"]),str(r["kname"] or ""),
                     str(r["total_bags"]),fv(r["rate"]),f"{float(r['total_wg'] or 0):.3f}",fv(r["net_wg"]),
-                    fv(r["amount"]),fv(r["net_amt"]),str(r["vname"] or ""),
+                    fv(r["amount"]),str(int(float(r["net_amt"] or 0))),str(r["vname"] or ""),
                     fv(cc),fv(cl),fv(r["old_bal"] or 0),fv(r["advance"] or 0),
                     fv(r["kiraya"] or 0),fv(r["freight"] or 0),fv(r["less_wg"] or 0),str(r["iname"] or "")])
             data.append(["","","","TOTAL",str(int(t_bags)),"",f"{t_twg:.3f}",fv(round(t_nwg,2)),
-                fv(round(t_amt,2)),fv(round(t_net,2)),fv(round(t_cc+t_cl,2))+"=",
+                fv(round(t_amt,2)),str(int(t_net)),fv(round(t_cc+t_cl,2))+"=",
                 fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_old,2)),fv(round(t_adv,2)),
                 fv(round(t_kir,2)),fv(round(t_fr,2)),"",""])
             W,H=landscape(A4)
