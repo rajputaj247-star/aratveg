@@ -1556,7 +1556,7 @@ class PartyForm(tk.Toplevel):
         fld(f,self.v["bank_ac1"],w=20).grid(row=4,column=3,sticky="w",padx=4)
 
         lbl(f,"Village:").grid(row=5,column=0,sticky="e",padx=4,pady=3)
-        self.vill_cb=ttk.Combobox(f,textvariable=self.v["village_code"],values=list(self.vill_map),width=25,font=FN)
+        self.vill_cb=ttk.Combobox(f,textvariable=self.v["village_code"],values=list(self.vill_map),width=25,font=FN,state="readonly")
         make_combo_clickable(self.vill_cb)
         self.vill_cb.grid(row=5,column=1,sticky="w",padx=4)
         lbl(f,"Bank A/c-2:").grid(row=5,column=2,sticky="e",padx=4)
@@ -1679,7 +1679,7 @@ class QuickPartyDialog(tk.Toplevel):
         self.grp_cb.grid(row=1,column=1,sticky="w",padx=4)
 
         lbl(f,"Village:").grid(row=2,column=0,sticky="e",padx=4,pady=6)
-        self.vill_cb=ttk.Combobox(f,textvariable=self.vill_var,values=list(self.vill_map),width=27,font=FN)
+        self.vill_cb=ttk.Combobox(f,textvariable=self.vill_var,values=list(self.vill_map),width=27,font=FN,state="readonly")
         make_combo_clickable(self.vill_cb)
         self.vill_cb.grid(row=2,column=1,sticky="w",padx=4)
 
