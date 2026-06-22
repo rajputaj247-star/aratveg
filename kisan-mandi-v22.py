@@ -1408,6 +1408,7 @@ class CompanyForm(Child):
         gen_keys   = ["name","address","city","phone","gst_no","year_name"]
         gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
         gen_widths = [35,35,20,15,20,10]
+        gen_readonly = {"name","address","city","phone","gst_no","year_name"}
         # Kisan Bill fields
         kb_keys    = ["net_fact","commission_pct","cl_rate"]
         kb_labels  = ["Net Fact","CC %","CL Rate"]
@@ -1420,10 +1421,11 @@ class CompanyForm(Child):
         all_keys = gen_keys + kb_keys + vb_keys
         self.v = {k: tk.StringVar(value=_fmt(d.get(k,""))) for k in all_keys}
         self.v["name"].set(COMPANY_NAME)
+        self.v["year_name"].set("2026-2030")
 
         row = 0
         for label,k,w in zip(gen_labels,gen_keys,gen_widths):
-            frow(f,label,self.v[k],row,w=w,readonly=(k=="name")); row+=1
+            frow(f,label,self.v[k],row,w=w,readonly=(k in gen_readonly)); row+=1
 
         # Kisan Bill section
         tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
