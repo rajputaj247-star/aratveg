@@ -2908,7 +2908,7 @@ class KisanBill(Child):
             self.v["kiraya"].set(fmtv(kiraya))
             freight=float(self.v["freight"].get() or 0)
             net=round(t_amount-old_bal-advance-kiraya-freight,2)
-            self.v["net_amt"].set(int(round(net)))
+            self.v["net_amt"].set(f"{net:.2f}")
         except: pass
 
     def _new(self):
@@ -3072,7 +3072,7 @@ class KisanBill(Child):
         if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
         if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
         if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
-        lines+=[SEP,drow("Net Amount",int(round(net_amt))),SEP2]
+        lines+=[SEP,drow("Net Amount",f"{net_amt:.2f}"),SEP2]
         return "\n".join(INDENT+l for l in lines)
 
     def _print_from_search(self, bill_ids, parent_win):
@@ -3325,7 +3325,7 @@ class KisanBill(Child):
         if cc_cl:
             lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
-        lines.append(drow("Net Amount", int(round(net_amt))))
+        lines.append(drow("Net Amount", f"{net_amt:.2f}"))
         lines.append(SEP2)
 
         INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
@@ -4201,7 +4201,7 @@ class VyapariBill(Child):
         self.v["vardana_rate"].set(fn(b["vardana"])); self.v["vardana"].set(fn(b["vardana"]))
         self.v["mandi_tax"].set(fn(b["mandi_tax"])); self.v["other_charges"].set(fn(b["other_charges"]))
         self.v["total_amt"].set(fn(b["total_amt"])); self.v["less_amt"].set(fn(b["less_amt"]))
-        self.v["net_amt"].set(int(round(float(b["net_amt"] or 0)))); self.v["narration"].set(b["narration"] or "")
+        self.v["net_amt"].set(f"{float(b['net_amt'] or 0):.2f}"); self.v["narration"].set(b["narration"] or "")
         self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
@@ -4411,7 +4411,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(net_amt)), bold=True))
+        lines.append(srow("Net Amount :", f"{net_amt:.2f}", bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
         INDENT = "   "
@@ -4600,7 +4600,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(float(net_amt or 0))), bold=True))
+        lines.append(srow("Net Amount :", f"{float(net_amt or 0):.2f}", bold=True))
         lines.append(SEP2)
         if narration:
             lines.append(f"Note: {narration}")
