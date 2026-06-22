@@ -2198,8 +2198,9 @@ class KisanBill(Child):
         _kisan_frame=tk.Frame(top,bg=BG); _kisan_frame.grid(row=1,column=1,columnspan=5,sticky="w",padx=2)
         self.kisan_cb=tk.Entry(_kisan_frame,textvariable=self.v["kisan"],width=42,font=FN)
         self.kisan_cb.pack(side="left")
-        tk.Button(_kisan_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
-                  command=lambda:(_kisan_hide_drop() if self._kisan_drop_visible else (_kisan_show_drop(self.kisan_list),self.kisan_cb.focus()))).pack(side="left")
+        _kisan_arrow=tk.Button(_kisan_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_kisan_hide_drop() if self._kisan_drop_visible else (_kisan_show_drop(self.kisan_list),self.kisan_cb.focus())))
+        _kisan_arrow.pack(side="left")
         self.kisan_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_kisan_hide_drop() if self._kisan_drop_visible else _kisan_show_drop(self.kisan_list))))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
@@ -2335,8 +2336,9 @@ class KisanBill(Child):
         _vyapari_frame=tk.Frame(top,bg=BG); _vyapari_frame.grid(row=2,column=1,columnspan=5,sticky="w",padx=2)
         self.vyapari_cb=tk.Entry(_vyapari_frame,textvariable=self.v["vyapari"],width=42,font=FN)
         self.vyapari_cb.pack(side="left")
-        tk.Button(_vyapari_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
-                  command=lambda:(_vyapari_hide_drop() if self._vyapari_drop_visible else (_vyapari_show_drop(self.vyapari_list),self.vyapari_cb.focus()))).pack(side="left")
+        _vyapari_arrow=tk.Button(_vyapari_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_vyapari_hide_drop() if self._vyapari_drop_visible else (_vyapari_show_drop(self.vyapari_list),self.vyapari_cb.focus())))
+        _vyapari_arrow.pack(side="left")
         self.vyapari_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_vyapari_hide_drop() if self._vyapari_drop_visible else _vyapari_show_drop(self.vyapari_list))))
 
         # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
@@ -2484,8 +2486,8 @@ class KisanBill(Child):
 
         def _global_click(e):
             w = e.widget
-            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame, _kisan_frame}
-            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame, _vyapari_frame}
+            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame, _kisan_frame, _kisan_arrow}
+            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame, _vyapari_frame, _vyapari_arrow}
             if w not in kisan_widgets:
                 _kisan_hide_drop()
             if w not in vyapari_widgets:
