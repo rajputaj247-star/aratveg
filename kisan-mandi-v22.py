@@ -3697,8 +3697,8 @@ class VyapariBill(Child):
         # ── row 0: kisan bills box spanning all columns ───────────────
         kbox=tk.LabelFrame(left,text=" Kisan Bills ",bg=BG,fg=BLUE,font=FN_B,bd=2,relief="groove")
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
-        cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Rate","Amt")
-        wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Rate":60,"Amt":70}
+        cols1=("KTrnNo","QtyBags","Total Wg.","Rate","Amt")
+        wids1={"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Rate":60,"Amt":70}
         self.kbill_tbl=Table(kbox,cols1,wids1,height=4)
         self.kbill_tbl._ODD_BG=BG; self.kbill_tbl._cv.config(bg=BG)
         self.kbill_tbl.pack(fill="x",expand=False)
@@ -4108,7 +4108,7 @@ class VyapariBill(Child):
         def fn(v):
             v = float(v)
             return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        rows=[(i+1,b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("rate",0)),fn(b.get("amt",0))) for i,b in enumerate(self.linked_bills)]
+        rows=[(b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("rate",0)),fn(b.get("amt",0))) for b in self.linked_bills]
         self.kbill_tbl.load(rows)
 
     def _remove_kisan(self):
