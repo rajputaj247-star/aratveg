@@ -1368,10 +1368,12 @@ class Child(tk.Toplevel):
                 tb_btns[i].bind('<Shift-Tab>', _bwd)
                 tb_btns[i].bind('<ISO_Left_Tab>', _bwd)
                 tb_btns[i].bind('<Return>', lambda e, b=tb_btns[i]: b.invoke())
+                tb_btns[i].config(highlightthickness=2, highlightbackground=BG, highlightcolor=BG)
                 tb_btns[i].bind('<FocusIn>',  lambda e, b=tb_btns[i]: b.config(
-                    highlightthickness=2 if _tab_nav[0] else 0,
-                    highlightbackground="#2196F3", highlightcolor="#2196F3"))
-                tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(highlightthickness=0))
+                    highlightbackground="#2196F3" if _tab_nav[0] else BG,
+                    highlightcolor="#2196F3" if _tab_nav[0] else BG))
+                tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(
+                    highlightbackground=BG, highlightcolor=BG))
             for i in range(len(tb_btns)):
                 _make_tab(i)
             # Alt → first toolbar button (no blue border)
