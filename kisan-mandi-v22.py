@@ -3787,7 +3787,7 @@ class VyapariBill(Child):
         enter_nav([self.e_bags_return, e_cc, e_cl,
                    _right_editable["mandi_tax"], _right_editable["other_charges"],
                    _right_editable["less_amt"], e_ja, e_narr])
-        self._focus_bags_return = lambda *_: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
+        self._focus_bags_return = lambda *_: self.e_bags_return.focus_set()
 
         # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
         # vcb is readonly with <Key>→break and FocusIn→blur. We use a flag to suppress
