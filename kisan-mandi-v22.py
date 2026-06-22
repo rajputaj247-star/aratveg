@@ -2197,8 +2197,8 @@ class KisanBill(Child):
 
         # Row 1: Kisan
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        _kisan_frame=tk.Frame(top,bg=BG); _kisan_frame.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.kisan_cb=tk.Entry(_kisan_frame,textvariable=self.v["kisan"],width=30,font=FN)
+        _kisan_frame=tk.Frame(top,bg=BG); _kisan_frame.grid(row=1,column=1,columnspan=5,sticky="w",padx=2)
+        self.kisan_cb=tk.Entry(_kisan_frame,textvariable=self.v["kisan"],width=42,font=FN)
         self.kisan_cb.pack(side="left")
         tk.Button(_kisan_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
                   command=lambda:(_kisan_hide_drop() if self._kisan_drop_visible else (_kisan_show_drop(self.kisan_list),self.kisan_cb.focus()))).pack(side="left")
@@ -2326,8 +2326,8 @@ class KisanBill(Child):
 
         # Row 2: Vyapari
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
-        _vyapari_frame=tk.Frame(top,bg=BG); _vyapari_frame.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
-        self.vyapari_cb=tk.Entry(_vyapari_frame,textvariable=self.v["vyapari"],width=30,font=FN)
+        _vyapari_frame=tk.Frame(top,bg=BG); _vyapari_frame.grid(row=2,column=1,columnspan=5,sticky="w",padx=2)
+        self.vyapari_cb=tk.Entry(_vyapari_frame,textvariable=self.v["vyapari"],width=42,font=FN)
         self.vyapari_cb.pack(side="left")
         tk.Button(_vyapari_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
                   command=lambda:(_vyapari_hide_drop() if self._vyapari_drop_visible else (_vyapari_show_drop(self.vyapari_list),self.vyapari_cb.focus()))).pack(side="left")
