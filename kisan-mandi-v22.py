@@ -4399,8 +4399,8 @@ class VyapariBill(Child):
 
         # Summary rows — values aligned to Amount column
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
-        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         net_bags = total_qty - given_bags
         if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
@@ -4585,8 +4585,8 @@ class VyapariBill(Child):
             lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
         lines.append("="*W)
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
-        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
         if other_chg: lines.append(srow("Other Chg  :", other_chg))
