@@ -399,18 +399,14 @@ def _do_escpos(parent, bill_text):
         return
     data = escpos_bytes(bill_text)
     ok, err = escpos_send(data, pname)
-    if ok:
-        messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname}", parent=parent)
-    else:
+    if not ok:
         if messagebox.askyesno("Print Failed",
                 f"{err}\n\nWould you like to change printer settings?", parent=parent):
             pname2 = _ask_printer_name(parent)
             if pname2:
                 data2 = escpos_bytes(bill_text)
                 ok2, err2 = escpos_send(data2, pname2)
-                if ok2:
-                    messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname2}", parent=parent)
-                else:
+                if not ok2:
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -549,7 +545,6 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                 win32print.EndDocPrinter(hp)
             finally:
                 win32print.ClosePrinter(hp)
-            messagebox.showinfo("Print", f"Sent to printer:\n{pname}", parent=parent)
 
         try:
             _do_print()
@@ -576,7 +571,6 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                                           encoding="utf-8", prefix=job_name + "_")
         tmp.write(text); tmp.close()
         subprocess.Popen(["lp", tmp.name])
-        messagebox.showinfo("Print", "Sent to printer!", parent=parent)
 
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -3412,10 +3406,8 @@ class KisanBill(Child):
             try:
                 if sys.platform == "win32":
                     os.startfile(tmp.name, "print")
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
                 else:
                     subprocess.Popen(["lp", tmp.name])
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
             except Exception as e:
                 messagebox.showerror("Print Error",
                     f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
@@ -5179,7 +5171,6 @@ class AamadResult(tk.Toplevel):
             try:
                 if sys.platform=="win32": os.startfile(tmp.name,"print")
                 else: subprocess.Popen(["lp",tmp.name])
-                messagebox.showinfo("Print","Sent to printer!",parent=win)
             except: messagebox.showinfo("File",f"Saved at:\n{tmp.name}",parent=win)
         def save():
             from tkinter import filedialog
@@ -5680,7 +5671,6 @@ class VyapariPurchaseResult(tk.Toplevel):
             try:
                 if sys.platform=="win32": os.startfile(tmp.name,"print")
                 else: subprocess.Popen(["lp",tmp.name])
-                messagebox.showinfo("Print","Sent to printer!",parent=win)
             except: messagebox.showinfo("File",f"Saved at:\n{tmp.name}",parent=win)
         def save():
             from tkinter import filedialog
