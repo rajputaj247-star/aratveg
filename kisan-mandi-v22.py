@@ -1409,13 +1409,13 @@ class CompanyForm(Child):
         COMPANY_NAME = "AMARJEET TRADING COMPANY"
 
         # General fields
-        gen_keys   = ["name","address","city","phone","gst_no","net_fact","year_name"]
-        gen_labels = ["Company Name","Address","City","Phone","GST No","Net Fact","Year"]
-        gen_widths = [35,35,20,15,20,8,10]
+        gen_keys   = ["name","address","city","phone","gst_no","year_name"]
+        gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
+        gen_widths = [35,35,20,15,20,10]
         # Kisan Bill fields
-        kb_keys    = ["commission_pct","cl_rate"]
-        kb_labels  = ["CC %","CL Rate"]
-        kb_widths  = [8,8]
+        kb_keys    = ["net_fact","commission_pct","cl_rate"]
+        kb_labels  = ["Net Fact","CC %","CL Rate"]
+        kb_widths  = [8,8,8]
         # Vyapari Bill fields
         vb_keys    = ["vyapari_cc_pct","vyapari_cl_rate"]
         vb_labels  = ["CC %","CL Rate"]
