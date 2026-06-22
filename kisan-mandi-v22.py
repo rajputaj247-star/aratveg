@@ -4224,6 +4224,7 @@ class VyapariBill(Child):
         app_root=self.master
         win=tk.Toplevel(app_root); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
         win.wm_transient(app_root); win.lift(); win.focus_force()
+        self.bind("<Destroy>", lambda e: win.destroy() if win.winfo_exists() else None, add=True)
         _setup_mini_bar(win,"Search - Vyapari Bill")
         def _restore_minimize_btn(*_):
             try:
