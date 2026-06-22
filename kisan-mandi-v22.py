@@ -3479,7 +3479,7 @@ class SearchKisanBill(tk.Toplevel):
         super().__init__(app_root); self.callback=callback
         self.wm_transient(app_root)
         self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
-        master.bind("<Destroy>", lambda e: self.destroy() if self.winfo_exists() else None, add=True)
+        master.bind("<Destroy>", lambda e: (self.destroy() if self.winfo_exists() else None) if e.widget is master else None, add=True)
         _setup_mini_bar(self,"Search - Kisan Bill")
         def _restore_minimize_btn(*_):
             try:
@@ -4230,7 +4230,7 @@ class VyapariBill(Child):
         win=tk.Toplevel(app_root); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
         win.wm_transient(app_root); win.lift(); win.focus_force()
         self._search_win=win
-        self.bind("<Destroy>", lambda e: win.destroy() if win.winfo_exists() else None, add=True)
+        self.bind("<Destroy>", lambda e: (win.destroy() if win.winfo_exists() else None) if e.widget is self else None, add=True)
         _setup_mini_bar(win,"Search - Vyapari Bill")
         def _restore_minimize_btn(*_):
             try:
