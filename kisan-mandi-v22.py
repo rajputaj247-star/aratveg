@@ -3899,7 +3899,7 @@ class VyapariBill(Child):
             self.v["total_amt"].set(fn(total_amt))
             less=float(self.v["less_amt"].get() or 0)
             jaali=float(self.v["jaali_amt"].get() or 0)
-            net=round(total_amt-less+jaali,2); self.v["net_amt"].set(int(round(net)))
+            net=round(total_amt-less+jaali,2); self.v["net_amt"].set(f"{int(net)}.00")
             self.vardana_lbl.config(text=f"VARDANA AMT. : {fn(vardana)}")
             self._refresh_right_panel()
         except: pass
@@ -4202,7 +4202,7 @@ class VyapariBill(Child):
         self.v["vardana_rate"].set(fn(b["vardana"])); self.v["vardana"].set(fn(b["vardana"]))
         self.v["mandi_tax"].set(fn(b["mandi_tax"])); self.v["other_charges"].set(fn(b["other_charges"]))
         self.v["total_amt"].set(fn(b["total_amt"])); self.v["less_amt"].set(fn(b["less_amt"]))
-        self.v["net_amt"].set(f"{float(b['net_amt'] or 0):.2f}"); self.v["narration"].set(b["narration"] or "")
+        self.v["net_amt"].set(f"{int(float(b['net_amt'] or 0))}.00"); self.v["narration"].set(b["narration"] or "")
         self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],
@@ -4411,7 +4411,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", f"{net_amt:.2f}", bold=True))
+        lines.append(srow("Net Amount :", f"{int(net_amt)}.00", bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
         INDENT = "   "
@@ -4596,7 +4596,7 @@ class VyapariBill(Child):
         if less_amt:  lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
         lines.append(f"Given Bags: {given_bags}")
         lines.append(SEP)
-        lines.append(srow("Net Amount :", f"{float(net_amt or 0):.2f}", bold=True))
+        lines.append(srow("Net Amount :", f"{int(float(net_amt or 0))}.00", bold=True))
         lines.append(SEP2)
         if narration:
             lines.append(f"Note: {narration}")
