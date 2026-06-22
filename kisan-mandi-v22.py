@@ -1391,36 +1391,55 @@ class Child(tk.Toplevel):
 # ══════════════════════════════════════════════════════════════════
 class CompanyForm(Child):
     def __init__(self, master):
-        super().__init__(master,"Company Master",520,380)
+        super().__init__(master,"Company Master",520,480)
         if not self._child_ready: return
         self.centre()
         self.add_toolbar_btns([("Save",self._save),("Cancel",self.destroy)])
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
         d = get_company()
+
+        def _fmt(val):
+            try:
+                f2 = float(val)
+                return str(int(f2)) if f2 == int(f2) else str(f2)
+            except: return str(val) if val else ""
+
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
-        keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name",
-              "vyapari_cc_pct","vyapari_cl_rate"]
-        labels=["Company Name","Address","City","Phone","GST No","CC %","CL Rate","Net Fact","Year",
-                "Vyapari CC %","Vyapari CL Rate"]
-        widths=[35,35,20,15,20,8,8,8,10,8,8]
         COMPANY_NAME = "AMARJEET TRADING COMPANY"
-        self.v={k:tk.StringVar(value=str(d.get(k,""))) for k in keys}
+
+        # General fields
+        gen_keys   = ["name","address","city","phone","gst_no","year_name"]
+        gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
+        gen_widths = [35,35,20,15,20,10]
+        # Kisan Bill fields
+        kb_keys    = ["net_fact","commission_pct","cl_rate"]
+        kb_labels  = ["Net Fact","CC %","CL Rate"]
+        kb_widths  = [8,8,8]
+        # Vyapari Bill fields
+        vb_keys    = ["vyapari_cc_pct","vyapari_cl_rate"]
+        vb_labels  = ["CC %","CL Rate"]
+        vb_widths  = [8,8]
+
+        all_keys = gen_keys + kb_keys + vb_keys
+        self.v = {k: tk.StringVar(value=_fmt(d.get(k,""))) for k in all_keys}
         self.v["name"].set(COMPANY_NAME)
-        kisan_keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]
-        vyapari_keys=["vyapari_cc_pct","vyapari_cl_rate"]
-        kisan_labels=labels[:len(kisan_keys)]
-        vyapari_labels=labels[len(kisan_keys):]
-        kisan_widths=widths[:len(kisan_keys)]
-        vyapari_widths=widths[len(kisan_keys):]
-        for i,(label,k,w) in enumerate(zip(kisan_labels,kisan_keys,kisan_widths)):
-            frow(f,label,self.v[k],i,w=w,readonly=(k=="name"))
-        # Vyapari Bill section separator
-        sep_row=len(kisan_keys)
-        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=sep_row,column=0,columnspan=4,sticky="ew",pady=(8,2))
-        tk.Label(f,text="Vyapari Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=sep_row,column=0,columnspan=2,sticky="w",padx=4)
-        for i,(label,k,w) in enumerate(zip(vyapari_labels,vyapari_keys,vyapari_widths)):
-            frow(f,label,self.v[k],sep_row+1+i,w=w)
+
+        row = 0
+        for label,k,w in zip(gen_labels,gen_keys,gen_widths):
+            frow(f,label,self.v[k],row,w=w,readonly=(k=="name")); row+=1
+
+        # Kisan Bill section
+        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
+        tk.Label(f,text="Kisan Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=row,column=0,columnspan=2,sticky="w",padx=4); row+=1
+        for label,k,w in zip(kb_labels,kb_keys,kb_widths):
+            frow(f,label,self.v[k],row,w=w); row+=1
+
+        # Vyapari Bill section
+        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
+        tk.Label(f,text="Vyapari Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=row,column=0,columnspan=2,sticky="w",padx=4); row+=1
+        for label,k,w in zip(vb_labels,vb_keys,vb_widths):
+            frow(f,label,self.v[k],row,w=w); row+=1
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
