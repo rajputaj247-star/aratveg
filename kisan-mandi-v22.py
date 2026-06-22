@@ -4567,7 +4567,7 @@ class VyapariBill(Child):
 
         def srow(label, val, bold=False):
             s = val if isinstance(val, str) else r2(val)
-            label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
+            label_w = CQ + 2 + (CW + 2) + 2 + CR + 2
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
