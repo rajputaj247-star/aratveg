@@ -3088,7 +3088,7 @@ class KisanBill(Child):
             ans=messagebox.askyesno("Saved",f"Kisan Bill {trn_no} saved!\nNet Amount: Rs.{net:.0f}\n\nPrint bill now?",parent=self)
             if ans:
                 _raw_print_text(self, self._build_receipt_text(thermal=False), "KisanBill", big_font=True)
-            self._new()
+            self._new(focus_kisan=True)
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
 
