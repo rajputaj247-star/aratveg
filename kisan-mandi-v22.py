@@ -1465,6 +1465,9 @@ class PartyMaster(Child):
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Edit",self._edit),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        tk.Button(self.tb, text="↻", command=self._load,
+                  font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                  relief="flat", bd=0, cursor="hand2", padx=4, pady=1).pack(side="left", padx=(4,2), pady=2)
         tf=tk.Frame(self,bg=BG,padx=6,pady=2); tf.pack(fill="x")
         self.ptype_var=tk.StringVar(value=ptype)
         for pt in ["Farmer","Merchant"]:
