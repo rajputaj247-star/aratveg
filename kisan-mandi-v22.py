@@ -2942,7 +2942,7 @@ class KisanBill(Child):
     def _refresh_data(self):
         """Re-fetch kisan, vyapari, and item lists from DB and update dropdowns."""
         self._refs()
-        self.item_cb.configure(values=self.item_list)
+        self.item_cb.configure(values=self.item_list, state="readonly")
 
     def _new(self):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
