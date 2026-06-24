@@ -2120,6 +2120,10 @@ class KisanBill(Child):
                             activebackground=self.KB_ACC, activeforeground="#000000",
                             relief="raised", bd=1, padx=8, pady=3,
                             font=("Tahoma",9,"bold"), cursor="hand2")
+        rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
+                       font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                       relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
+        rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None
 
     def _refs(self):
@@ -2913,6 +2917,11 @@ class KisanBill(Child):
             net=round(t_amount-old_bal-advance-kiraya-freight,2)
             self.v["net_amt"].set(f"{int(net)}.00")
         except: pass
+
+    def _refresh_data(self):
+        """Re-fetch kisan, vyapari, and item lists from DB and update dropdowns."""
+        self._refs()
+        self.item_cb.configure(values=self.item_list)
 
     def _new(self):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
