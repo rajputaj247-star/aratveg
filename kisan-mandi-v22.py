@@ -1379,11 +1379,13 @@ class CompanyForm(Child):
 
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
+        COMPANY_NAME = "AMARJEET TRADING COMPANY"
+
         # General fields
         gen_keys   = ["name","address","city","phone","gst_no","year_name"]
         gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
         gen_widths = [35,35,20,15,20,10]
-        gen_readonly = {"address","city","phone","gst_no","year_name"}
+        gen_readonly = {"name","address","city","phone","gst_no","year_name"}
         # Kisan Bill fields
         kb_keys    = ["net_fact","commission_pct","cl_rate"]
         kb_labels  = ["Net Fact","CC %","CL Rate"]
@@ -1422,7 +1424,7 @@ class CompanyForm(Child):
         conn=get_db()
         try:
             conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=?,vyapari_cc_pct=?,vyapari_cl_rate=? WHERE id=1",
-                         tuple(self.v[k].get() for k in ["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
+                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
             conn.commit()
             messagebox.showinfo("Saved","Company info saved successfully!",parent=self)
             if hasattr(self.master,"_refresh_title"): self.master._refresh_title()
@@ -6016,7 +6018,7 @@ class LoginWindow(tk.Tk):
         dlg.protocol("WM_DELETE_WINDOW",self.destroy)
         # Left blue panel
         lp=tk.Frame(dlg,bg="#1565C0",width=115); lp.pack(side="left",fill="y"); lp.pack_propagate(False)
-        tk.Label(lp,text=get_company().get("name",COMP_NAME).replace(" ","\n"),bg="#1565C0",fg=WHITE,
+        tk.Label(lp,text="AMARJEET\nTRADING\nCOMPANY",bg="#1565C0",fg=WHITE,
                  font=("Tahoma",11,"bold"),justify="right",anchor="e").pack(expand=True,fill="both",padx=8)
         # Right form
         rp=tk.Frame(dlg,bg=BG,padx=18,pady=18); rp.pack(side="left",fill="both",expand=True)
