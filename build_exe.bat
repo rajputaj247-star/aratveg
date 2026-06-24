@@ -2,7 +2,7 @@
 title Building Kisan Mandi EXE...
 color 0A
 echo ================================================
-echo   Amarjeet Trading Co. - Build EXE
+echo   Kisan Mandi - Build EXE
 echo ================================================
 echo.
 
