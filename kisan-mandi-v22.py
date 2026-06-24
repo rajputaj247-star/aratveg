@@ -2953,7 +2953,7 @@ class KisanBill(Child):
         self.v["trn_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
         if _saved_bag and _saved_bag in self.bag_list:
             self.v["bag"].set(_saved_bag)
-            self._bag_sel()
+            self._bag_sel(auto_add=False)
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
