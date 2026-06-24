@@ -1642,6 +1642,9 @@ class PartyForm(tk.Toplevel):
         self.vill_map={r["name"]:r["code"] for r in vills}
         self.grp_cb.configure(values=list(self.grp_map))
         self.vill_cb.configure(values=list(self.vill_map))
+        if not self.data:
+            prefix = "M" if self.ptype == "Merchant" else "P"
+            self.v["code"].set(next_no("parties", "code", prefix))
 
     def _save(self):
         if getattr(self,'_saving',False): return
