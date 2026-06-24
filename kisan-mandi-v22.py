@@ -1,5 +1,5 @@
 """
-AMARJEET TRADING CO. ETAH MANDI
+AMARJEET TRADING COMPANY
 Mandi Management System v3.0
 Developed by: Aniwyte Software Solutions
 Login: admin / 123
@@ -51,7 +51,7 @@ FN_B  = ("Tahoma", 9,  "bold")
 FN_H  = ("Tahoma", 10, "bold")
 FN_T  = ("Tahoma", 12, "bold")
 
-COMP_NAME = "AMARJEET TRADING CO. ETAH MANDI"
+COMP_NAME = "AMARJEET TRADING COMPANY"
 
 # Session date limits — bills outside this range cannot be saved
 SESSION_DATE_FROM = "2026-04-01"
