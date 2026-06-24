@@ -2213,7 +2213,7 @@ class KisanBill(Child):
             self.kisan_cb.focus(),
             self.kisan_cb.selection_range(0,"end")))
         self.item_cb.bind("<Return>", lambda e: (self.kisan_cb.focus(), self.kisan_cb.selection_range(0,"end")) or "break")
-        self.item_cb.bind("<KeyPress>", lambda e: "break")
+        self.item_cb.bind("<KeyPress>", lambda e: None if e.keysym in ("Down","Up","Return","Tab","Escape") else "break")
         tk.Button(top,text="-",command=lambda *_:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
 
         # Row 1: Kisan
