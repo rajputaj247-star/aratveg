@@ -58,43 +58,6 @@ SESSION_DATE_FROM = "2026-04-01"
 SESSION_DATE_TO   = "2028-03-31"
 DEV_NAME  = "Aniwyte Software Solutions"
 
-PARTY_DATA = [
-    "P000003|Patiram","P000005|Ram Naresh","P000007|Pramod Kumar","P000009|Santosh",
-    "P000012|Horilal","P000014|Dorilal","P000016|Purushottam","P000018|Bahorilal",
-    "P000020|Bhup Singh","P000022|Rohan Singh","P000026|Peetam Singh","P000028|Pradeep Kumar",
-    "P000030|Khetrapal","P000032|Prashant","P000034|Kallu Singh","P000036|Bhure Khan",
-    "P000038|Radhey Shyam","P000040|Shyam","P000042|Rajkumar","P000044|Raju",
-    "P000046|Rajendra Singh","P000048|Rahishpal","P000050|Pyarelal","P000052|Rameswer",
-    "P000054|Ompal","P000057|Om Prakash","P000060|Prem Singh","P000062|Pravesh Kumar",
-    "P000064|Nemchandra","P000066|Kalactar Singh","P000068|Lokpal Singh","P000070|Lokendra Singh",
-    "P000073|Kunwarpal Singh","P000075|Pappu","P000077|Nanne","P000079|Room Singh",
-    "P000081|Yashpal Singh","P000083|Yogesh Kumar","P000085|Aman","P000087|Hem Singh",
-    "P000089|Haripal Singh","P000091|Pawan Kumar","P000093|Rameshwar Singh","P000095|Suresh Kumar",
-    "P000097|Omveer Singh","P000099|Dinesh Kumar","P000101|Mukesh Kumar","P000103|Rajesh Kumar",
-    "P000105|Sanjay Kumar","P000107|Anil Kumar","P000109|Rakesh Kumar","P000111|Vijay Kumar",
-    "P000113|Ashok Kumar","P000115|Manoj Kumar","P000117|Satish Kumar","P000119|Rampal Singh",
-    "P000121|Jagdish Singh","P000123|Bhagwan Singh","P000125|Chandra Pal","P000127|Ramveer Singh",
-    "P000130|Ashok Kumar","P000132|Raju Singh","P000134|Balram","P000136|Harichand",
-    "P000138|Shiv Kumar","P000140|Brij Mohan","P000142|Nathu Ram","P000144|Sohan Lal",
-    "P000146|Ramji Lal","P000148|Kallu Ram","P000150|Bhola Ram","P000153|Bheemsen",
-    "P000155|Phool Singh","P000157|Munnalal","P000159|Chhote Lal","P000162|Mannu",
-    "P000164|Birendra Singh","P000166|Suresh Kumar","P000168|Pushpendra","P000170|Jitendra",
-    "P000172|Devendra","P000175|Girvar Singh","P000177|Sankarpal","P000179|Shrichandra",
-    "P000181|Satiadev","P000183|Matadeen","P000185|Ramdularey","P000187|Naresh Kumar",
-    "P000189|Prem Sankar","P000191|Satiapal","P000193|Kishanpal","P000195|Lakahpati Singh",
-    "P000197|Dhan Singh","P000199|Brajesh Kumar","P000201|Mahindrapal","P000203|Ravendrapal",
-    "P000247|Babulal","P000261|Chandrashekhar","P000270|Kehar Singh","P000284|Jhanda Singh",
-    "P000338|Jagdish Kumar","P000343|Balmukund","P000403|Gyanendra Kumar","P000569|Rameshwar",
-    "P000689|Braj Bhushan","P000727|Haripal","P000731|Rampal","P000738|Mukesh Kumar",
-    "P000750|Rajveer Singh","P000764|Kamlesh Pal","P000770|Jagpal Singh","P000787|Satendra Kumar",
-    "P001600|Abdul Karim","P001602|Mohammad Ali","P001604|Ahmed Khan","P001606|Raju Khan",
-    "P001608|Salim Khan","P001610|Aslam Khan","P001646|SAVITA","P001648|SHAHBUDDEN",
-    "P001650|NASRUDDEN","P001652|Imran Khan","P001654|YASEEN",
-    "M000001|Chandrapal Vyapari","M000002|Govind Traders","M000003|Dayal Commission",
-    "M000004|Kumar Brothers","M000005|Sankar Agency","M000006|Shyam Traders",
-    "M000007|Mohan Commission","M000008|Niwas Merchant","M000009|Prakash Agency",
-    "M000010|Prasad Traders","M000011|Rajan Vyapari","M000012|Suresh Commission",
-]
 
 # ── DATABASE ───────────────────────────────────────────────────────
 def get_db():
@@ -215,18 +178,11 @@ def init_db():
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG002\',\'Merchant Group\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG001\',\'Vegetables\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG002\',\'Spices\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'GARLIC\',\'Garlic (Lahsun)\',\'IG002\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'ONION\',\'Onion (Pyaz)\',\'IG001\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'POTATO\',\'Potato (Aloo)\',\'IG001\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'JUTE\',\'JUTE\',30)")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'CC\',\'CC\',20)")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'PLASTIC\',\'PLASTIC\',15)")
-    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V001\',\'Local\',\'Etah\',\'\',\'\',0)")
-    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V000\',\'.\',\'\',\'\',\'\',0)")
-    for entry in PARTY_DATA:
-        code, name = entry.split("|",1)
-        ptype = "Merchant" if code.startswith("M") else "Farmer"
-        c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (?,?,?)",(code,name,ptype))
+    c.execute("INSERT OR IGNORE INTO items VALUES (\'I1\',\'.\',\'\',\'KG\')")
+    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'B1\',\'VYAPARI\',0)")
+    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M1\',\'.\',\'Merchant\')")
     conn.commit(); conn.close()
 
 def get_company():
@@ -1549,7 +1505,7 @@ class PartyForm(tk.Toplevel):
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
         if not data:
-            prefix = "M" if ptype=="Merchant" else "P"
+            prefix = "M" if ptype=="Merchant" else "F"
             auto_code = next_no("parties","code",prefix)
         else:
             auto_code = d.get("code","")
@@ -1617,7 +1573,7 @@ class PartyForm(tk.Toplevel):
                 prefix = "M"
             else:
                 self.ptype = "Farmer"
-                prefix = "P"
+                prefix = "F"
             if not self.data:
                 self.v["code"].set(next_no("parties", "code", prefix))
         self.grp_cb.bind("<<ComboboxSelected>>", lambda e: (_on_grp_selected(), _focus(e_name)(e) if e_name else None))
@@ -1643,7 +1599,7 @@ class PartyForm(tk.Toplevel):
         self.grp_cb.configure(values=list(self.grp_map))
         self.vill_cb.configure(values=list(self.vill_map))
         if not self.data:
-            prefix = "M" if self.ptype == "Merchant" else "P"
+            prefix = "M" if self.ptype == "Merchant" else "F"
             self.v["code"].set(next_no("parties", "code", prefix))
 
     def _save(self):
@@ -1689,7 +1645,7 @@ class PartyForm(tk.Toplevel):
             self.cb()
             if not self.data:
                 # Reset form for next new party
-                prefix = "M" if self.ptype=="Merchant" else "P"
+                prefix = "M" if self.ptype=="Merchant" else "F"
                 self.v["code"].set(next_no("parties","code",prefix))
                 for k in ["group_code","name","address","fname","village_code","mobile","bank_ac1","bank_ac2","pan_no"]:
                     self.v[k].set("")
@@ -1708,7 +1664,7 @@ class QuickPartyDialog(tk.Toplevel):
         super().__init__(master); self.ptype=ptype; self.cb=cb
         self.title("Party Master - Add New"); self.configure(bg=BG)
         self.geometry("420x230"); self.resizable(False,False)
-        prefix = "M" if ptype=="Merchant" else "P"
+        prefix = "M" if ptype=="Merchant" else "F"
         self.code_var=tk.StringVar(value=next_no("parties","code",prefix))
         self.name_var=tk.StringVar(value=init_name.strip())
         self.grp_var=tk.StringVar(); self.vill_var=tk.StringVar()
