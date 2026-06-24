@@ -2114,6 +2114,7 @@ class KisanBill(Child):
     KB_DARK  = "#10367D"   # header bar, borders, labels
     KB_LIGHT = "#EBEBEB"   # main background, field bg
     _sticky_date = None    # persists selected date across new bills in the same session
+    _sticky_bag  = None    # persists bag type selection across new bills in the same session
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
@@ -2129,7 +2130,7 @@ class KisanBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
-        self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
+        self.bind("<Destroy>", lambda e: (setattr(KisanBill, "_sticky_date", None), setattr(KisanBill, "_sticky_bag", None)) if e.widget is self else None)
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
@@ -2615,6 +2616,8 @@ class KisanBill(Child):
             if e.char and e.char.isprintable():
                 _bag_typeahead(e.char); return "break"
         self.bag_cb.bind('<KeyPress>', _bag_cb_key, add=True)
+        self.v["bag"].trace_add("write",
+            lambda *_: setattr(KisanBill,"_sticky_bag",self.v["bag"].get()) if self.v["bag"].get() and not getattr(self,'_loading',False) else None)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
@@ -2943,10 +2946,14 @@ class KisanBill(Child):
 
     def _new(self):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
+        _saved_bag  = KisanBill._sticky_bag    # snapshot before bulk-clear wipes it
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
         self.v["trn_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
+        if _saved_bag and _saved_bag in self.bag_list:
+            self.v["bag"].set(_saved_bag)
+            self._bag_sel()
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
