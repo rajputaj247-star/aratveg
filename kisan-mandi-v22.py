@@ -944,11 +944,18 @@ class Table(tk.Frame):
         vsb.pack(side="right",  fill="y")
         hsb.pack(side="bottom", fill="x")
 
-        ch = self._HEAD_H + height * self._ROW_H
+        # Fixed header canvas (does not scroll vertically)
+        self._hdr_cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0,
+                                  width=2, height=self._HEAD_H)
+        self._hdr_cv.pack(fill="x", side="top")
+
+        # Scrollable data canvas (no header drawn here)
+        ch = height * self._ROW_H
         self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=2, height=ch)
         self._cv.pack(fill="both", expand=True)
         self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
         self._cv.bind("<Configure>",        lambda e: self._redraw())
+        self._hdr_cv.bind("<Configure>",    lambda e: self._redraw())
         self._cv.bind("<Button-1>",         self._click)
         self._cv.bind("<Control-Button-1>", lambda e: (setattr(self,'_ctrl_click',True), self._click(e), setattr(self,'_ctrl_click',False)))
         self._cv.bind("<Shift-Button-1>",   lambda e: (setattr(self,'_shift_click',True), self._click(e), setattr(self,'_shift_click',False)))
@@ -957,6 +964,9 @@ class Table(tk.Frame):
         self._cv.bind("<Button-5>",        lambda e: self._cv.yview_scroll( 1, "units"))
         self._cv.bind("<MouseWheel>",
                       lambda e: self._cv.yview_scroll(int(-e.delta/120), "units"))
+        self._hdr_cv.bind("<Button-4>",    lambda e: self._cv.yview_scroll(-1, "units"))
+        self._hdr_cv.bind("<Button-5>",    lambda e: self._cv.yview_scroll( 1, "units"))
+        self._hdr_cv.bind("<MouseWheel>",  lambda e: self._cv.yview_scroll(int(-e.delta/120), "units"))
 
         # Zero-size hidden Treeview kept for .tv API compatibility
         _hidden = ttk.Treeview(inner, columns=cols, show="headings", height=0)
@@ -968,7 +978,7 @@ class Table(tk.Frame):
 
     # ── geometry helpers ───────────────────────────────────────────
     def _col_geom(self):
-        if not self._cv.winfo_exists(): return []
+        if not self._cv.winfo_exists() or not self._hdr_cv.winfo_exists(): return []
         base_widths = [self._widths.get(c, 100) for c in self._cols]
         total = sum(base_widths)
         canvas_w = self._cv.winfo_width()
@@ -983,27 +993,49 @@ class Table(tk.Frame):
 
     # ── scrolling ──────────────────────────────────────────────────
     def _yscroll(self, *a): self._cv.yview(*a)
-    def _xscroll(self, *a): self._cv.xview(*a)
+    def _xscroll(self, *a):
+        self._cv.xview(*a)
+        # sync header canvas x-scroll to match data canvas
+        self._hdr_cv.xview(*a)
 
     # ── drawing ────────────────────────────────────────────────────
     def _redraw(self):
         if not self._cv.winfo_exists(): return
         cv       = self._cv
+        hcv      = self._hdr_cv
         H        = self._HEAD_H
         RH       = self._ROW_H
         B        = self._BORDER
         geom     = self._col_geom()
         if not geom: return
         total_w  = sum(w for _, _, w in geom)
-        total_h  = H + len(self._rows) * RH
+        total_h  = len(self._rows) * RH
+
+        # ── header canvas (fixed, does not scroll vertically) ──
+        hcv.delete("all")
+        hcv.configure(scrollregion=(0, 0, total_w, H))
+        for _, cx, cw in geom:
+            hcv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
+        for col, cx, cw in geom:
+            hcv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        hcv.create_line(0, 0, total_w, 0, fill=B)
+        hcv.create_line(0, H-1, total_w, H-1, fill=B, width=2)
+        for _, cx, cw in geom:
+            hcv.create_line(cx, 0, cx, H, fill=B)
+            hcv.create_line(cx+cw, 0, cx+cw, H, fill=B)
+        # keep header x-scroll in sync with data canvas
+        try:
+            xv = cv.xview()
+            hcv.xview_moveto(xv[0])
+        except: pass
+
+        # ── data canvas (scrollable) — rows only, no header ──
         cv.delete("all")
         cv.configure(scrollregion=(0, 0, total_w, total_h))
 
-        # ── pass 1: row + header backgrounds (no outline) ──
-        for _, cx, cw in geom:
-            cv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
+        # pass 1: row backgrounds
         for i, _ in enumerate(self._rows):
-            y   = H + i * RH
+            y   = i * RH
             sel = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
             if sel:              bg = SEL
             elif i % 2 == 0:    bg = self._ODD_BG
@@ -1011,12 +1043,10 @@ class Table(tk.Frame):
             for _, cx, cw in geom:
                 cv.create_rectangle(cx, y, cx+cw, y+RH, fill=bg, outline="")
 
-        # ── pass 2: text ──
-        for col, cx, _ in geom:
-            cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        # pass 2: row text
         HI_FONT = ("Tahoma", 10, "bold")
         for i, row in enumerate(self._rows):
-            y    = H + i * RH
+            y    = i * RH
             sel  = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
             hi   = i in self._hi_rows
             if hi:
@@ -1033,37 +1063,27 @@ class Table(tk.Frame):
                 else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
-        # ── pass 3: grid borders on top (covers text overflow) ──
-        cv.create_line(0, 0, total_w, 0, fill=B)
-        cv.create_line(0, H, total_w, H, fill=B, width=2)  # header separator
+        # pass 3: grid borders
         for i in range(len(self._rows) + 1):
-            y = H + i * RH
-            # Skip only lines that are the bottom of a bold row (i-1 in bold_rows)
+            y = i * RH
             if i == 0 or (i - 1) not in self._bold_rows:
                 cv.create_line(0, y, total_w, y, fill=B)
-        # vertical lines — skip bold rows (draw per segment)
         for _, cx, cw in geom:
             for i in range(len(self._rows)):
                 if i in self._bold_rows: continue
-                y0 = H + i * RH; y1 = y0 + RH
+                y0 = i * RH; y1 = y0 + RH
                 cv.create_line(cx, y0, cx, y1, fill=B)
                 cv.create_line(cx+cw, y0, cx+cw, y1, fill=B)
-            # always draw header vertical lines
-            cv.create_line(cx, 0, cx, H, fill=B)
-            cv.create_line(cx+cw, 0, cx+cw, H, fill=B)
-        # double underline below each bold row
         for i in self._bold_rows:
             if 0 <= i < len(self._rows):
-                y = H + (i + 1) * RH
+                y = (i + 1) * RH
                 cv.create_line(0, y-4, total_w, y-4, fill="#333333", width=1)
                 cv.create_line(0, y-1, total_w, y-1, fill="#333333", width=1)
 
     # ── event helpers ──────────────────────────────────────────────
     def _row_at(self, y_widget):
         cy = self._cv.canvasy(y_widget)
-        if cy < self._HEAD_H:
-            return None
-        idx = int((cy - self._HEAD_H) / self._ROW_H)
+        idx = int(cy / self._ROW_H)
         return idx if 0 <= idx < len(self._rows) else None
 
     def _click(self, event):
