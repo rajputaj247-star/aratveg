@@ -2205,19 +2205,15 @@ class KisanBill(Child):
             lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() and not getattr(self,'_loading',False) else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
-        make_combo_clickable(self.item_cb)
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
-        # Enter on item → jump to kisan search
-        self.item_cb.bind("<<ComboboxSelected>>",lambda e:(
+        self.item_cb.bind("<Button-1>", lambda e: self.item_cb.event_generate('<Down>'))
+        self.item_cb.bind("<<ComboboxSelected>>", lambda e: (
             self.item_cb.selection_clear(),
             self.item_cb.icursor("end"),
             self.kisan_cb.focus(),
             self.kisan_cb.selection_range(0,"end")))
-        def _item_enter(e):
-            self.kisan_cb.focus()
-            self.kisan_cb.selection_range(0,"end")
-            return "break"
-        self.item_cb.bind("<Return>",_item_enter)
+        self.item_cb.bind("<Return>", lambda e: (self.kisan_cb.focus(), self.kisan_cb.selection_range(0,"end")) or "break")
+        self.item_cb.bind("<KeyPress>", lambda e: "break")
         tk.Button(top,text="-",command=lambda *_:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
 
         # Row 1: Kisan
