@@ -2752,7 +2752,7 @@ class KisanBill(Child):
             e_lw, e_kr, e_fr,
         ] + list(self._bot2_entries.values()) + list(self._rf_entries.values())
         self._edit_mode=True
-        self._new()
+        self._new(focus_kisan=True)
 
     def _set_view_mode(self):
         """Lock all input fields after loading a bill — read-only view."""
@@ -2944,7 +2944,7 @@ class KisanBill(Child):
         self._refs()
         self.item_cb.configure(values=self.item_list, state="readonly")
 
-    def _new(self):
+    def _new(self, focus_kisan=False):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
         _saved_bag  = KisanBill._sticky_bag    # snapshot before bulk-clear wipes it
         self.bag_rows=[]; self._refresh_bag_table()
@@ -2980,8 +2980,11 @@ class KisanBill(Child):
             self.v["item"].set(".")
         elif self.item_list:
             self.v["item"].set(self.item_list[0])
-        # Focus item field on open
-        self.item_cb.focus()
+        # Focus: kisan on initial window open, item field after save→new
+        if focus_kisan:
+            self.after(50, lambda *_: (self.kisan_cb.focus(), self.kisan_cb.icursor("end")))
+        else:
+            self.item_cb.focus()
 
     def _resolve(self,val,mapping):
         if val in mapping: return mapping[val]
