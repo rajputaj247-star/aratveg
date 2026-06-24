@@ -2980,9 +2980,8 @@ class KisanBill(Child):
             self.v["item"].set(".")
         elif self.item_list:
             self.v["item"].set(self.item_list[0])
-        # Focus kisan name field on open
-        self.kisan_cb.focus()
-        self.kisan_cb.icursor("end")
+        # Focus item field on open
+        self.item_cb.focus()
 
     def _resolve(self,val,mapping):
         if val in mapping: return mapping[val]
