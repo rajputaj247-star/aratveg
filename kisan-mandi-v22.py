@@ -1522,14 +1522,7 @@ class PartyForm(tk.Toplevel):
         tk.Label(self,text="PARTY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
-        # Auto-generate code for new party
         if not data:
-            self._ptype_var = tk.StringVar(value=ptype)
-            _pt_row = tk.Frame(f, bg=BG); _pt_row.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0,4))
-            tk.Label(_pt_row, text="Party Type:", bg=BG, fg=BLUE, font=FN_B).pack(side="left", padx=(0,8))
-            for _pt in ["Farmer", "Merchant"]:
-                tk.Radiobutton(_pt_row, text=_pt, variable=self._ptype_var, value=_pt,
-                               bg=BG, font=FN, command=self._on_ptype_change).pack(side="left", padx=6)
             prefix = "M" if ptype=="Merchant" else "P"
             auto_code = next_no("parties","code",prefix)
         else:
@@ -1545,36 +1538,36 @@ class PartyForm(tk.Toplevel):
         self.vill_map={r["name"]:r["code"] for r in vills}
 
         # Party Code - always readonly (auto generated)
-        lbl(f,"Party Code:").grid(row=1,column=0,sticky="e",padx=4,pady=3)
-        fld(f,self.v["code"],w=14,readonly=True,bg="#e8e8e8").grid(row=1,column=1,sticky="w",padx=4)
+        lbl(f,"Party Code:").grid(row=0,column=0,sticky="e",padx=4,pady=3)
+        fld(f,self.v["code"],w=14,readonly=True,bg="#e8e8e8").grid(row=0,column=1,sticky="w",padx=4)
 
-        lbl(f,"Party Group:").grid(row=2,column=0,sticky="e",padx=4,pady=3)
+        lbl(f,"Party Group:").grid(row=1,column=0,sticky="e",padx=4,pady=3)
         self.grp_cb=ttk.Combobox(f,textvariable=self.v["group_code"],values=list(self.grp_map),width=25,font=FN)
         make_combo_clickable(self.grp_cb)
-        self.grp_cb.grid(row=2,column=1,sticky="w",padx=4)
+        self.grp_cb.grid(row=1,column=1,sticky="w",padx=4)
 
-        lbl(f,"Party Name *:").grid(row=3,column=0,sticky="e",padx=4,pady=3)
-        fld(f,self.v["name"],w=40).grid(row=3,column=1,columnspan=3,sticky="w",padx=4)
+        lbl(f,"Party Name *:").grid(row=2,column=0,sticky="e",padx=4,pady=3)
+        fld(f,self.v["name"],w=40).grid(row=2,column=1,columnspan=3,sticky="w",padx=4)
 
-        lbl(f,"Address:").grid(row=4,column=0,sticky="e",padx=4,pady=3)
-        fld(f,self.v["address"],w=55).grid(row=4,column=1,columnspan=3,sticky="w",padx=4)
+        lbl(f,"Address:").grid(row=3,column=0,sticky="e",padx=4,pady=3)
+        fld(f,self.v["address"],w=55).grid(row=3,column=1,columnspan=3,sticky="w",padx=4)
 
-        lbl(f,"F. Name:").grid(row=5,column=0,sticky="e",padx=4,pady=3)
-        fld(f,self.v["fname"],w=25).grid(row=5,column=1,sticky="w",padx=4)
-        lbl(f,"Bank A/c-1:").grid(row=5,column=2,sticky="e",padx=4)
-        fld(f,self.v["bank_ac1"],w=20).grid(row=5,column=3,sticky="w",padx=4)
+        lbl(f,"F. Name:").grid(row=4,column=0,sticky="e",padx=4,pady=3)
+        fld(f,self.v["fname"],w=25).grid(row=4,column=1,sticky="w",padx=4)
+        lbl(f,"Bank A/c-1:").grid(row=4,column=2,sticky="e",padx=4)
+        fld(f,self.v["bank_ac1"],w=20).grid(row=4,column=3,sticky="w",padx=4)
 
-        lbl(f,"Village:").grid(row=6,column=0,sticky="e",padx=4,pady=3)
+        lbl(f,"Village:").grid(row=5,column=0,sticky="e",padx=4,pady=3)
         self.vill_cb=ttk.Combobox(f,textvariable=self.v["village_code"],values=list(self.vill_map),width=25,font=FN,state="readonly")
         make_combo_clickable(self.vill_cb)
-        self.vill_cb.grid(row=6,column=1,sticky="w",padx=4)
-        lbl(f,"Bank A/c-2:").grid(row=6,column=2,sticky="e",padx=4)
-        fld(f,self.v["bank_ac2"],w=20).grid(row=6,column=3,sticky="w",padx=4)
+        self.vill_cb.grid(row=5,column=1,sticky="w",padx=4)
+        lbl(f,"Bank A/c-2:").grid(row=5,column=2,sticky="e",padx=4)
+        fld(f,self.v["bank_ac2"],w=20).grid(row=5,column=3,sticky="w",padx=4)
 
-        lbl(f,"Mobile No.:").grid(row=7,column=0,sticky="e",padx=4,pady=3)
-        fld(f,self.v["mobile"],w=15).grid(row=7,column=1,sticky="w",padx=4)
-        lbl(f,"PAN No.:").grid(row=7,column=2,sticky="e",padx=4)
-        fld(f,self.v["pan_no"],w=15).grid(row=7,column=3,sticky="w",padx=4)
+        lbl(f,"Mobile No.:").grid(row=6,column=0,sticky="e",padx=4,pady=3)
+        fld(f,self.v["mobile"],w=15).grid(row=6,column=1,sticky="w",padx=4)
+        lbl(f,"PAN No.:").grid(row=6,column=2,sticky="e",padx=4)
+        fld(f,self.v["pan_no"],w=15).grid(row=6,column=3,sticky="w",padx=4)
 
         # Pre-fill dropdowns when editing
         if data:
@@ -1591,6 +1584,17 @@ class PartyForm(tk.Toplevel):
                 if hasattr(w,'selection_range'): w.selection_range(0,"end")
                 return "break"
             return _do
+        def _on_grp_selected(e=None):
+            grp_name = self.v["group_code"].get()
+            if "Merchant" in grp_name:
+                self.ptype = "Merchant"
+                prefix = "M"
+            else:
+                self.ptype = "Farmer"
+                prefix = "P"
+            if not self.data:
+                self.v["code"].set(next_no("parties", "code", prefix))
+        self.grp_cb.bind("<<ComboboxSelected>>", lambda e: (_on_grp_selected(), _focus(e_name)(e) if e_name else None))
         self.grp_cb.bind("<Tab>",  _focus(e_name) if e_name else lambda e:None)
         if e_name:
             e_name.bind("<Tab>",   _focus(self.vill_cb))
@@ -1603,11 +1607,6 @@ class PartyForm(tk.Toplevel):
         # Focus on Party Group and open dropdown
         self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
 
-    def _on_ptype_change(self):
-        self.ptype = self._ptype_var.get()
-        prefix = "M" if self.ptype == "Merchant" else "P"
-        self.v["code"].set(next_no("parties", "code", prefix))
-
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
@@ -1618,6 +1617,11 @@ class PartyForm(tk.Toplevel):
         name=self.v["name"].get().strip()
         if not name:
             messagebox.showerror("Error","Party Name is required.",parent=self); return
+        grp_name = self.v["group_code"].get()
+        if "Merchant" in grp_name:
+            self.ptype = "Merchant"
+        else:
+            self.ptype = "Farmer"
         gc=self.grp_map.get(self.v["group_code"].get(),"")
         vc=self.vill_map.get(self.v["village_code"].get(),"")
         conn=get_db()
