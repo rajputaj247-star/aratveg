@@ -1461,7 +1461,7 @@ class PartyMaster(Child):
     def _load(self):
         pt=self.ptype_var.get(); s=self.sv.get().lower()
         conn=get_db()
-        rows=conn.execute("SELECT p.*,v.name as vname FROM parties p LEFT JOIN villages v ON p.village_code=v.code WHERE p.party_type=? ORDER BY p.name",(pt,)).fetchall()
+        rows=conn.execute("SELECT p.*,v.name as vname FROM parties p LEFT JOIN villages v ON p.village_code=v.code WHERE p.party_type=? AND p.active=1 ORDER BY p.name",(pt,)).fetchall()
         conn.close()
         data=[]
         for r in rows:
@@ -4842,8 +4842,8 @@ class AamadRegister(tk.Toplevel):
         all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
         all_cb.grid(row=0,column=4,padx=6)
         conn=get_db()
-        all_kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
-        all_vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+        all_kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' AND active=1 ORDER BY name").fetchall()]
+        all_vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()]
         villages=[""]+ [r["name"] for r in conn.execute("SELECT name FROM villages ORDER BY name").fetchall()]
         items=[""]+ [r["name"] for r in conn.execute("SELECT name FROM items ORDER BY name").fetchall()]
         conn.close()
@@ -5309,7 +5309,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 
         conn=get_db()
         self._all_vyapari_list=[r["name"] for r in conn.execute(
-            "SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+            "SELECT name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()]
         conn.close()
         self._vyapari_list=[]   # date-filtered subset, populated by _reload_list
 
