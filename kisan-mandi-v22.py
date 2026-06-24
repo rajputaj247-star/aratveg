@@ -5875,7 +5875,8 @@ class MainWindow(tk.Tk):
         m(mb,"Master",[
             ("Company Master",            lambda *_:CompanyForm(self)),
             None,
-            ("Party Master",              lambda *_:PartyMaster(self)),
+            ("Party Master",              lambda *_:PartyForm(self,None,"Farmer",lambda *_:None)),
+            ("Party Master - Search",     lambda *_:PartyMaster(self)),
             None,
             ("Item Master",               lambda *_:ItemMaster(self)),
             ("Bag Type Master",           lambda *_:BagTypeMaster(self)),
