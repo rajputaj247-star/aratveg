@@ -178,11 +178,11 @@ def init_db():
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG002\',\'Merchant Group\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG001\',\'Vegetables\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG002\',\'Spices\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'I000001\',\'.\',\'\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'VYAPARI\',\'VYAPARI\',0)")
-    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V000001\',\'.\',\'\',\'\',\'\',0)")
-    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'P000001\',\'.\',\'Farmer\')")
-    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M000001\',\'.\',\'Merchant\')")
+    c.execute("INSERT OR IGNORE INTO items VALUES (\'I1\',\'.\',\'\',\'KG\')")
+    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'B1\',\'VYAPARI\',0)")
+    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M1\',\'.\',\'Merchant\')")
     conn.commit(); conn.close()
 
 def get_company():
@@ -1505,7 +1505,7 @@ class PartyForm(tk.Toplevel):
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
         if not data:
-            prefix = "M" if ptype=="Merchant" else "P"
+            prefix = "M" if ptype=="Merchant" else "F"
             auto_code = next_no("parties","code",prefix)
         else:
             auto_code = d.get("code","")
@@ -1573,7 +1573,7 @@ class PartyForm(tk.Toplevel):
                 prefix = "M"
             else:
                 self.ptype = "Farmer"
-                prefix = "P"
+                prefix = "F"
             if not self.data:
                 self.v["code"].set(next_no("parties", "code", prefix))
         self.grp_cb.bind("<<ComboboxSelected>>", lambda e: (_on_grp_selected(), _focus(e_name)(e) if e_name else None))
@@ -1599,7 +1599,7 @@ class PartyForm(tk.Toplevel):
         self.grp_cb.configure(values=list(self.grp_map))
         self.vill_cb.configure(values=list(self.vill_map))
         if not self.data:
-            prefix = "M" if self.ptype == "Merchant" else "P"
+            prefix = "M" if self.ptype == "Merchant" else "F"
             self.v["code"].set(next_no("parties", "code", prefix))
 
     def _save(self):
@@ -1645,7 +1645,7 @@ class PartyForm(tk.Toplevel):
             self.cb()
             if not self.data:
                 # Reset form for next new party
-                prefix = "M" if self.ptype=="Merchant" else "P"
+                prefix = "M" if self.ptype=="Merchant" else "F"
                 self.v["code"].set(next_no("parties","code",prefix))
                 for k in ["group_code","name","address","fname","village_code","mobile","bank_ac1","bank_ac2","pan_no"]:
                     self.v[k].set("")
@@ -1664,7 +1664,7 @@ class QuickPartyDialog(tk.Toplevel):
         super().__init__(master); self.ptype=ptype; self.cb=cb
         self.title("Party Master - Add New"); self.configure(bg=BG)
         self.geometry("420x230"); self.resizable(False,False)
-        prefix = "M" if ptype=="Merchant" else "P"
+        prefix = "M" if ptype=="Merchant" else "F"
         self.code_var=tk.StringVar(value=next_no("parties","code",prefix))
         self.name_var=tk.StringVar(value=init_name.strip())
         self.grp_var=tk.StringVar(); self.vill_var=tk.StringVar()
