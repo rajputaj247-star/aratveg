@@ -1465,6 +1465,9 @@ class PartyMaster(Child):
         self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Edit",self._edit),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        tk.Button(self.tb, text="↻", command=self._load,
+                  font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                  relief="flat", bd=0, cursor="hand2", padx=4, pady=1).pack(side="left", padx=(4,2), pady=2)
         tf=tk.Frame(self,bg=BG,padx=6,pady=2); tf.pack(fill="x")
         self.ptype_var=tk.StringVar(value=ptype)
         for pt in ["Farmer","Merchant"]:
@@ -3742,15 +3745,16 @@ class VyapariBill(Child):
             ("NET BAGS","net_bags",True),
             ("TOTAL WG.","total_wg",True),
             ("NET WG.","net_wg",True),
-            ("NET FACT.","net_fact",False),
+            ("","_dead_",True),
         ]
         for r,(label,key,ro) in enumerate(left_fields):
+            if key == "_dead_":
+                continue  # leave row 6 empty — dead placeholder
             lbl(left,label,font=VB_FN).grid(row=r+1,column=0,sticky="e",padx=(4,2),pady=2)
-            if key in ("net_fact","bags_return"):
+            if key in ("bags_return",):
                 e=tk.Label(left,textvariable=self.v[key],width=9,font=VB_FN,
                            bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
                 e.grid(row=r+1,column=1,sticky="w",padx=2)
-                if key=="net_fact": self.e_net_fact=e
                 if key=="bags_return": self.e_bags_return=e
             else:
                 e=fld(left,self.v[key],w=9,readonly=ro); e.grid(row=r+1,column=1,sticky="w",padx=2)
@@ -3899,8 +3903,8 @@ class VyapariBill(Child):
             self.v["total_bags"].set(fn(total_bags)); self.v["total_wg"].set(f"{float(total_wg):.3f}")
             br=int(float(self.v["bags_return"].get() or 0))
             self.v["net_bags"].set(fn(total_bags-br))
-            nf=float(self.v["net_fact"].get() or 105)
-            net_wg=round(total_wg*100/nf,3); self.v["net_wg"].set(fn(net_wg))
+            net_wg=round(sum(b.get("net_wg",0) for b in self.linked_bills),3)
+            self.v["net_wg"].set(f"{net_wg:.3f}")
             amount=sum(b.get("amt",0) for b in self.linked_bills)
             self.v["amount"].set(fn(amount))
             cc_pct=float(self.v["cc_amt_pct"].get() or 0)
@@ -4059,13 +4063,13 @@ class VyapariBill(Child):
         except: return
         conn = get_db()
         rows = conn.execute(
-            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.rate,kb.amount
+            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount
                FROM kisan_bills kb WHERE kb.vyapari_code=? AND kb.trn_date=?
                ORDER BY kb.id""", (vc, parsed)).fetchall()
         conn.close()
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
                               "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
-                              "rate":r["rate"],"amt":r["amount"]}
+                              "net_wg":r["net_wg"],"rate":r["rate"],"amt":r["amount"]}
                              for r in rows]
         self._refresh_kbill_table()
         # Auto-fill BAGS RETURN from "vyapari" bag type qty across all linked bills
@@ -4217,7 +4221,7 @@ class VyapariBill(Child):
         conn=get_db()
         b=conn.execute("""SELECT vb.*,p.name as vname FROM vyapari_bills vb
             LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?""",(bill_id,)).fetchone()
-        items=conn.execute("""SELECT vbi.*,COALESCE(kb.rate,0) as rate FROM vyapari_bill_items vbi LEFT JOIN kisan_bills kb ON vbi.kisan_bill_id=kb.id WHERE vbi.vbill_id=?""",(bill_id,)).fetchall()
+        items=conn.execute("""SELECT vbi.*,COALESCE(kb.rate,0) as rate,COALESCE(kb.net_wg,0) as kb_net_wg FROM vyapari_bill_items vbi LEFT JOIN kisan_bills kb ON vbi.kisan_bill_id=kb.id WHERE vbi.vbill_id=?""",(bill_id,)).fetchall()
         conn.close()
         if not b: return
         self._loading = True
@@ -4241,7 +4245,7 @@ class VyapariBill(Child):
         self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
                             "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],
-                            "rate":r["rate"],"amt":r["amt"]}
+                            "net_wg":r["kb_net_wg"],"rate":r["rate"],"amt":r["amt"]}
                            for r in items]
         self._refresh_kbill_table(); self._refresh_right_panel()
         self._loading = False
@@ -4669,12 +4673,12 @@ class AddKisanToBill(tk.Toplevel):
         conn=get_db()
         if all_dates:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.rate,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.rate,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
                 WHERE kb.trn_date=? ORDER BY kb.id DESC""",(self.dv.get(),)).fetchall()
@@ -4692,7 +4696,7 @@ class AddKisanToBill(tk.Toplevel):
             if r["trn_no"]==s[0]:
                 bill={"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
                       "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
-                      "rate":r["rate"],"amt":r["amount"]}
+                      "net_wg":r["net_wg"],"rate":r["rate"],"amt":r["amount"]}
                 self.callback(bill); self.destroy(); return
 
 
