@@ -2933,8 +2933,8 @@ class KisanBill(Child):
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
             self.v["total_wg"].set(f"{tot_wg:.3f}")
             nf=float(self.v["net_fact"].get() or 100)
-            net_wg=round(tot_wg*100/nf,3) if nf else 0
-            self.v["net_wg"].set(fmtv(net_wg))
+            net_wg=round(tot_wg*100/nf,4) if nf else 0
+            self.v["net_wg"].set(f"{net_wg:.4f}".rstrip("0").rstrip("."))
             rate=float(self.v["rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
             amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; self.v["amount"].set(fmtv(amount))
