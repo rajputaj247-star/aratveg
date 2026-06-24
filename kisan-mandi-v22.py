@@ -2206,6 +2206,8 @@ class KisanBill(Child):
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
+        try: self.item_cb.tk.call(str(self.item_cb) + ".entry", "configure", "-insertwidth", "0")
+        except: pass
         self.item_cb.bind("<Button-1>", lambda e: self.item_cb.event_generate('<Down>'))
         self.item_cb.bind("<<ComboboxSelected>>", lambda e: (
             self.item_cb.selection_clear(),
