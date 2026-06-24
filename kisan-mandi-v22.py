@@ -2204,7 +2204,7 @@ class KisanBill(Child):
         self.v["trn_date"].trace_add("write",
             lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() and not getattr(self,'_loading',False) else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
-        self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
+        self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
         make_combo_clickable(self.item_cb)
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
         # Enter on item → jump to kisan search
@@ -2772,7 +2772,7 @@ class KisanBill(Child):
         self._edit_mode=True
         for w in self._input_widgets:
             try:
-                if w is self.bag_cb: w.config(state="readonly")
+                if w is self.bag_cb or w is self.item_cb: w.config(state="readonly")
                 elif isinstance(w,ttk.Combobox): w.config(state="normal")
                 else: w.config(state="normal")
             except: pass
