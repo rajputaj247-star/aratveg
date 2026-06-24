@@ -1541,6 +1541,9 @@ class PartyForm(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
             tbtn(tb,text,cmd).pack(side="left",padx=2,pady=2)
+        tk.Button(tb, text="↻", command=self._refresh_lists,
+                  font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                  relief="flat", bd=0, cursor="hand2", padx=4, pady=1).pack(side="left", padx=(4,2), pady=2)
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="PARTY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
@@ -1629,6 +1632,16 @@ class PartyForm(tk.Toplevel):
 
         # Focus on Party Group and open dropdown
         self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
+
+    def _refresh_lists(self):
+        conn=get_db()
+        grps=conn.execute("SELECT code,name FROM party_groups ORDER BY name").fetchall()
+        vills=conn.execute("SELECT code,name FROM villages ORDER BY name").fetchall()
+        conn.close()
+        self.grp_map={r["name"]:r["code"] for r in grps}
+        self.vill_map={r["name"]:r["code"] for r in vills}
+        self.grp_cb.configure(values=list(self.grp_map))
+        self.vill_cb.configure(values=list(self.vill_map))
 
     def _save(self):
         if getattr(self,'_saving',False): return
