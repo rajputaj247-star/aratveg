@@ -3586,10 +3586,16 @@ class SearchKisanBill(tk.Toplevel):
         ids=[r["id"] for r in self._rows if str(r["trn_no"]) in sel_trn_nos]
         if not ids: return
         label=", ".join(sel_trn_nos) if len(sel_trn_nos)<=3 else f"{len(sel_trn_nos)} bills"
+        try: import winsound; winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+        except: pass
         if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=self): return
         conn=get_db()
-        for bid in ids: conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
+        for bid in ids:
+            conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(bid,))
+            conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
         conn.commit(); conn.close()
+        try: import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        except: pass
         self._load()
 
     def _print_selected(self):
@@ -4373,12 +4379,16 @@ class VyapariBill(Child):
             ids=[r["id"] for r in rows_cache[0] if str(r["bill_no"]) in sel_bill_nos]
             if not ids: return
             label=", ".join(sel_bill_nos) if len(sel_bill_nos)<=3 else f"{len(sel_bill_nos)} bills"
+            try: import winsound; winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+            except: pass
             if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=win): return
             conn=get_db()
             for bid in ids:
                 conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(bid,))
                 conn.execute("DELETE FROM vyapari_bills WHERE id=?",(bid,))
             conn.commit(); conn.close()
+            try: import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            except: pass
             load()
 
         tbl.on_double(lambda e: select())
