@@ -23,19 +23,13 @@ else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH   = os.path.join(BASE_DIR, "mandi_data.db")
 ICON_PATH = os.path.join(BASE_DIR, "garlic.png")
-ICON_ICO  = os.path.join(BASE_DIR, "garlic.ico")
 
 def _set_app_icon(win):
-    """Set garlic icon as window/taskbar icon."""
+    """Set garlic.png as window icon (works on Windows & Linux)."""
     try:
-        # .ico gives correct taskbar icon on Windows
-        if os.path.exists(ICON_ICO):
-            win.iconbitmap(ICON_ICO)
-            return
-        if os.path.exists(ICON_PATH):
-            img = tk.PhotoImage(file=ICON_PATH)
-            win.iconphoto(True, img)
-            win._icon_img = img
+        img = tk.PhotoImage(file=ICON_PATH)
+        win.iconphoto(True, img)
+        win._icon_img = img  # prevent garbage collection
     except Exception:
         pass
 
