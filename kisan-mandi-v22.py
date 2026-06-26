@@ -3588,7 +3588,9 @@ class SearchKisanBill(tk.Toplevel):
         label=", ".join(sel_trn_nos) if len(sel_trn_nos)<=3 else f"{len(sel_trn_nos)} bills"
         if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=self): return
         conn=get_db()
-        for bid in ids: conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
+        for bid in ids:
+            conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(bid,))
+            conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
         conn.commit(); conn.close()
         self._load()
 
