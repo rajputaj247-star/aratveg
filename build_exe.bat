@@ -57,12 +57,16 @@ echo.
 
 REM DB stays next to the EXE at runtime — do NOT bundle it inside the exe
 
+set ADD_ICO=
+if exist garlic.ico set ADD_ICO=--add-data "garlic.ico;."
+
 python -m PyInstaller ^
     --onefile ^
     --windowed ^
     --name "KisanMandi" ^
     %ICON_ARG% ^
     --add-data "garlic.png;." ^
+    %ADD_ICO% ^
     --hidden-import win32print ^
     --hidden-import win32api ^
     --hidden-import win32con ^
@@ -76,6 +80,10 @@ if errorlevel 1 (
     echo ERROR: Build failed. See output above.
     pause & exit /b 1
 )
+
+REM ── Copy icon next to EXE for runtime taskbar icon ──────────────
+if exist garlic.ico  copy /y garlic.ico  dist\garlic.ico  >nul
+if exist garlic.png  copy /y garlic.png  dist\garlic.png  >nul
 
 echo.
 echo ================================================
