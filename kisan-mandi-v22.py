@@ -3527,6 +3527,9 @@ class SearchKisanBill(tk.Toplevel):
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
         btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Delete",self._delete_selected,w=8,bg="#e53935",fg=WHITE).pack(side="left",padx=4)
+        tk.Button(ff,text="↻",command=self._load,font=("Tahoma",10,"bold"),bg="#4CAF50",fg="white",
+                  relief="flat",bd=0,cursor="hand2",padx=4,pady=1).pack(side="left",padx=4)
         btn(ff,"Print Selected",self._print_selected,w=13).pack(side="left",padx=4)
         btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
         cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Rate","Net Wt","Net Amt")
@@ -3575,6 +3578,19 @@ class SearchKisanBill(tk.Toplevel):
 
     def _select(self):
         self._edit_selected()
+
+    def _delete_selected(self):
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select a bill to delete.",parent=self); return
+        sel_trn_nos={str(s[0]) for s in items}
+        ids=[r["id"] for r in self._rows if str(r["trn_no"]) in sel_trn_nos]
+        if not ids: return
+        label=", ".join(sel_trn_nos) if len(sel_trn_nos)<=3 else f"{len(sel_trn_nos)} bills"
+        if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=self): return
+        conn=get_db()
+        for bid in ids: conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
+        conn.commit(); conn.close()
+        self._load()
 
     def _print_selected(self):
         items=self.tbl.selected_items()
@@ -4350,6 +4366,21 @@ class VyapariBill(Child):
             if not rows_cache[0]: return
             _print_bills_direct([r["id"] for r in rows_cache[0]])
 
+        def delete_selected():
+            items=tbl.selected_items()
+            if not items or not rows_cache[0]: messagebox.showinfo("","Select a bill to delete.",parent=win); return
+            sel_bill_nos={str(s[1]) for s in items}
+            ids=[r["id"] for r in rows_cache[0] if str(r["bill_no"]) in sel_bill_nos]
+            if not ids: return
+            label=", ".join(sel_bill_nos) if len(sel_bill_nos)<=3 else f"{len(sel_bill_nos)} bills"
+            if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=win): return
+            conn=get_db()
+            for bid in ids:
+                conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(bid,))
+                conn.execute("DELETE FROM vyapari_bills WHERE id=?",(bid,))
+            conn.commit(); conn.close()
+            load()
+
         tbl.on_double(lambda e: select())
         tbl.tv.bind("<Return>", lambda e: select())
         de.bind("<Return>",  lambda e: load())
@@ -4357,6 +4388,9 @@ class VyapariBill(Child):
         btn(ff,"Search",    lambda *_: load(),                  w=8).pack(side="left",padx=4)
         btn(ff,"All",       lambda *_: load(all_dates=True),    w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",lambda *_: select(), w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Delete",    lambda *_: delete_selected(),       w=8,bg="#e53935",fg=WHITE).pack(side="left",padx=4)
+        tk.Button(ff,text="↻",command=load,font=("Tahoma",10,"bold"),bg="#4CAF50",fg="white",
+                  relief="flat",bd=0,cursor="hand2",padx=4,pady=1).pack(side="left",padx=4)
         btn(ff,"Print Selected",lambda *_: print_selected(),    w=13).pack(side="left",padx=4)
         btn(ff,"Print All", lambda *_: print_all(),             w=9).pack(side="left",padx=4)
         load()
