@@ -22,7 +22,86 @@ elif '__compiled__' in dir():
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH   = os.path.join(BASE_DIR, "mandi_data.db")
-ICON_PATH = os.path.join(BASE_DIR, "garlic.png")
+ICON_PATH    = os.path.join(BASE_DIR, "garlic.png")
+LICENSE_PATH = os.path.join(BASE_DIR, "license.dat")
+_MASTER_HASH = "90f93399b92aba27334fb6144e40c92dc508a186888740a2e95ef0db8d790ea1"
+
+def _hw_id():
+    import uuid, platform
+    mac = hex(uuid.getnode())[2:].upper()
+    cpu = platform.processor() or platform.machine()
+    raw = f"{mac}::{cpu}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def _master_ok(pw):
+    return hashlib.sha256(pw.encode()).hexdigest() == _MASTER_HASH
+
+def _check_license():
+    """Returns True if app is licensed for this PC, False otherwise."""
+    if not os.path.exists(LICENSE_PATH):
+        return False
+    try:
+        with open(LICENSE_PATH, "r") as f:
+            stored = f.read().strip()
+        return stored == _hw_id()
+    except:
+        return False
+
+def _activate():
+    """Write license.dat for current PC."""
+    with open(LICENSE_PATH, "w") as f:
+        f.write(_hw_id())
+
+def _show_activation_dialog():
+    """Show master password dialog. Returns True if activated."""
+    root = tk.Tk(); root.withdraw()
+    try:
+        dlg = tk.Toplevel(root)
+        dlg.title("Activation Required")
+        dlg.configure(bg=BG)
+        dlg.resizable(False, False)
+        dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+        result = [False]
+
+        tk.Label(dlg, text="Software Activation", bg=BG, fg=BLUE,
+                 font=("Tahoma", 12, "bold")).pack(pady=(18, 4))
+        tk.Label(dlg, text="This software is not activated on this PC.\nEnter master password to activate.",
+                 bg=BG, fg=LBL, font=FN, justify="center").pack(pady=(0, 12))
+        pv = tk.StringVar()
+        pe = tk.Entry(dlg, textvariable=pv, show="*", width=24, font=FN,
+                      relief="sunken", bd=1)
+        pe.pack(padx=24, pady=(0, 4))
+        err = tk.Label(dlg, text="", bg=BG, fg="#e53935", font=FN)
+        err.pack()
+
+        def _try():
+            if _master_ok(pv.get()):
+                _activate()
+                result[0] = True
+                dlg.destroy()
+                root.destroy()
+            else:
+                err.config(text="Wrong password. Try again.")
+                pv.set("")
+                pe.focus()
+
+        pe.bind("<Return>", lambda e: _try())
+        tk.Button(dlg, text="Activate", command=_try, bg=BLUE, fg=WHITE,
+                  font=FN_B, relief="flat", padx=12, pady=4,
+                  cursor="hand2").pack(pady=(8, 18))
+
+        def _centre():
+            dlg.update_idletasks()
+            w, h = dlg.winfo_width(), dlg.winfo_height()
+            sw, sh = dlg.winfo_screenwidth(), dlg.winfo_screenheight()
+            dlg.geometry(f"+{(sw-w)//2}+{(sh-h)//2}")
+            dlg.lift(); dlg.focus_force(); dlg.grab_set(); pe.focus()
+        dlg.after(10, _centre)
+        root.mainloop()
+        return result[0]
+    except:
+        root.destroy()
+        return False
 
 def _set_app_icon(win):
     """Set garlic.png as window icon (works on Windows & Linux)."""
@@ -5853,6 +5932,7 @@ class MainWindow(tk.Tk):
         self._build_menu(); self._build_toolbar()
         self._build_statusbar()
         self._build_workspace()
+        self.bind("<Control-Shift-Alt-R>", self._reset_license)
         self.bind("<Unmap>", self._on_app_minimize)
         self.bind("<Map>",   self._on_app_restore)
         self.protocol("WM_DELETE_WINDOW", self._confirm_exit)
@@ -6007,6 +6087,17 @@ class MainWindow(tk.Tk):
             "  Village Master with Rate of Kiraya\n\n"
             f"Database: {DB_PATH}")
 
+    def _reset_license(self, e=None):
+        pw = simpledialog.askstring("Reset License", "Enter master password:", show="*", parent=self)
+        if pw is None: return
+        if _master_ok(pw):
+            try: os.remove(LICENSE_PATH)
+            except: pass
+            _activate()
+            messagebox.showinfo("Reset", "License reset and re-activated on this PC.", parent=self)
+        else:
+            messagebox.showerror("Error", "Wrong password.", parent=self)
+
     def _logoff(self):
         if messagebox.askyesno("Log Off","Log off current user?"):
             self.destroy(); LoginWindow().mainloop()
@@ -6107,6 +6198,12 @@ class LoginWindow(tk.Tk):
 #  ENTRY POINT
 # ══════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
+    # ── License check ─────────────────────────────────────────────
+    if not _check_license():
+        activated = _show_activation_dialog()
+        if not activated:
+            import sys; sys.exit(0)
+
     if not os.path.exists(DB_PATH):
         import tkinter as _tk_warn
         _r = _tk_warn.Tk(); _r.withdraw()
