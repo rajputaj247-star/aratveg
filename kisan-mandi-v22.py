@@ -60,7 +60,9 @@ def _show_activation_dialog():
         dlg.title("Activation Required")
         dlg.configure(bg=BG)
         dlg.resizable(False, False)
-        dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+        def _on_close():
+            dlg.destroy(); root.destroy()
+        dlg.protocol("WM_DELETE_WINDOW", _on_close)
         result = [False]
 
         tk.Label(dlg, text="Software Activation", bg=BG, fg=BLUE,
@@ -5933,6 +5935,7 @@ class MainWindow(tk.Tk):
         self._build_statusbar()
         self._build_workspace()
         self.bind("<Control-Shift-Alt-R>", self._reset_license)
+        self.bind("<Control-Shift-Alt-r>", self._reset_license)
         self.bind("<Unmap>", self._on_app_minimize)
         self.bind("<Map>",   self._on_app_restore)
         self.protocol("WM_DELETE_WINDOW", self._confirm_exit)
