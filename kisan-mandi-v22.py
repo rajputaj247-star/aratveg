@@ -6077,7 +6077,8 @@ class MainWindow(tk.Tk):
     def _about(self):
         messagebox.showinfo("About",
             f"{COMP_NAME}\nMandi Management System v3.0\n\n"
-            f"Developed by: {DEV_NAME}\n\n"
+            f"Developed by: {DEV_NAME}\n"
+            "Email: aniwyte@gmail.com\n\n"
             "Features:\n"
             "  Kisan Bill with multiple bag types (A/R buttons)\n"
             "  Vyapari Bill linked from Kisan Bills\n"
