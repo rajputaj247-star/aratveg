@@ -3782,7 +3782,7 @@ class VyapariBill(Child):
             lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() and not getattr(self,'_loading',False) else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
-                               width=36,font=FN,state="readonly",height=20)
+                               width=36,font=FN,state="readonly",height=25)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         # Open dropdown: inject ✓ prefix for billed vyaparis then post
         def _open_with_marks():
