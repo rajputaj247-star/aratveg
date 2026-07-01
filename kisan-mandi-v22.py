@@ -297,14 +297,6 @@ def next_no(table, col, prefix=""):
     return f"{prefix}{n}" if prefix else str(n)
 
 def parse_date(s):
-    s = s.strip()
-    # Normalize segments: "1-6-2026" or " 6-06-2026" → "01-06-2026"
-    import re
-    m = re.match(r'^(\s*\d{1,2})\s*[-/]\s*(\s*\d{1,2})\s*[-/]\s*(\d{2,4})\s*$', s)
-    if m:
-        d,mo,y = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
-        if len(y)==2: y="20"+y
-        s = f"{d.zfill(2)}-{mo.zfill(2)}-{y}"
     for fmt in ["%d-%m-%Y","%Y-%m-%d","%d/%m/%Y"]:
         try: return datetime.strptime(s,fmt).strftime("%Y-%m-%d")
         except: pass
