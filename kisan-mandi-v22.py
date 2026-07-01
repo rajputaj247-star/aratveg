@@ -659,7 +659,20 @@ def attach_date_segments(e):
         e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
     def _on_focus_out(ev):
-        _normalize_seg()
+        # Zero-pad every segment that has a space (single digit entered)
+        text = e.get()
+        if len(text) < 10: return
+        new_text = text
+        for s,en in SEGS:
+            seg_len = en - s
+            raw = new_text[s:en]
+            if ' ' in raw:
+                new_text = new_text[:s] + raw.strip().zfill(seg_len) + new_text[en:]
+        if new_text != text:
+            was_state = e.cget('state')
+            if was_state == 'readonly': e.config(state='normal')
+            e.delete(0, 'end'); e.insert(0, new_text)
+            if was_state == 'readonly': e.config(state='readonly')
 
     def _on_focus(ev):
         e.after(10, lambda *_: _select(0))
