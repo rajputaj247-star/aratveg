@@ -297,14 +297,6 @@ def next_no(table, col, prefix=""):
     return f"{prefix}{n}" if prefix else str(n)
 
 def parse_date(s):
-    s = s.strip()
-    # Normalize segments: "1-6-2026" or " 6-06-2026" → "01-06-2026"
-    import re
-    m = re.match(r'^(\s*\d{1,2})\s*[-/]\s*(\s*\d{1,2})\s*[-/]\s*(\d{2,4})\s*$', s)
-    if m:
-        d,mo,y = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
-        if len(y)==2: y="20"+y
-        s = f"{d.zfill(2)}-{mo.zfill(2)}-{y}"
     for fmt in ["%d-%m-%Y","%Y-%m-%d","%d/%m/%Y"]:
         try: return datetime.strptime(s,fmt).strftime("%Y-%m-%d")
         except: pass
@@ -666,25 +658,8 @@ def attach_date_segments(e):
         s,en = SEGS[seg[0]]
         e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
-    def _normalize_all():
-        """Zero-pad all segments on focus out."""
-        text = e.get()
-        if len(text) < 10: return
-        new_text = text
-        for i,(s,en) in enumerate(SEGS):
-            seg_len = en - s
-            raw = new_text[s:en]
-            stripped = raw.strip()
-            if stripped and len(stripped) < seg_len:
-                new_text = new_text[:s] + stripped.zfill(seg_len) + new_text[en:]
-        if new_text != text:
-            was_state = e.cget('state')
-            if was_state == 'readonly': e.config(state='normal')
-            e.delete(0, 'end'); e.insert(0, new_text)
-            if was_state == 'readonly': e.config(state='readonly')
-
     def _on_focus_out(ev):
-        _normalize_all()
+        _normalize_seg()
 
     def _on_focus(ev):
         e.after(10, lambda *_: _select(0))
