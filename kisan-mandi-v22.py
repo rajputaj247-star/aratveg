@@ -264,6 +264,16 @@ def init_db():
     c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
     c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
     c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M1\',\'.\',\'Merchant\')")
+    # Indexes for performance
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_date     ON kisan_bills(trn_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_kisan    ON kisan_bills(kisan_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_vyapari  ON kisan_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_date     ON vyapari_bills(bill_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_vyapari  ON vyapari_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_type ON parties(party_type)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_name ON parties(name)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kbb_bill    ON kisan_bill_bags(bill_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vbi_vbill   ON vyapari_bill_items(vbill_id)")
     conn.commit(); conn.close()
 
 def get_company():
@@ -648,8 +658,25 @@ def attach_date_segments(e):
         s,en = SEGS[seg[0]]
         e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
+    def _normalize_all():
+        """Zero-pad all segments on focus out."""
+        text = e.get()
+        if len(text) < 10: return
+        new_text = text
+        for i,(s,en) in enumerate(SEGS):
+            seg_len = en - s
+            raw = new_text[s:en]
+            stripped = raw.strip()
+            if stripped and len(stripped) < seg_len:
+                new_text = new_text[:s] + stripped.zfill(seg_len) + new_text[en:]
+        if new_text != text:
+            was_state = e.cget('state')
+            if was_state == 'readonly': e.config(state='normal')
+            e.delete(0, 'end'); e.insert(0, new_text)
+            if was_state == 'readonly': e.config(state='readonly')
+
     def _on_focus_out(ev):
-        _normalize_seg()
+        _normalize_all()
 
     def _on_focus(ev):
         e.after(10, lambda *_: _select(0))
