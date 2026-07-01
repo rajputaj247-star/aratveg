@@ -658,25 +658,8 @@ def attach_date_segments(e):
         s,en = SEGS[seg[0]]
         e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
 
-    def _normalize_all():
-        """Zero-pad all segments on focus out."""
-        text = e.get()
-        if len(text) < 10: return
-        new_text = text
-        for i,(s,en) in enumerate(SEGS):
-            seg_len = en - s
-            raw = new_text[s:en]
-            stripped = raw.strip()
-            if stripped and len(stripped) < seg_len:
-                new_text = new_text[:s] + stripped.zfill(seg_len) + new_text[en:]
-        if new_text != text:
-            was_state = e.cget('state')
-            if was_state == 'readonly': e.config(state='normal')
-            e.delete(0, 'end'); e.insert(0, new_text)
-            if was_state == 'readonly': e.config(state='readonly')
-
     def _on_focus_out(ev):
-        _normalize_all()
+        _normalize_seg()
 
     def _on_focus(ev):
         e.after(10, lambda *_: _select(0))
