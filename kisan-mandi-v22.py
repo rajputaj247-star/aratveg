@@ -264,6 +264,16 @@ def init_db():
     c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
     c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
     c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M1\',\'.\',\'Merchant\')")
+    # Indexes for performance
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_date     ON kisan_bills(trn_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_kisan    ON kisan_bills(kisan_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_vyapari  ON kisan_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_date     ON vyapari_bills(bill_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_vyapari  ON vyapari_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_type ON parties(party_type)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_name ON parties(name)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kbb_bill    ON kisan_bill_bags(bill_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vbi_vbill   ON vyapari_bill_items(vbill_id)")
     conn.commit(); conn.close()
 
 def get_company():
