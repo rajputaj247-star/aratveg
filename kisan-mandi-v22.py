@@ -755,6 +755,17 @@ def attach_date_segments(e):
                 buf[0] = ch
                 val = ch.rjust(seg_len, ' ')
         except: pass
+        # Auto-complete: if single digit can't start a valid 2-digit number, zero-pad and advance
+        # e.g. month "6" → max is 12, so 6*10=60 > 12 → must be "06", advance immediately
+        # e.g. day "4" → max is 31, so 4*10=40 > 31 → must be "04", advance immediately
+        auto_advance = False
+        if len(buf[0]) == 1 and seg_len == 2:
+            try:
+                if int(buf[0]) * 10 > MAXVALS[seg[0]]:
+                    val = '0' + buf[0]
+                    buf[0] = val
+                    auto_advance = True
+            except: pass
         text = e.get()
         if len(text)<10: text = date.today().strftime("%d-%m-%Y")
         new_text = text[:s] + val + text[en:]
@@ -762,7 +773,10 @@ def attach_date_segments(e):
         if was_state=='readonly': e.config(state='normal')
         e.delete(0,'end'); e.insert(0,new_text)
         if was_state=='readonly': e.config(state='readonly')
-        e.selection_range(s,en); e.icursor(s)
+        if auto_advance:
+            e.after(1, lambda *_: _select(seg[0]+1))
+        else:
+            e.selection_range(s,en); e.icursor(s)
         return 'break'
 
     e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
