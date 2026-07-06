@@ -785,7 +785,8 @@ def attach_date_segments(e):
 
     def _on_global_click(ev):
         if ev.widget is not e and e.focus_get() is e:
-            e.winfo_toplevel().focus_set()
+            _on_focus_out(ev)
+            e.selection_clear()
 
     e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
     e.bind('<FocusIn>',  _on_focus)
