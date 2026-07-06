@@ -4611,12 +4611,19 @@ class VyapariBill(Child):
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         net_bags = total_qty - given_bags
+        lines.append(f"Given Bags: {given_bags}")
+        # Blank line after Given Bags, before optional rows
+        if vardana or mandi_tax or other_chg or jaali_amt or less_amt:
+            lines.append("")
         if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
         if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
         if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
-        if less_amt:  lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
-        lines.append(f"Given Bags: {given_bags}")
+        # Less Amt with blank lines above and below, then separator
+        if less_amt:
+            lines.append("")
+            lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
+            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(net_amt)}.00", bold=True))
         lines.append(SEP2)
@@ -4796,12 +4803,17 @@ class VyapariBill(Child):
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
+        lines.append(f"Given Bags: {given_bags}")
+        if vardana or mandi_tax or other_chg or jaali_amt or less_amt:
+            lines.append("")
         if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
         if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
         if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
-        if less_amt:  lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
-        lines.append(f"Given Bags: {given_bags}")
+        if less_amt:
+            lines.append("")
+            lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
+            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(float(net_amt or 0))}.00", bold=True))
         lines.append(SEP2)
