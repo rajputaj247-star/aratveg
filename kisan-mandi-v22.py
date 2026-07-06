@@ -4795,7 +4795,10 @@ class VyapariBill(Child):
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
-        _now_time = b["saved_time"] if b["saved_time"] else ""
+        _conn2 = get_db()
+        _st_row = _conn2.execute("SELECT saved_time FROM vyapari_bills WHERE id=?", (self.current_id,)).fetchone() if self.current_id else None
+        _conn2.close()
+        _now_time = (_st_row["saved_time"] if _st_row and _st_row["saved_time"] else "")
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
