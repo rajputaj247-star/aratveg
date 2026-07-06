@@ -738,7 +738,7 @@ def attach_date_segments(e):
         _step(-1); return 'break'
 
     def _on_key(ev):
-        if ev.keysym in ('Tab', 'ISO_Left_Tab'): return  # let Tab bindings handle it
+        if ev.keysym in ('Tab', 'ISO_Left_Tab'): _normalize_seg(); return  # normalize then let Tab propagate
         ch = ev.char
         if not ch or not ch.isdigit(): return 'break'
         s,en = SEGS[seg[0]]
@@ -792,6 +792,7 @@ def attach_date_segments(e):
     e.bind('<Up>',       _on_up)
     e.bind('<Down>',     _on_down)
     e.bind('<KeyPress>', _on_key, add=True)
+    e.bind('<Return>',   lambda ev: _on_focus_out(ev), add=True)
 
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
     return tk.Button(parent, text=text, command=cmd, width=w,
