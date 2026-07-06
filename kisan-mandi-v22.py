@@ -2326,7 +2326,7 @@ class KisanBill(Child):
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
-        self._saved_time_lbl=tk.Label(top,text="",bg=KL,fg="#1565C0",font=("Tahoma",8,"bold","italic"))
+        self._saved_time_lbl=tk.Label(top,text="",bg=KL,fg="#C0000C",font=("Tahoma",8,"bold","italic"))
         self._saved_time_lbl.grid(row=0,column=6,sticky="w",padx=(12,2))
         try: self.item_cb.tk.call(str(self.item_cb) + ".entry", "configure", "-insertwidth", "0")
         except: pass
@@ -3831,7 +3831,7 @@ class VyapariBill(Child):
         lbl(top,"Bill Date",font=("Tahoma",10)).grid(row=0,column=2,sticky="e",padx=3)
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
-        self._saved_time_lbl=tk.Label(top,text="",bg=BG,fg="#1565C0",font=("Tahoma",8,"bold","italic"))
+        self._saved_time_lbl=tk.Label(top,text="",bg=BG,fg="#C0000C",font=("Tahoma",8,"bold","italic"))
         self._saved_time_lbl.grid(row=0,column=4,sticky="w",padx=(12,2))
         attach_date_segments(self._bill_date_entry)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date, add=True)
