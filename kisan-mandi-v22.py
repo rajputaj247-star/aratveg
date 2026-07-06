@@ -783,6 +783,10 @@ def attach_date_segments(e):
             e.selection_range(s,en); e.icursor(s)
         return 'break'
 
+    def _on_global_click(ev):
+        if ev.widget is not e and e.focus_get() is e:
+            e.winfo_toplevel().focus_set()
+
     e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
     e.bind('<FocusIn>',  _on_focus)
     e.bind('<FocusOut>', _on_focus_out)
@@ -793,6 +797,7 @@ def attach_date_segments(e):
     e.bind('<Down>',     _on_down)
     e.bind('<KeyPress>', _on_key, add=True)
     e.bind('<Return>',   lambda ev: _on_focus_out(ev), add=True)
+    e.winfo_toplevel().bind('<Button-1>', _on_global_click, add=True)
 
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
     return tk.Button(parent, text=text, command=cmd, width=w,
