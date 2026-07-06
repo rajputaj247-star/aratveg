@@ -4338,34 +4338,43 @@ class VyapariBill(Child):
         conn=get_db()
         try:
             bill_no=self.v["bill_no"].get()
-            cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
-                total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
-                cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by,saved_time)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (bill_no,td,vc,
-                 self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
-                 self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
-                 self.v["net_wg"].get() or 0,self.v["net_fact"].get() or 105,
-                 self.v["amount"].get() or 0,self.v["cc_amt_pct"].get() or 5,
-                 self.v["cc_amt"].get() or 0,self.v["cl_amt_pct"].get() or 5,
-                 self.v["cl_amt"].get() or 0,self.cl_by_net.get(),
-                 self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
-                 self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
-                 self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
-                 self.v["jaali_amt"].get() or 0,self.master.current_user,_vb_saved_time))
-            vbid=cur.lastrowid
+            vals=(td,vc,
+                  self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
+                  self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
+                  self.v["net_wg"].get() or 0,self.v["net_fact"].get() or 105,
+                  self.v["amount"].get() or 0,self.v["cc_amt_pct"].get() or 5,
+                  self.v["cc_amt"].get() or 0,self.v["cl_amt_pct"].get() or 5,
+                  self.v["cl_amt"].get() or 0,self.cl_by_net.get(),
+                  self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
+                  self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
+                  self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
+                  self.v["jaali_amt"].get() or 0,_vb_saved_time)
+            if self.current_id:
+                conn.execute("""UPDATE vyapari_bills SET bill_date=?,vyapari_code=?,
+                    total_bags=?,bags_return=?,net_bags=?,total_wg=?,net_wg=?,net_fact=?,amount=?,
+                    cc_amt_pct=?,cc_amt=?,cl_amt_pct=?,cl_amt=?,cl_by_net=?,vardana=?,mandi_tax=?,
+                    other_charges=?,total_amt=?,less_amt=?,net_amt=?,narration=?,jaali_amt=?,saved_time=?
+                    WHERE id=?""", vals+(self.current_id,))
+                conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(self.current_id,))
+                vbid=self.current_id
+            else:
+                cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
+                    total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
+                    cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
+                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by,saved_time)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (bill_no,)+vals+(self.master.current_user,))
+                vbid=cur.lastrowid
+                self.current_id=vbid
             for b in self.linked_bills:
                 conn.execute("INSERT INTO vyapari_bill_items (vbill_id,kisan_bill_id,ch_no,k_trn_no,qty_bags,total_wg,amt) VALUES (?,?,?,?,?,?,?)",
                              (vbid,b.get("id"),b.get("ch_no",""),b.get("trn_no",""),b.get("qty_bags",0),b.get("total_wg",0),b.get("amt",0)))
             conn.commit()
-            saved_id=vbid
             do_print=messagebox.askyesno("Saved",
                 f"Vyapari Bill {bill_no} saved!\nNet Amount: Rs.{net:.0f}\n\nDo you want to print the bill?",
                 parent=self)
             if do_print:
-                self.current_id=saved_id
-                bill_text=self._build_bill_text(saved_id)
+                bill_text=self._build_bill_text(vbid)
                 if bill_text:
                     _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
             self._new()
