@@ -2326,6 +2326,8 @@ class KisanBill(Child):
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
         self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
+        self._saved_time_lbl=tk.Label(top,text="",bg=KL,fg="#1565C0",font=("Tahoma",8,"italic"))
+        self._saved_time_lbl.grid(row=0,column=6,sticky="w",padx=(10,2))
         try: self.item_cb.tk.call(str(self.item_cb) + ".entry", "configure", "-insertwidth", "0")
         except: pass
         self.item_cb.bind("<Button-1>", lambda e: self.item_cb.event_generate('<Down>'))
@@ -3082,6 +3084,7 @@ class KisanBill(Child):
         self.cl_by_net.set(0); self.bags_lbl.config(text="-"); self.weight_lbl.config(text="-")
         self.sr_lbl.config(text="01")
         self.current_id=None
+        if hasattr(self,'_saved_time_lbl'): self._saved_time_lbl.config(text="")
         # Unlock all fields for new entry
         if hasattr(self,'_input_widgets'):
             for w in self._input_widgets:
@@ -3299,6 +3302,9 @@ class KisanBill(Child):
         self._calc()
         self._loading = False
         self._set_view_mode()
+        if hasattr(self,'_saved_time_lbl'):
+            st=b["saved_time"] or ""
+            self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _get_bill_data(self):
         comp=get_company()
@@ -3665,8 +3671,8 @@ class SearchKisanBill(tk.Toplevel):
                   relief="flat",bd=0,cursor="hand2",padx=4,pady=1).pack(side="left",padx=4)
         btn(ff,"Print Selected",self._print_selected,w=13).pack(side="left",padx=4)
         btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
-        cols=("Trn No","Date","Time","Kisan","Vyapari","Bags Qty","Rate","Net Wt","Net Amt")
-        wids={"Trn No":72,"Date":85,"Time":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Rate":70,"Net Wt":70,"Net Amt":75}
+        cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Rate","Net Wt","Net Amt")
+        wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Rate":70,"Net Wt":70,"Net Amt":75}
         self.tbl=Table(self,cols,wids,height=14,multiselect=True); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_double(lambda e:self._edit_selected())
         self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
@@ -3675,19 +3681,19 @@ class SearchKisanBill(tk.Toplevel):
     def _load(self,all_dates=False):
         conn=get_db()
         if all_dates:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,kb.saved_time,p1.name as kname,p2.name as vname,
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
                 kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,kb.saved_time,p1.name as kname,p2.name as vname,
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
                 kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.trn_date=?
                 ORDER BY kb.id DESC""",(parse_date(self.dv.get()),)).fetchall()
         conn.close()
         def fn(v): v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["saved_time"] or "",r["kname"],r["vname"],
+        self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
             r["total_bags"] or 0, fn(r['rate'] or 0), fn(r['net_wg']), str(int(round(float(r['net_amt'] or 0))))) for r in rows])
         self._rows=rows
 
@@ -3827,6 +3833,8 @@ class VyapariBill(Child):
         lbl(top,"Bill Date",font=("Tahoma",10)).grid(row=0,column=2,sticky="e",padx=3)
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
+        self._saved_time_lbl=tk.Label(top,text="",bg=BG,fg="#1565C0",font=("Tahoma",8,"italic"))
+        self._saved_time_lbl.grid(row=0,column=4,sticky="w",padx=(12,2))
         attach_date_segments(self._bill_date_entry)
         self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date, add=True)
         self._bill_date_entry.bind("<Return>", lambda e: (self._refresh_vyapari_by_date(), self.vcb.focus()))
@@ -4256,6 +4264,7 @@ class VyapariBill(Child):
         self.v["cc_amt_pct"].set(_fmt_init(self.cc_pct)); self.v["cl_amt_pct"].set(_fmt_init(self.cl_rate))
         self.v["vardana_rate"].set("0")
         self.cl_by_net.set(0); self.current_id=None
+        if hasattr(self,'_saved_time_lbl'): self._saved_time_lbl.config(text="")
         self._refresh_vyapari_by_date()
         self.kdetail_tbl.load([]); self.bags_sum_tbl.load([])
         self.vardana_lbl.config(text="VARDANA AMT. : 0")
@@ -4406,6 +4415,9 @@ class VyapariBill(Child):
         self._refresh_kbill_table(); self._refresh_right_panel()
         self._loading = False
         self._set_view_mode()
+        if hasattr(self,'_saved_time_lbl'):
+            st=b["saved_time"] or ""
+            self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _search(self):
         if hasattr(self,"_search_win") and self._search_win.winfo_exists():
@@ -4431,8 +4443,8 @@ class VyapariBill(Child):
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
         attach_date_segments(de)
-        cols=("Sr","Bill No","Date","Time","Vyapari","Net Bags","Total Wg","Net Amt")
-        wids={"Sr":36,"Bill No":80,"Date":85,"Time":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
+        cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
+        wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
 
@@ -4442,15 +4454,15 @@ class VyapariBill(Child):
             try: parsed=parse_date(date_str)
             except: parsed=None
             if not all_dates and parsed:
-                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,vb.saved_time,p.name,vb.net_bags,vb.total_wg,vb.net_amt
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     WHERE vb.bill_date=? ORDER BY vb.id DESC""",(parsed,)).fetchall()
             else:
-                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,vb.saved_time,p.name,vb.net_bags,vb.total_wg,vb.net_amt
+                rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     ORDER BY vb.id DESC LIMIT 500""").fetchall()
             conn.close()
-            tbl.load([(i+1, r["bill_no"], fmt_date(r["bill_date"]), r["saved_time"] or "", r["name"],
+            tbl.load([(i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                        r["net_bags"] or 0, f"{r['total_wg']:.0f}", f"{r['net_amt']:.0f}")
                       for i,r in enumerate(rows)])
             rows_cache[0]=rows
