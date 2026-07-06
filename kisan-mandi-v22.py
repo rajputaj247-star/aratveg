@@ -2589,7 +2589,6 @@ class KisanBill(Child):
                 _vyapari_select_value(self.vyapari_drop.get(idx))
             return "break"
         self.vyapari_drop.bind("<Button-1>",_vyapari_drop_click)
-        self.vyapari_drop.bind("<ButtonRelease-1>",_vyapari_drop_click)
         self.vyapari_drop.bind("<Return>",lambda e:(
             _vyapari_select_value(self.vyapari_drop.get(self.vyapari_drop.curselection()[0]))
             if self.vyapari_drop.curselection() else None,"break")[-1])
