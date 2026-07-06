@@ -253,6 +253,10 @@ def init_db():
     except: pass
     try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cl_rate REAL DEFAULT 10.0")
     except: pass
+    try: c.execute("ALTER TABLE kisan_bills ADD COLUMN saved_time TEXT DEFAULT ''")
+    except: pass
+    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN saved_time TEXT DEFAULT ''")
+    except: pass
     c.execute("INSERT OR IGNORE INTO company (id,name,address,city,state,phone,mobile,gst_no,commission_pct,cl_rate,net_fact,year_name,vyapari_cc_pct,vyapari_cl_rate) VALUES (1,?,'Etah Mandi','Etah','Uttar Pradesh','','','',1.0,11.0,105.0,'2025-26',5.0,10.0)",
               (COMP_NAME,))
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG001\',\'Farmers Group\')")
@@ -3133,6 +3137,9 @@ class KisanBill(Child):
         if not (SESSION_DATE_FROM <= td <= SESSION_DATE_TO):
             messagebox.showerror("Invalid Date","Invalid Date, Contact The Administration , Session Expired",parent=self)
             return
+        from datetime import datetime as _dt
+        _saved_time = _dt.now().strftime("%I:%M:%S %p")
+        self._last_saved_time = _saved_time
         conn=get_db()
         try:
             trn_no=self.v["trn_no"].get()
@@ -3140,20 +3147,20 @@ class KisanBill(Child):
                 conn.execute("""UPDATE kisan_bills SET trn_date=?,kisan_code=?,vyapari_code=?,item_code=?,
                     rate=?,total_bags=?,total_weight=?,less_wg=?,total_wg=?,net_fact=?,net_wg=?,
                     cc_pct=?,cl_rate=?,cc_cl=?,amount=?,t_amount=?,old_bal=?,advance=?,
-                    kiraya=?,kiraya_rate=?,freight=?,net_amt=?,cl_by_net=? WHERE id=?""",
+                    kiraya=?,kiraya_rate=?,freight=?,net_amt=?,cl_by_net=?,saved_time=? WHERE id=?""",
                     (td,kc,vc,ic,rate,len(self.bag_rows),total_wt,less,tot_wg,nf,net_wg,
                      cc_pct,cl_r,cc_cl,amount,t_amount,old_bal,advance,kiraya,kr_rate,freight,net,
-                     self.cl_by_net.get(),self.current_id))
+                     self.cl_by_net.get(),_saved_time,self.current_id))
                 conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(self.current_id,))
                 bid=self.current_id
             else:
                 cur=conn.execute("""INSERT INTO kisan_bills (trn_no,trn_date,kisan_code,vyapari_code,item_code,
                     rate,total_bags,total_weight,less_wg,total_wg,net_fact,net_wg,cc_pct,cl_rate,cc_cl,
-                    amount,t_amount,old_bal,advance,kiraya,kiraya_rate,freight,net_amt,cl_by_net,created_by)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    amount,t_amount,old_bal,advance,kiraya,kiraya_rate,freight,net_amt,cl_by_net,created_by,saved_time)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (trn_no,td,kc,vc,ic,rate,len(self.bag_rows),total_wt,less,tot_wg,nf,net_wg,
                      cc_pct,cl_r,cc_cl,amount,t_amount,old_bal,advance,kiraya,kr_rate,freight,net,
-                     self.cl_by_net.get(),self.master.current_user))
+                     self.cl_by_net.get(),self.master.current_user,_saved_time))
                 bid=cur.lastrowid; self.current_id=bid
             for br in self.bag_rows:
                 conn.execute("INSERT INTO kisan_bill_bags (bill_id,bag_type,qty,bag_rate) VALUES (?,?,?,?)",
@@ -3202,8 +3209,7 @@ class KisanBill(Child):
             s=prefix+(val if isinstance(val,str) else fmt_n(val))
             lbl_w=max(len(label),9); val_w=W-lbl_w-2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
-        from datetime import datetime as _dt
-        _now=_dt.now().strftime("%I:%M %p")
+        _now=b["saved_time"] if b["saved_time"] else ""
         total_bags=len(bags); total_wt=sum(float(r["qty"] or 0) for r in bags)
         net_wg=float(b["net_wg"] or 0); rate=float(b["rate"] or 0)
         amount=float(b["amount"] or 0); cc_cl=float(b["cc_cl"] or 0)
@@ -3452,11 +3458,10 @@ class KisanBill(Child):
             val_w = W - lbl_w - 2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _saved_time_ui = getattr(self, "_last_saved_time", "")
         lines = []
         lines.append(SEP)
-        lines.append(f"Date    : {trn_date}  |  {_now_time}")
+        lines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
         lines.append(f"Bill No.: {trn_no}")
         lines.append(f"Kisan   : {kname_clean}")
         lines.append(f"Item    : {item_name}")
@@ -4314,14 +4319,16 @@ class VyapariBill(Child):
             net=float(self.v["net_amt"].get() or 0)
             td=parse_date(self.v["bill_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
+        from datetime import datetime as _dt
+        _vb_saved_time = _dt.now().strftime("%I:%M:%S %p")
         conn=get_db()
         try:
             bill_no=self.v["bill_no"].get()
             cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
                 total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
                 cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by,saved_time)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (bill_no,td,vc,
                  self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
                  self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
@@ -4332,7 +4339,7 @@ class VyapariBill(Child):
                  self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
                  self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
                  self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
-                 self.v["jaali_amt"].get() or 0,self.master.current_user))
+                 self.v["jaali_amt"].get() or 0,self.master.current_user,_vb_saved_time))
             vbid=cur.lastrowid
             for b in self.linked_bills:
                 conn.execute("INSERT INTO vyapari_bill_items (vbill_id,kisan_bill_id,ch_no,k_trn_no,qty_bags,total_wg,amt) VALUES (?,?,?,?,?,?,?)",
@@ -4590,8 +4597,7 @@ class VyapariBill(Child):
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _now_time = b["saved_time"] if b["saved_time"] else ""
         lines=[]
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
@@ -4787,8 +4793,7 @@ class VyapariBill(Child):
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _now_time = b["saved_time"] if b["saved_time"] else ""
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
