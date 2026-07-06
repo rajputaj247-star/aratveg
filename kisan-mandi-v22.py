@@ -3502,7 +3502,7 @@ class KisanBill(Child):
         tlines.append(SEP)
         tlines.append(f"Trn. No.: {trn_no}")
         tlines.append(f"Kisan   : {kname_clean}")
-        tlines.append(f"Date    : {trn_date}  |  {_now_time}")
+        tlines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
         tlines.append(SEP)
         if self.bag_rows:
             tlines.append(f"{'Sr':^4}{'':>{W - 4 - WT_COL}}{'Weight':>{WT_COL}}")
