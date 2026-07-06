@@ -3035,9 +3035,9 @@ class KisanBill(Child):
             amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; self.v["amount"].set(fmtv(amount))
             cc_pct=float(self.v["cc_pct"].get() or 0)
             cl_r=float(self.v["cl_rate"].get() or 0)
-            # CL calculated on WEIGHT (total_wt), not net_wg
             cc=round(amount*cc_pct/100,2)
-            cl=round(tot_wg*cl_r/100,2)
+            cl_base=net_wg if self.cl_by_net.get() else tot_wg
+            cl=round(cl_base*cl_r/100,2)
             # Save cc_pct and cl_rate persistently (change 11)
             self.cc_pct=cc_pct; self.cl_rate=cl_r
             cc_cl=round(cc+cl,2); self.v["cc_cl"].set(fmtv(cc_cl) if cc_cl else "")
@@ -3125,7 +3125,8 @@ class KisanBill(Child):
             nf=float(self.v["net_fact"].get() or 100); net_wg=(int(tot_wg*100/nf*1000)/1000) if nf else 0
             cc_pct=float(self.v["cc_pct"].get() or 0); cl_r=float(self.v["cl_rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
-            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2); cl=round(tot_wg*cl_r/100,2)
+            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2)
+            cl_base=net_wg if self.cl_by_net.get() else tot_wg; cl=round(cl_base*cl_r/100,2)
             cc_cl=round(cc+cl,2); t_amount=round(amount-cc_cl,2)
             old_bal=float(self.v["old_bal"].get() or 0); advance=float(self.v["advance"].get() or 0)
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
@@ -4058,9 +4059,9 @@ class VyapariBill(Child):
             cc_pct=float(self.v["cc_amt_pct"].get() or 0)
             cl_pct=float(self.v["cl_amt_pct"].get() or 0)
             self.cc_pct=cc_pct; self.cl_rate=cl_pct
-            # Vyapari: CC = 5% of amount; CL = 10 Rs per 100 kg on total_wg (added weight, no net_fact)
             cc=round(amount*cc_pct/100,2)
-            cl=round(total_wg*cl_pct/100,2)  # uses total_wg (not net_wg)
+            cl_base=net_wg if self.cl_by_net.get() else total_wg
+            cl=round(cl_base*cl_pct/100,2)
             self.v["cc_amt"].set(fn(cc)); self.v["cl_amt"].set(fn(cl))
             # Vardana = NET BAGS * Bag_Rate (auto from kisan bill bags; fallback to manual rate)
             net_bags_val=total_bags-br
