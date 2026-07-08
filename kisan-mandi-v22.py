@@ -4362,7 +4362,7 @@ class VyapariBill(Child):
                 cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
                     total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
                     cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by,saved_time)
+                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,saved_time,created_by)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (bill_no,)+vals+(self.master.current_user,))
                 vbid=cur.lastrowid
