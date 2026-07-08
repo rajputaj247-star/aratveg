@@ -4654,11 +4654,9 @@ class VyapariBill(Child):
         if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
         if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
         if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
-        # Less Amt with blank lines above and below, then separator
         if less_amt:
             lines.append("")
             lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
-            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(net_amt)}.00", bold=True))
         lines.append(SEP2)
