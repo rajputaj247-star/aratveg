@@ -3518,6 +3518,7 @@ class KisanBill(Child):
             tlines.append(SEP)
             for i, r in enumerate(self.bag_rows):
                 tlines.append(f"{i+1:^4}{'':>{W - 4 - WT_COL}}{_wt(r['qty']):>{WT_COL}}")
+                tlines.append("")
             tlines.append(SEP)
             tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt):>{WT_COL}}")
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
