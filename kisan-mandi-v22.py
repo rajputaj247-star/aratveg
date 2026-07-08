@@ -3146,8 +3146,6 @@ class KisanBill(Child):
             messagebox.showerror("Invalid Date","Invalid Date, Contact The Administration , Session Expired",parent=self)
             return
         from datetime import datetime as _dt
-        _saved_time = _dt.now().strftime("%I:%M:%S %p")
-        self._last_saved_time = _saved_time
         conn=get_db()
         try:
             trn_no=self.v["trn_no"].get()
@@ -3155,13 +3153,15 @@ class KisanBill(Child):
                 conn.execute("""UPDATE kisan_bills SET trn_date=?,kisan_code=?,vyapari_code=?,item_code=?,
                     rate=?,total_bags=?,total_weight=?,less_wg=?,total_wg=?,net_fact=?,net_wg=?,
                     cc_pct=?,cl_rate=?,cc_cl=?,amount=?,t_amount=?,old_bal=?,advance=?,
-                    kiraya=?,kiraya_rate=?,freight=?,net_amt=?,cl_by_net=?,saved_time=? WHERE id=?""",
+                    kiraya=?,kiraya_rate=?,freight=?,net_amt=?,cl_by_net=? WHERE id=?""",
                     (td,kc,vc,ic,rate,len(self.bag_rows),total_wt,less,tot_wg,nf,net_wg,
                      cc_pct,cl_r,cc_cl,amount,t_amount,old_bal,advance,kiraya,kr_rate,freight,net,
-                     self.cl_by_net.get(),_saved_time,self.current_id))
+                     self.cl_by_net.get(),self.current_id))
                 conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(self.current_id,))
                 bid=self.current_id
             else:
+                _saved_time = _dt.now().strftime("%I:%M:%S %p")
+                self._last_saved_time = _saved_time
                 cur=conn.execute("""INSERT INTO kisan_bills (trn_no,trn_date,kisan_code,vyapari_code,item_code,
                     rate,total_bags,total_weight,less_wg,total_wg,net_fact,net_wg,cc_pct,cl_rate,cc_cl,
                     amount,t_amount,old_bal,advance,kiraya,kiraya_rate,freight,net_amt,cl_by_net,created_by,saved_time)
@@ -3302,6 +3302,7 @@ class KisanBill(Child):
         self._set_view_mode()
         if hasattr(self,'_saved_time_lbl'):
             st=b["saved_time"] or ""
+            self._last_saved_time = st
             self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _get_bill_data(self):
@@ -4335,7 +4336,6 @@ class VyapariBill(Child):
             td=parse_date(self.v["bill_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
         from datetime import datetime as _dt
-        _vb_saved_time = _dt.now().strftime("%I:%M:%S %p")
         conn=get_db()
         try:
             bill_no=self.v["bill_no"].get()
@@ -4349,22 +4349,23 @@ class VyapariBill(Child):
                   self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
                   self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
                   self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
-                  self.v["jaali_amt"].get() or 0,_vb_saved_time)
+                  self.v["jaali_amt"].get() or 0)
             if self.current_id:
                 conn.execute("""UPDATE vyapari_bills SET bill_date=?,vyapari_code=?,
                     total_bags=?,bags_return=?,net_bags=?,total_wg=?,net_wg=?,net_fact=?,amount=?,
                     cc_amt_pct=?,cc_amt=?,cl_amt_pct=?,cl_amt=?,cl_by_net=?,vardana=?,mandi_tax=?,
-                    other_charges=?,total_amt=?,less_amt=?,net_amt=?,narration=?,jaali_amt=?,saved_time=?
+                    other_charges=?,total_amt=?,less_amt=?,net_amt=?,narration=?,jaali_amt=?
                     WHERE id=?""", vals+(self.current_id,))
                 conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(self.current_id,))
                 vbid=self.current_id
             else:
+                _vb_saved_time = _dt.now().strftime("%I:%M:%S %p")
                 cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
                     total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
                     cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by,saved_time)
+                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,saved_time,created_by)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (bill_no,)+vals+(self.master.current_user,))
+                    (bill_no,)+vals+(_vb_saved_time,self.master.current_user,))
                 vbid=cur.lastrowid
                 self.current_id=vbid
             for b in self.linked_bills:
@@ -4425,6 +4426,7 @@ class VyapariBill(Child):
         self._set_view_mode()
         if hasattr(self,'_saved_time_lbl'):
             st=b["saved_time"] or ""
+            self._vb_original_saved_time = st
             self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _search(self):
