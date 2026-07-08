@@ -4848,7 +4848,6 @@ class VyapariBill(Child):
         if less_amt:
             lines.append("")
             lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
-            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(float(net_amt or 0))}.00", bold=True))
         lines.append(SEP2)
