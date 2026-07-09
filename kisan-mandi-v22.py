@@ -3510,13 +3510,13 @@ class KisanBill(Child):
         WT_COL = 12  # weight value right-aligned in this column
         tlines = []
         tlines.append(SEP)
+        tlines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
+        tlines.append("")
         tlines.append(f"Trn. No.: {trn_no}")
         tlines.append("")
         tlines.append(f"Kisan   : {kname_clean}")
         tlines.append("")
         tlines.append(f"Item    : {item_name}")
-        tlines.append("")
-        tlines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
         tlines.append("")
         tlines.append(SEP)
         if self.bag_rows:
