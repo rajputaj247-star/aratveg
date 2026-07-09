@@ -3530,7 +3530,6 @@ class KisanBill(Child):
             tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt):>{WT_COL}}")
             tlines.append("")
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
-        tlines.append("")
         tlines.append(SEP2)
         tlines.append("")
         return "\n".join(INDENT + l for l in tlines)
