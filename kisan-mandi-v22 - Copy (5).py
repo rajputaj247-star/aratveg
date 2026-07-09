@@ -1,5 +1,5 @@
 """
-AMARJEET TRADING CO. ETAH MANDI
+AMARJEET TRADING COMPANY
 Mandi Management System v3.0
 Developed by: Aniwyte Software Solutions
 Login: admin / 123
@@ -22,7 +22,88 @@ elif '__compiled__' in dir():
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH   = os.path.join(BASE_DIR, "mandi_data.db")
-ICON_PATH = os.path.join(BASE_DIR, "garlic.png")
+ICON_PATH    = os.path.join(BASE_DIR, "garlic.png")
+LICENSE_PATH = os.path.join(BASE_DIR, "license.dat")
+_MASTER_HASH = "90f93399b92aba27334fb6144e40c92dc508a186888740a2e95ef0db8d790ea1"
+
+def _hw_id():
+    import uuid, platform
+    mac = hex(uuid.getnode())[2:].upper()
+    cpu = platform.processor() or platform.machine()
+    raw = f"{mac}::{cpu}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def _master_ok(pw):
+    return hashlib.sha256(pw.encode()).hexdigest() == _MASTER_HASH
+
+def _check_license():
+    """Returns True if app is licensed for this PC, False otherwise."""
+    if not os.path.exists(LICENSE_PATH):
+        return False
+    try:
+        with open(LICENSE_PATH, "r") as f:
+            stored = f.read().strip()
+        return stored == _hw_id()
+    except:
+        return False
+
+def _activate():
+    """Write license.dat for current PC."""
+    with open(LICENSE_PATH, "w") as f:
+        f.write(_hw_id())
+
+def _show_activation_dialog():
+    """Show master password dialog. Returns True if activated."""
+    root = tk.Tk(); root.withdraw()
+    try:
+        dlg = tk.Toplevel(root)
+        dlg.title("Activation Required")
+        dlg.configure(bg=BG)
+        dlg.resizable(False, False)
+        def _on_close():
+            dlg.destroy(); root.destroy()
+        dlg.protocol("WM_DELETE_WINDOW", _on_close)
+        result = [False]
+
+        tk.Label(dlg, text="Software Activation", bg=BG, fg=BLUE,
+                 font=("Tahoma", 12, "bold")).pack(pady=(18, 4))
+        tk.Label(dlg, text="This software is not activated on this PC.\nEnter master password to activate.",
+                 bg=BG, fg=LBL, font=FN, justify="center").pack(pady=(0, 12))
+        pv = tk.StringVar()
+        pe = tk.Entry(dlg, textvariable=pv, show="*", width=24, font=FN,
+                      relief="sunken", bd=1)
+        pe.pack(padx=24, pady=(0, 4))
+        err = tk.Label(dlg, text="", bg=BG, fg="#e53935", font=FN)
+        err.pack()
+
+        def _try():
+            if _master_ok(pv.get()):
+                _activate()
+                result[0] = True
+                dlg.destroy()
+                root.destroy()
+            else:
+                err.config(text="Wrong password. Try again.")
+                pv.set("")
+                pe.focus()
+
+        pe.bind("<Return>", lambda e: _try())
+        tk.Button(dlg, text="Activate", command=_try, bg=BLUE, fg=WHITE,
+                  font=FN_B, relief="flat", padx=12, pady=4,
+                  cursor="hand2").pack(pady=(8, 18))
+
+        def _centre():
+            dlg.update_idletasks()
+            w, h = dlg.winfo_width(), dlg.winfo_height()
+            sw, sh = dlg.winfo_screenwidth(), dlg.winfo_screenheight()
+            dlg.geometry(f"+{(sw-w)//2}+{(sh-h)//2}")
+            dlg.lift(); dlg.focus_force(); dlg.grab_set(); pe.focus()
+        dlg.after(10, _centre)
+        root.mainloop()
+        return result[0]
+    except:
+        root.destroy()
+        return False
 
 def _set_app_icon(win):
     """Set garlic.png as window icon (works on Windows & Linux)."""
@@ -51,46 +132,13 @@ FN_B  = ("Tahoma", 9,  "bold")
 FN_H  = ("Tahoma", 10, "bold")
 FN_T  = ("Tahoma", 12, "bold")
 
-COMP_NAME = "AMARJEET TRADING CO. ETAH MANDI"
+COMP_NAME = "AMARJEET TRADING COMPANY"
+
+# Session date limits — bills outside this range cannot be saved
+SESSION_DATE_FROM = "2026-04-01"
+SESSION_DATE_TO   = "2028-03-31"
 DEV_NAME  = "Aniwyte Software Solutions"
 
-PARTY_DATA = [
-    "P000003|Patiram","P000005|Ram Naresh","P000007|Pramod Kumar","P000009|Santosh",
-    "P000012|Horilal","P000014|Dorilal","P000016|Purushottam","P000018|Bahorilal",
-    "P000020|Bhup Singh","P000022|Rohan Singh","P000026|Peetam Singh","P000028|Pradeep Kumar",
-    "P000030|Khetrapal","P000032|Prashant","P000034|Kallu Singh","P000036|Bhure Khan",
-    "P000038|Radhey Shyam","P000040|Shyam","P000042|Rajkumar","P000044|Raju",
-    "P000046|Rajendra Singh","P000048|Rahishpal","P000050|Pyarelal","P000052|Rameswer",
-    "P000054|Ompal","P000057|Om Prakash","P000060|Prem Singh","P000062|Pravesh Kumar",
-    "P000064|Nemchandra","P000066|Kalactar Singh","P000068|Lokpal Singh","P000070|Lokendra Singh",
-    "P000073|Kunwarpal Singh","P000075|Pappu","P000077|Nanne","P000079|Room Singh",
-    "P000081|Yashpal Singh","P000083|Yogesh Kumar","P000085|Aman","P000087|Hem Singh",
-    "P000089|Haripal Singh","P000091|Pawan Kumar","P000093|Rameshwar Singh","P000095|Suresh Kumar",
-    "P000097|Omveer Singh","P000099|Dinesh Kumar","P000101|Mukesh Kumar","P000103|Rajesh Kumar",
-    "P000105|Sanjay Kumar","P000107|Anil Kumar","P000109|Rakesh Kumar","P000111|Vijay Kumar",
-    "P000113|Ashok Kumar","P000115|Manoj Kumar","P000117|Satish Kumar","P000119|Rampal Singh",
-    "P000121|Jagdish Singh","P000123|Bhagwan Singh","P000125|Chandra Pal","P000127|Ramveer Singh",
-    "P000130|Ashok Kumar","P000132|Raju Singh","P000134|Balram","P000136|Harichand",
-    "P000138|Shiv Kumar","P000140|Brij Mohan","P000142|Nathu Ram","P000144|Sohan Lal",
-    "P000146|Ramji Lal","P000148|Kallu Ram","P000150|Bhola Ram","P000153|Bheemsen",
-    "P000155|Phool Singh","P000157|Munnalal","P000159|Chhote Lal","P000162|Mannu",
-    "P000164|Birendra Singh","P000166|Suresh Kumar","P000168|Pushpendra","P000170|Jitendra",
-    "P000172|Devendra","P000175|Girvar Singh","P000177|Sankarpal","P000179|Shrichandra",
-    "P000181|Satiadev","P000183|Matadeen","P000185|Ramdularey","P000187|Naresh Kumar",
-    "P000189|Prem Sankar","P000191|Satiapal","P000193|Kishanpal","P000195|Lakahpati Singh",
-    "P000197|Dhan Singh","P000199|Brajesh Kumar","P000201|Mahindrapal","P000203|Ravendrapal",
-    "P000247|Babulal","P000261|Chandrashekhar","P000270|Kehar Singh","P000284|Jhanda Singh",
-    "P000338|Jagdish Kumar","P000343|Balmukund","P000403|Gyanendra Kumar","P000569|Rameshwar",
-    "P000689|Braj Bhushan","P000727|Haripal","P000731|Rampal","P000738|Mukesh Kumar",
-    "P000750|Rajveer Singh","P000764|Kamlesh Pal","P000770|Jagpal Singh","P000787|Satendra Kumar",
-    "P001600|Abdul Karim","P001602|Mohammad Ali","P001604|Ahmed Khan","P001606|Raju Khan",
-    "P001608|Salim Khan","P001610|Aslam Khan","P001646|SAVITA","P001648|SHAHBUDDEN",
-    "P001650|NASRUDDEN","P001652|Imran Khan","P001654|YASEEN",
-    "M000001|Chandrapal Vyapari","M000002|Govind Traders","M000003|Dayal Commission",
-    "M000004|Kumar Brothers","M000005|Sankar Agency","M000006|Shyam Traders",
-    "M000007|Mohan Commission","M000008|Niwas Merchant","M000009|Prakash Agency",
-    "M000010|Prasad Traders","M000011|Rajan Vyapari","M000012|Suresh Commission",
-]
 
 # ── DATABASE ───────────────────────────────────────────────────────
 def get_db():
@@ -114,7 +162,8 @@ def init_db():
         city TEXT DEFAULT \'\', state TEXT DEFAULT \'Uttar Pradesh\',
         phone TEXT DEFAULT \'\', mobile TEXT DEFAULT \'\', gst_no TEXT DEFAULT \'\',
         commission_pct REAL DEFAULT 1.0, cl_rate REAL DEFAULT 11.0,
-        net_fact REAL DEFAULT 105.0, year_name TEXT DEFAULT \'2025-26\');
+        net_fact REAL DEFAULT 105.0, year_name TEXT DEFAULT \'2025-26\',
+        vyapari_cc_pct REAL DEFAULT 5.0, vyapari_cl_rate REAL DEFAULT 10.0);
     CREATE TABLE IF NOT EXISTS party_groups (
         code TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS villages (
@@ -197,27 +246,38 @@ def init_db():
     """)
     c.execute("INSERT OR IGNORE INTO users VALUES (1,\'admin\',?,?,?,1)",
               (hash_pw("123"),"Administrator","admin"))
-    c.execute("INSERT OR IGNORE INTO company VALUES (1,?,\'Etah Mandi\',\'Etah\',\'Uttar Pradesh\',\'\',\'\',\'\',1.0,11.0,105.0,\'2025-26\')",
+    # Migrations — run BEFORE inserts so columns exist on old DBs
+    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
+    except: pass
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cc_pct REAL DEFAULT 5.0")
+    except: pass
+    try: c.execute("ALTER TABLE company ADD COLUMN vyapari_cl_rate REAL DEFAULT 10.0")
+    except: pass
+    try: c.execute("ALTER TABLE kisan_bills ADD COLUMN saved_time TEXT DEFAULT ''")
+    except: pass
+    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN saved_time TEXT DEFAULT ''")
+    except: pass
+    c.execute("INSERT OR IGNORE INTO company (id,name,address,city,state,phone,mobile,gst_no,commission_pct,cl_rate,net_fact,year_name,vyapari_cc_pct,vyapari_cl_rate) VALUES (1,?,'Etah Mandi','Etah','Uttar Pradesh','','','',1.0,11.0,105.0,'2025-26',5.0,10.0)",
               (COMP_NAME,))
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG001\',\'Farmers Group\')")
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG002\',\'Merchant Group\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG001\',\'Vegetables\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG002\',\'Spices\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'GARLIC\',\'Garlic (Lahsun)\',\'IG002\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'ONION\',\'Onion (Pyaz)\',\'IG001\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'POTATO\',\'Potato (Aloo)\',\'IG001\',\'KG\')")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'JUTE\',\'JUTE\',30)")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'CC\',\'CC\',20)")
-    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'PLASTIC\',\'PLASTIC\',15)")
-    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V001\',\'Local\',\'Etah\',\'\',\'\',0)")
-    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V000\',\'.\',\'\',\'\',\'\',0)")
-    for entry in PARTY_DATA:
-        code, name = entry.split("|",1)
-        ptype = "Merchant" if code.startswith("M") else "Farmer"
-        c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (?,?,?)",(code,name,ptype))
-    # Migration: add jaali_amt column if missing
-    try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN jaali_amt REAL DEFAULT 0")
-    except: pass
+    c.execute("INSERT OR IGNORE INTO items VALUES (\'I1\',\'.\',\'\',\'KG\')")
+    c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'B1\',\'VYAPARI\',0)")
+    c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
+    c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'M1\',\'.\',\'Merchant\')")
+    # Indexes for performance
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_date     ON kisan_bills(trn_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_kisan    ON kisan_bills(kisan_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kb_vyapari  ON kisan_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_date     ON vyapari_bills(bill_date)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vb_vyapari  ON vyapari_bills(vyapari_code)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_type ON parties(party_type)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_parties_name ON parties(name)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_kbb_bill    ON kisan_bill_bags(bill_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vbi_vbill   ON vyapari_bill_items(vbill_id)")
     conn.commit(); conn.close()
 
 def get_company():
@@ -390,18 +450,14 @@ def _do_escpos(parent, bill_text):
         return
     data = escpos_bytes(bill_text)
     ok, err = escpos_send(data, pname)
-    if ok:
-        messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname}", parent=parent)
-    else:
+    if not ok:
         if messagebox.askyesno("Print Failed",
                 f"{err}\n\nWould you like to change printer settings?", parent=parent):
             pname2 = _ask_printer_name(parent)
             if pname2:
                 data2 = escpos_bytes(bill_text)
                 ok2, err2 = escpos_send(data2, pname2)
-                if ok2:
-                    messagebox.showinfo("Direct Print", f"Sent to printer:\n{pname2}", parent=parent)
-                else:
+                if not ok2:
                     messagebox.showerror("Failed", err2 or "Unknown error", parent=parent)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -540,7 +596,6 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                 win32print.EndDocPrinter(hp)
             finally:
                 win32print.ClosePrinter(hp)
-            messagebox.showinfo("Print", f"Sent to printer:\n{pname}", parent=parent)
 
         try:
             _do_print()
@@ -567,7 +622,6 @@ def _raw_print_text(parent, text, job_name="Bill", big_font=True):
                                           encoding="utf-8", prefix=job_name + "_")
         tmp.write(text); tmp.close()
         subprocess.Popen(["lp", tmp.name])
-        messagebox.showinfo("Print", "Sent to printer!", parent=parent)
 
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -593,14 +647,167 @@ def fld(parent, var, w=18, readonly=False, show="", bg=None, **kw):
     e.bind("<Down>", _dn)
     return e
 
+def attach_date_segments(e):
+    """Segmented date editor for DD-MM-YYYY fields.
+    Left/Right arrow navigates between DD, MM, YYYY segments.
+    Typing digits replaces the active segment; auto-advances when full."""
+    SEGS    = [(0,2),(3,5),(8,10)]   # DD, MM, YY
+    MAXVALS = [31,   12,   99  ]     # max allowed value per segment
+    seg  = [0]
+    buf  = ['']
+
+    def _select(i):
+        seg[0] = max(0, min(i, len(SEGS)-1))
+        buf[0] = ''
+        s,en = SEGS[seg[0]]
+        e.after(1, lambda *_: (e.selection_range(s,en), e.icursor(s)))
+
+    def _on_focus_out(ev):
+        # Zero-pad every segment that has a space (single digit entered)
+        text = e.get()
+        if len(text) < 10: return
+        new_text = text
+        for s,en in SEGS:
+            seg_len = en - s
+            raw = new_text[s:en]
+            if ' ' in raw:
+                new_text = new_text[:s] + raw.strip().zfill(seg_len) + new_text[en:]
+        if new_text != text:
+            was_state = e.cget('state')
+            if was_state == 'readonly': e.config(state='normal')
+            e.delete(0, 'end'); e.insert(0, new_text)
+            if was_state == 'readonly': e.config(state='readonly')
+
+    def _on_focus(ev):
+        e.after(10, lambda *_: _select(0))
+
+    def _on_click(ev):
+        def _detect(*_):
+            pos = e.index(f'@{ev.x}')
+            for i,(s,en) in enumerate(SEGS):
+                if s <= pos < en:
+                    _select(i); return
+            _select(0)
+        e.after(10, lambda *_: _detect())
+
+    def _normalize_seg():
+        """Zero-pad the current segment if it was left with only one digit."""
+        s,en = SEGS[seg[0]]; seg_len = en-s
+        text = e.get()
+        if len(text) < en: return
+        raw = text[s:en]
+        if ' ' in raw:
+            norm = raw.strip().zfill(seg_len)
+            new_text = text[:s] + norm + text[en:]
+            was_state = e.cget('state')
+            if was_state=='readonly': e.config(state='normal')
+            e.delete(0,'end'); e.insert(0,new_text)
+            if was_state=='readonly': e.config(state='readonly')
+
+    def _on_right(ev):
+        _normalize_seg(); _select(seg[0]+1); return 'break'
+
+    def _on_left(ev):
+        _normalize_seg(); _select(seg[0]-1); return 'break'
+
+    MINVALS = [1, 1, 0]  # min allowed value per segment
+
+    def _step(delta):
+        s,en = SEGS[seg[0]]
+        seg_len = en-s
+        text = e.get()
+        if len(text)<10: text = date.today().strftime("%d-%m-%Y")
+        try: cur = int(text[s:en])
+        except: cur = MINVALS[seg[0]]
+        cur = max(MINVALS[seg[0]], min(cur+delta, MAXVALS[seg[0]]))
+        val = str(cur).zfill(seg_len)
+        buf[0] = val
+        new_text = text[:s] + val + text[en:]
+        was_state = e.cget('state')
+        if was_state=='readonly': e.config(state='normal')
+        e.delete(0,'end'); e.insert(0,new_text)
+        if was_state=='readonly': e.config(state='readonly')
+        e.config(insertwidth=0, insertontime=0)
+        e.selection_range(s,en); e.icursor(s)
+
+    def _on_up(ev):
+        if e.focus_get() is not e: return 'break'
+        _step(+1); return 'break'
+    def _on_down(ev):
+        if e.focus_get() is not e: return 'break'
+        _step(-1); return 'break'
+
+    def _on_key(ev):
+        if ev.keysym in ('Tab', 'ISO_Left_Tab'): _normalize_seg(); return  # normalize then let Tab propagate
+        ch = ev.char
+        if not ch or not ch.isdigit(): return 'break'
+        s,en = SEGS[seg[0]]
+        seg_len = en-s
+        # Reset buffer when full so next keypress starts fresh
+        if len(buf[0]) >= seg_len:
+            buf[0] = ''
+        buf[0] += ch
+        # Show space padding while still typing (no leading zero until 2nd digit)
+        if len(buf[0]) < seg_len:
+            val = buf[0].rjust(seg_len, ' ')
+        else:
+            val = buf[0]
+        # Clamp to max allowed value for this segment
+        try:
+            if int(buf[0]) > MAXVALS[seg[0]]:
+                # Use only the last typed digit instead of clamping
+                buf[0] = ch
+                val = ch.rjust(seg_len, ' ')
+        except: pass
+        # Auto-complete: if single digit can't start a valid 2-digit number, zero-pad and advance
+        # e.g. month "6" → max is 12, so 6*10=60 > 12 → must be "06", advance immediately
+        # e.g. day "4" → max is 31, so 4*10=40 > 31 → must be "04", advance immediately
+        auto_advance = False
+        if len(buf[0]) == 1 and seg_len == 2:
+            try:
+                if int(buf[0]) * 10 > MAXVALS[seg[0]]:
+                    val = '0' + buf[0]
+                    buf[0] = val
+                    auto_advance = True
+            except: pass
+        text = e.get()
+        if len(text)<10: text = date.today().strftime("%d-%m-%Y")
+        new_text = text[:s] + val + text[en:]
+        was_state = e.cget('state')
+        if was_state=='readonly': e.config(state='normal')
+        e.delete(0,'end'); e.insert(0,new_text)
+        if was_state=='readonly': e.config(state='readonly')
+        if auto_advance:
+            e.after(1, lambda *_: _select(seg[0]+1))
+        else:
+            e.selection_range(s,en); e.icursor(s)
+        return 'break'
+
+    def _on_global_click(ev):
+        if ev.widget is not e and e.focus_get() is e:
+            _on_focus_out(ev)
+            e.selection_clear()
+
+    e.config(insertwidth=0, insertontime=0)  # hide blinking cursor
+    e.bind('<FocusIn>',  _on_focus)
+    e.bind('<FocusOut>', _on_focus_out)
+    e.bind('<Button-1>', _on_click)
+    e.bind('<Right>',    _on_right)
+    e.bind('<Left>',     _on_left)
+    e.bind('<Up>',       _on_up)
+    e.bind('<Down>',     _on_down)
+    e.bind('<KeyPress>', _on_key, add=True)
+    e.bind('<Return>',   lambda ev: _on_focus_out(ev), add=True)
+    e.winfo_toplevel().bind('<Button-1>', _on_global_click, add=True)
+
 def btn(parent, text, cmd, w=9, bg=BTN, fg="black", **kw):
     return tk.Button(parent, text=text, command=cmd, width=w,
                      bg=bg, fg=fg, font=FN, relief="raised", bd=2,
                      cursor="hand2", **kw)
 
-def tbtn(parent, text, cmd):
+def tbtn(parent, text, cmd, **kw):
     return tk.Button(parent, text=text, command=cmd, font=FN,
-                     bg=BG, relief="raised", bd=1, cursor="hand2", padx=4, pady=1)
+                     bg=BG, relief="raised", bd=1, cursor="hand2", padx=4, pady=1, **kw)
 
 def make_combo_clickable(cb):
     """Open dropdown on click. Enter key: first press opens dropdown, second press moves to next field."""
@@ -641,13 +848,114 @@ def make_combo_clickable(cb):
 
     return cb
 
+def attach_search_drop(cb, all_items, container, next_widget=None):
+    """Add live-search Listbox dropdown to a Combobox, similar to KisanBill search."""
+    win=cb.winfo_toplevel()
+    drop=tk.Listbox(win,font=FN,bg="#ffffff",
+                    selectbackground=SEL,selectforeground="#ffffff",height=6)
+    visible=[False]
+
+    def _hide():
+        if visible[0]:
+            drop.place_forget(); visible[0]=False
+
+    def _show(items):
+        if not items: _hide(); return
+        drop.delete(0,"end")
+        for it in items: drop.insert("end",it)
+        drop.selection_clear(0,"end"); drop.selection_set(0); drop.activate(0)
+        rx=cb.winfo_rootx(); ry=cb.winfo_rooty()+cb.winfo_height()
+        wx=win.winfo_rootx(); wy=win.winfo_rooty()
+        w=cb.winfo_width()
+        drop.configure(height=min(len(items),6))
+        drop.place(x=rx-wx, y=ry-wy, width=w); drop.lift()
+        visible[0]=True
+
+    def _select(val):
+        cb.set(val); cb["values"]=all_items; _hide()
+        cb.selection_clear(); cb.icursor("end")
+        if next_widget: next_widget.focus_set()
+
+    def _clear():
+        cb.set(''); cb["values"]=all_items; _hide()
+
+    def _filter():
+        typed=cb.get()
+        if typed:
+            filtered=[x for x in all_items if x.lower().startswith(typed.lower())]
+            cb["values"]=filtered if filtered else all_items
+            _show(filtered)
+        else:
+            cb["values"]=all_items; _hide()
+
+    def _key(e):
+        if e.keysym=="Down":
+            if visible[0]:
+                cur=drop.curselection(); i=(cur[0]+1) if cur else 0
+                if i<drop.size():
+                    drop.selection_clear(0,"end"); drop.selection_set(i)
+                    drop.activate(i); drop.see(i)
+            return "break"
+        if e.keysym=="Up":
+            if visible[0]:
+                cur=drop.curselection(); i=(cur[0]-1) if cur else 0
+                if i>=0:
+                    drop.selection_clear(0,"end"); drop.selection_set(i)
+                    drop.activate(i); drop.see(i)
+            return "break"
+        if e.keysym in ("Tab","ISO_Left_Tab"):
+            _hide(); return
+        if e.keysym in ("Escape","Shift_L","Shift_R",
+                        "Control_L","Control_R","Left","Right","Return"): return
+        cb.after_idle(lambda *_: _filter())
+
+    def _enter(e):
+        if visible[0]:
+            cur=drop.curselection()
+            if cur: _select(drop.get(cur[0])); return "break"
+        typed=cb.get().strip()
+        if typed:
+            match=next((x for x in all_items if x.lower()==typed.lower() or
+                        x.lower().startswith(typed.lower())),None)
+            if match: _select(match)
+            else: _clear()
+        return "break"
+
+    def _focus_out(e):
+        def _check(*_):
+            typed=cb.get().strip()
+            if typed and not any(x.lower()==typed.lower() for x in all_items):
+                _clear()
+            else:
+                _hide()
+        cb.after(200, _check)
+
+    def _click(e):
+        idx=drop.nearest(e.y)
+        if idx>=0: _select(drop.get(idx))
+        return "break"
+
+    def _on_focus_in(e):
+        typed=cb.get()
+        items=[x for x in all_items if x.lower().startswith(typed.lower())] if typed else all_items
+        cb.after(50, lambda *_: _show(items))
+
+    cb.bind("<FocusIn>",_on_focus_in)
+    cb.bind("<Button-1>",lambda e: _on_focus_in(e))
+    cb.bind("<KeyRelease>",_key)
+    cb.bind("<Return>",_enter)
+    cb.bind("<FocusOut>",_focus_out)
+    cb.bind("<Escape>",lambda e: _hide())
+    drop.bind("<Button-1>",_click)
+    drop.bind("<ButtonRelease-1>",_click)
+
 def enter_nav(widgets, on_last=None):
     """Bind Enter key so focus advances through widgets; on_last called after the final widget."""
     def _go(i):
         def _cb(e):
             if i + 1 < len(widgets):
                 w = widgets[i + 1]
-                w.focus()
+                w.focus_set()
                 if isinstance(w, ttk.Combobox):
                     w.event_generate('<Down>')
                 else:
@@ -721,17 +1029,29 @@ class Table(tk.Frame):
         vsb.pack(side="right",  fill="y")
         hsb.pack(side="bottom", fill="x")
 
-        ch = self._HEAD_H + height * self._ROW_H
+        # Fixed header canvas (does not scroll vertically)
+        self._hdr_cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0,
+                                  width=2, height=self._HEAD_H)
+        self._hdr_cv.pack(fill="x", side="top")
+
+        # Scrollable data canvas (no header drawn here)
+        ch = height * self._ROW_H
         self._cv = tk.Canvas(inner, bg=WHITE, highlightthickness=0, width=2, height=ch)
         self._cv.pack(fill="both", expand=True)
         self._cv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        self._cv.bind("<Configure>",       lambda e: self._redraw())
-        self._cv.bind("<Button-1>",        self._click)
-        self._cv.bind("<Double-Button-1>", self._dblclick)
+        self._cv.bind("<Configure>",        lambda e: self._redraw())
+        self._hdr_cv.bind("<Configure>",    lambda e: self._redraw())
+        self._cv.bind("<Button-1>",         self._click)
+        self._cv.bind("<Control-Button-1>", lambda e: (setattr(self,'_ctrl_click',True), self._click(e), setattr(self,'_ctrl_click',False)))
+        self._cv.bind("<Shift-Button-1>",   lambda e: (setattr(self,'_shift_click',True), self._click(e), setattr(self,'_shift_click',False)))
+        self._cv.bind("<Double-Button-1>",  self._dblclick)
         self._cv.bind("<Button-4>",        lambda e: self._cv.yview_scroll(-1, "units"))
         self._cv.bind("<Button-5>",        lambda e: self._cv.yview_scroll( 1, "units"))
         self._cv.bind("<MouseWheel>",
                       lambda e: self._cv.yview_scroll(int(-e.delta/120), "units"))
+        self._hdr_cv.bind("<Button-4>",    lambda e: self._cv.yview_scroll(-1, "units"))
+        self._hdr_cv.bind("<Button-5>",    lambda e: self._cv.yview_scroll( 1, "units"))
+        self._hdr_cv.bind("<MouseWheel>",  lambda e: self._cv.yview_scroll(int(-e.delta/120), "units"))
 
         # Zero-size hidden Treeview kept for .tv API compatibility
         _hidden = ttk.Treeview(inner, columns=cols, show="headings", height=0)
@@ -743,6 +1063,7 @@ class Table(tk.Frame):
 
     # ── geometry helpers ───────────────────────────────────────────
     def _col_geom(self):
+        if not self._cv.winfo_exists() or not self._hdr_cv.winfo_exists(): return []
         base_widths = [self._widths.get(c, 100) for c in self._cols]
         total = sum(base_widths)
         canvas_w = self._cv.winfo_width()
@@ -757,25 +1078,49 @@ class Table(tk.Frame):
 
     # ── scrolling ──────────────────────────────────────────────────
     def _yscroll(self, *a): self._cv.yview(*a)
-    def _xscroll(self, *a): self._cv.xview(*a)
+    def _xscroll(self, *a):
+        self._cv.xview(*a)
+        # sync header canvas x-scroll to match data canvas
+        self._hdr_cv.xview(*a)
 
     # ── drawing ────────────────────────────────────────────────────
     def _redraw(self):
+        if not self._cv.winfo_exists(): return
         cv       = self._cv
+        hcv      = self._hdr_cv
         H        = self._HEAD_H
         RH       = self._ROW_H
         B        = self._BORDER
         geom     = self._col_geom()
+        if not geom: return
         total_w  = sum(w for _, _, w in geom)
-        total_h  = H + len(self._rows) * RH
+        total_h  = len(self._rows) * RH
+
+        # ── header canvas (fixed, does not scroll vertically) ──
+        hcv.delete("all")
+        hcv.configure(scrollregion=(0, 0, total_w, H))
+        for _, cx, cw in geom:
+            hcv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
+        for col, cx, cw in geom:
+            hcv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        hcv.create_line(0, 0, total_w, 0, fill=B)
+        hcv.create_line(0, H-1, total_w, H-1, fill=B, width=2)
+        for _, cx, cw in geom:
+            hcv.create_line(cx, 0, cx, H, fill=B)
+            hcv.create_line(cx+cw, 0, cx+cw, H, fill=B)
+        # keep header x-scroll in sync with data canvas
+        try:
+            xv = cv.xview()
+            hcv.xview_moveto(xv[0])
+        except: pass
+
+        # ── data canvas (scrollable) — rows only, no header ──
         cv.delete("all")
         cv.configure(scrollregion=(0, 0, total_w, total_h))
 
-        # ── pass 1: row + header backgrounds (no outline) ──
-        for _, cx, cw in geom:
-            cv.create_rectangle(cx, 0, cx+cw, H, fill=self._HEAD_BG, outline="")
+        # pass 1: row backgrounds
         for i, _ in enumerate(self._rows):
-            y   = H + i * RH
+            y   = i * RH
             sel = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
             if sel:              bg = SEL
             elif i % 2 == 0:    bg = self._ODD_BG
@@ -783,12 +1128,10 @@ class Table(tk.Frame):
             for _, cx, cw in geom:
                 cv.create_rectangle(cx, y, cx+cw, y+RH, fill=bg, outline="")
 
-        # ── pass 2: text ──
-        for col, cx, _ in geom:
-            cv.create_text(cx+6, H//2, text=col, anchor="w", fill=BLUE, font=FN_B)
+        # pass 2: row text
         HI_FONT = ("Tahoma", 10, "bold")
         for i, row in enumerate(self._rows):
-            y    = H + i * RH
+            y    = i * RH
             sel  = (i in self._sel_set) if self._multiselect else (i == self._sel_idx)
             hi   = i in self._hi_rows
             if hi:
@@ -805,37 +1148,27 @@ class Table(tk.Frame):
                 else:
                     cv.create_text(cx+6, y+RH//2, text=text, anchor="w", fill=fg, font=font)
 
-        # ── pass 3: grid borders on top (covers text overflow) ──
-        cv.create_line(0, 0, total_w, 0, fill=B)
-        cv.create_line(0, H, total_w, H, fill=B, width=2)  # header separator
+        # pass 3: grid borders
         for i in range(len(self._rows) + 1):
-            y = H + i * RH
-            # Skip only lines that are the bottom of a bold row (i-1 in bold_rows)
+            y = i * RH
             if i == 0 or (i - 1) not in self._bold_rows:
                 cv.create_line(0, y, total_w, y, fill=B)
-        # vertical lines — skip bold rows (draw per segment)
         for _, cx, cw in geom:
             for i in range(len(self._rows)):
                 if i in self._bold_rows: continue
-                y0 = H + i * RH; y1 = y0 + RH
+                y0 = i * RH; y1 = y0 + RH
                 cv.create_line(cx, y0, cx, y1, fill=B)
                 cv.create_line(cx+cw, y0, cx+cw, y1, fill=B)
-            # always draw header vertical lines
-            cv.create_line(cx, 0, cx, H, fill=B)
-            cv.create_line(cx+cw, 0, cx+cw, H, fill=B)
-        # double underline below each bold row
         for i in self._bold_rows:
             if 0 <= i < len(self._rows):
-                y = H + (i + 1) * RH
+                y = (i + 1) * RH
                 cv.create_line(0, y-4, total_w, y-4, fill="#333333", width=1)
                 cv.create_line(0, y-1, total_w, y-1, fill="#333333", width=1)
 
     # ── event helpers ──────────────────────────────────────────────
     def _row_at(self, y_widget):
         cy = self._cv.canvasy(y_widget)
-        if cy < self._HEAD_H:
-            return None
-        idx = int((cy - self._HEAD_H) / self._ROW_H)
+        idx = int(cy / self._ROW_H)
         return idx if 0 <= idx < len(self._rows) else None
 
     def _click(self, event):
@@ -843,8 +1176,8 @@ class Table(tk.Frame):
         if idx is None:
             return
         if self._multiselect:
-            ctrl  = (event.state & 0x4) != 0
-            shift = (event.state & 0x1) != 0
+            ctrl  = bool(event.state & 0x4) or getattr(self, '_ctrl_click', False)
+            shift = bool(event.state & 0x1) or getattr(self, '_shift_click', False)
             if ctrl:
                 if idx in self._sel_set: self._sel_set.discard(idx)
                 else:                    self._sel_set.add(idx)
@@ -856,9 +1189,10 @@ class Table(tk.Frame):
             self._last_click = idx
         else:
             self._sel_idx = idx
+        self._cv.focus_set()
         self._redraw()
         for cb in self._sel_cbs:
-            self.after(0, lambda f=cb: f(event))
+            self.after(0, lambda *_, f=cb, ev=event: f(ev))
 
     def _dblclick(self, event):
         idx = self._row_at(event.y)
@@ -866,7 +1200,7 @@ class Table(tk.Frame):
             self._sel_idx = idx
             self._redraw()
             for cb in self._dbl_cbs:
-                self.after(0, lambda f=cb: f(event))
+                self.after(0, lambda *_, f=cb, ev=event: f(ev))
 
     # ── public API ─────────────────────────────────────────────────
     def load(self, rows, bold_rows=(), highlight_rows=()):
@@ -876,7 +1210,7 @@ class Table(tk.Frame):
         self._sel_idx    = None
         self._sel_set    = set()
         self._last_click = None
-        self.after(1, self._redraw)
+        self.after(1, lambda *_: self._redraw())
 
     def selected(self):
         if self._sel_idx is not None and self._sel_idx < len(self._rows):
@@ -941,7 +1275,7 @@ def _setup_mini_bar(win, title):
     def _on_iconify(event):
         if event.widget is not win: return
         if win.state() == "iconic":
-            win.after_idle(_show_mini)
+            win.after_idle(lambda *_: _show_mini())
 
     def _show_mini():
         if win._mini_bar and win._mini_bar.winfo_exists(): return
@@ -963,7 +1297,7 @@ def _setup_mini_bar(win, title):
                   command=_restore).pack(side="right")
         tk.Button(bar, text="✕", bg="#1565C0", fg=WHITE, font=("Tahoma", 9),
                   relief="flat", cursor="hand2", padx=4,
-                  command=lambda: (_close_mini(), win.destroy())).pack(side="right")
+                  command=lambda *_: (_close_mini(), win.destroy())).pack(side="right")
         win._mini_bar = bar
         _MINI_BARS.append(bar)
 
@@ -972,7 +1306,7 @@ def _setup_mini_bar(win, title):
         win.deiconify()
         win.attributes('-topmost', True)
         win.lift(); win.focus_force()
-        win.after(150, lambda: win.attributes('-topmost', False))
+        win.after(150, lambda *_: win.attributes('-topmost', False))
 
     def _close_mini():
         if win._mini_bar and win._mini_bar.winfo_exists():
@@ -991,6 +1325,7 @@ class Child(tk.Toplevel):
         # Single-window guard: only one window per class (but different
         # instances of same class are allowed when coming from MainWindow
         # toolbars / menus).  We DO allow multitasking across DIFFERENT forms.
+        self._child_ready = False
         self._win_key = f"{self.__class__.__name__}:{title}"
         if self._win_key in _OPEN_WINDOWS:
             existing = _OPEN_WINDOWS[self._win_key]
@@ -1020,7 +1355,8 @@ class Child(tk.Toplevel):
         if self not in _WIN_STACK:
             _WIN_STACK.append(self)
         # wm_transient removes min/max buttons on Windows — restore via ctypes
-        self.after(50, self._restore_minmax)
+        self.after(50, lambda *_: self._restore_minmax())
+        self._child_ready = True
 
     def _restore_minmax(self):
         try:
@@ -1041,7 +1377,7 @@ class Child(tk.Toplevel):
     def _on_iconify(self, event):
         if event.widget is not self: return
         if self.state() == "iconic":
-            self.after_idle(self._show_mini_bar)
+            self.after_idle(lambda *_: self._show_mini_bar())
 
     def _show_mini_bar(self):
         if self._mini_bar and self._mini_bar.winfo_exists(): return
@@ -1077,7 +1413,7 @@ class Child(tk.Toplevel):
         self.deiconify()
         self.attributes('-topmost', True)
         self.lift(); self.focus_force()
-        self.after(150, lambda: self.attributes('-topmost', False))
+        self.after(150, lambda *_: self.attributes('-topmost', False))
 
     def _on_close(self):
         _OPEN_WINDOWS.pop(getattr(self, "_win_key", None), None)
@@ -1101,7 +1437,7 @@ class Child(tk.Toplevel):
                 next_win.attributes('-topmost', True)
                 next_win.lift()
                 next_win.focus_force()
-                next_win.after(150, lambda: next_win.attributes('-topmost', False))
+                next_win.after(150, lambda *_: next_win.attributes('-topmost', False))
             except: pass
 
     def centre(self):
@@ -1112,10 +1448,12 @@ class Child(tk.Toplevel):
         self.minsize(min(self.winfo_width(), sw-40), min(self.winfo_height(), sh-80))
 
     def add_toolbar_btns(self, buttons):
+        tb_btns = []
+        _tab_nav = [False]   # True only when Tab navigates within toolbar
         for text, cmd in buttons:
             b = tbtn(self.tb, text, cmd)
             b.pack(side="left", padx=2, pady=2)
-            # Change 8: highlight active button on click
+            tb_btns.append(b)
             def _make_highlight(btn_ref, orig_cmd):
                 def _cb():
                     if self._active_btn and self._active_btn.winfo_exists():
@@ -1125,36 +1463,97 @@ class Child(tk.Toplevel):
                     orig_cmd()
                 return _cb
             b.config(command=_make_highlight(b, cmd))
+        if tb_btns:
+            def _make_tab(i):
+                def _fwd(e):
+                    _tab_nav[0] = True
+                    tb_btns[(i + 1) % len(tb_btns)].focus_set()
+                    return 'break'
+                def _bwd(e):
+                    _tab_nav[0] = True
+                    tb_btns[(i - 1) % len(tb_btns)].focus_set()
+                    return 'break'
+                def _on_focus_in(e, b=tb_btns[i]):
+                    if _tab_nav[0]:
+                        b.config(highlightbackground="#2196F3", highlightcolor="#2196F3", bg="#BBDEFB")
+                    _tab_nav[0] = False
+                tb_btns[i].bind('<Tab>', _fwd)
+                tb_btns[i].bind('<Shift-Tab>', _bwd)
+                tb_btns[i].bind('<ISO_Left_Tab>', _bwd)
+                tb_btns[i].bind('<Return>', lambda e, b=tb_btns[i]: b.invoke())
+                tb_btns[i].config(highlightthickness=2, highlightbackground=BG, highlightcolor=BG)
+                tb_btns[i].bind('<FocusIn>',  _on_focus_in)
+                tb_btns[i].bind('<FocusOut>', lambda e, b=tb_btns[i]: b.config(
+                    highlightbackground=BG, highlightcolor=BG, bg=BG))
+            for i in range(len(tb_btns)):
+                _make_tab(i)
 
 # ══════════════════════════════════════════════════════════════════
 #  MASTER FORMS
 # ══════════════════════════════════════════════════════════════════
 class CompanyForm(Child):
     def __init__(self, master):
-        super().__init__(master,"Company Master",520,380); self.centre()
+        super().__init__(master,"Company Master",520,480)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Save",self._save),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         d = get_company()
+
+        def _fmt(val):
+            try:
+                f2 = float(val)
+                return str(int(f2)) if f2 == int(f2) else str(f2)
+            except: return str(val) if val else ""
+
         tk.Label(self,text="COMPANY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=8)
         f = tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
-        keys=["name","address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]
-        labels=["Company Name","Address","City","Phone","GST No","CC %","CL Rate","Net Fact","Year"]
-        widths=[35,35,20,15,20,8,8,8,10]
         COMPANY_NAME = "AMARJEET TRADING COMPANY"
-        self.v={k:tk.StringVar(value=str(d.get(k,""))) for k in keys}
+
+        # General fields
+        gen_keys   = ["name","address","city","phone","gst_no","year_name"]
+        gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
+        gen_widths = [35,35,20,15,20,10]
+        gen_readonly = {"name","address","city","phone","gst_no","year_name"}
+        # Kisan Bill fields
+        kb_keys    = ["net_fact","commission_pct","cl_rate"]
+        kb_labels  = ["Net Fact","CC %","CL Rate"]
+        kb_widths  = [8,8,8]
+        # Vyapari Bill fields
+        vb_keys    = ["vyapari_cc_pct","vyapari_cl_rate"]
+        vb_labels  = ["CC %","CL Rate"]
+        vb_widths  = [8,8]
+
+        all_keys = gen_keys + kb_keys + vb_keys
+        self.v = {k: tk.StringVar(value=_fmt(d.get(k,""))) for k in all_keys}
         self.v["name"].set(COMPANY_NAME)
-        for i,(label,k,w) in enumerate(zip(labels,keys,widths)):
-            frow(f,label,self.v[k],i,w=w,readonly=(k=="name"))
+        self.v["year_name"].set("2026-2030")
+
+        row = 0
+        for label,k,w in zip(gen_labels,gen_keys,gen_widths):
+            frow(f,label,self.v[k],row,w=w,readonly=(k in gen_readonly)); row+=1
+
+        # Kisan Bill section
+        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
+        tk.Label(f,text="Kisan Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=row,column=0,columnspan=2,sticky="w",padx=4); row+=1
+        for label,k,w in zip(kb_labels,kb_keys,kb_widths):
+            frow(f,label,self.v[k],row,w=w); row+=1
+
+        # Vyapari Bill section
+        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
+        tk.Label(f,text="Vyapari Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=row,column=0,columnspan=2,sticky="w",padx=4); row+=1
+        for label,k,w in zip(vb_labels,vb_keys,vb_widths):
+            frow(f,label,self.v[k],row,w=w); row+=1
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         conn=get_db()
         try:
-            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=? WHERE id=1",
-                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name"]))
+            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=?,vyapari_cc_pct=?,vyapari_cl_rate=? WHERE id=1",
+                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
             conn.commit()
             messagebox.showinfo("Saved","Company info saved successfully!",parent=self)
             if hasattr(self.master,"_refresh_title"): self.master._refresh_title()
@@ -1166,9 +1565,14 @@ class CompanyForm(Child):
 
 class PartyMaster(Child):
     def __init__(self, master, ptype="Farmer"):
-        self.ptype=ptype; super().__init__(master,"Party Master",900,540); self.centre()
+        self.ptype=ptype; super().__init__(master,"Party Master",900,540)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Edit",self._edit),
                                 ("Delete",self._del),("Cancel",self.destroy)])
+        tk.Button(self.tb, text="↻", command=self._load,
+                  font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                  relief="flat", bd=0, cursor="hand2", padx=4, pady=1).pack(side="left", padx=(4,2), pady=2)
         tf=tk.Frame(self,bg=BG,padx=6,pady=2); tf.pack(fill="x")
         self.ptype_var=tk.StringVar(value=ptype)
         for pt in ["Farmer","Merchant"]:
@@ -1186,7 +1590,7 @@ class PartyMaster(Child):
     def _load(self):
         pt=self.ptype_var.get(); s=self.sv.get().lower()
         conn=get_db()
-        rows=conn.execute("SELECT p.*,v.name as vname FROM parties p LEFT JOIN villages v ON p.village_code=v.code WHERE p.party_type=? ORDER BY p.name",(pt,)).fetchall()
+        rows=conn.execute("SELECT p.*,v.name as vname FROM parties p LEFT JOIN villages v ON p.village_code=v.code WHERE p.party_type=? AND p.active=1 ORDER BY p.name",(pt,)).fetchall()
         conn.close()
         data=[]
         for r in rows:
@@ -1209,18 +1613,28 @@ class PartyMaster(Child):
 
 class PartyForm(tk.Toplevel):
     def __init__(self,master,data,ptype,cb):
-        super().__init__(master); self.data=data; self.ptype=ptype; self.cb=cb
-        self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420"); self.grab_set()
+        key=f"PartyForm:{data['code'] if data else 'new'}"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.wm_transient(master)
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        _setup_mini_bar(self, "Party Master")
+        self.after(80, lambda *_: _restore_win_buttons(self))
+        self.data=data; self.ptype=ptype; self.cb=cb
+        self.title("Party Master"); self.configure(bg=BG); self.geometry("700x420")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         for text,cmd in [("Save",self._save),("Cancel",self.destroy)]:
             tbtn(tb,text,cmd).pack(side="left",padx=2,pady=2)
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        tk.Button(tb, text="↻", command=self._refresh_lists,
+                  font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                  relief="flat", bd=0, cursor="hand2", padx=4, pady=1).pack(side="left", padx=(4,2), pady=2)
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="PARTY MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=20,pady=5); f.pack(fill="both",expand=True)
         d=data or {}
-        # Auto-generate code for new party
         if not data:
-            prefix = "M" if ptype=="Merchant" else "P"
+            prefix = "M" if ptype=="Merchant" else "F"
             auto_code = next_no("parties","code",prefix)
         else:
             auto_code = d.get("code","")
@@ -1255,7 +1669,7 @@ class PartyForm(tk.Toplevel):
         fld(f,self.v["bank_ac1"],w=20).grid(row=4,column=3,sticky="w",padx=4)
 
         lbl(f,"Village:").grid(row=5,column=0,sticky="e",padx=4,pady=3)
-        self.vill_cb=ttk.Combobox(f,textvariable=self.v["village_code"],values=list(self.vill_map),width=25,font=FN)
+        self.vill_cb=ttk.Combobox(f,textvariable=self.v["village_code"],values=list(self.vill_map),width=25,font=FN,state="readonly")
         make_combo_clickable(self.vill_cb)
         self.vill_cb.grid(row=5,column=1,sticky="w",padx=4)
         lbl(f,"Bank A/c-2:").grid(row=5,column=2,sticky="e",padx=4)
@@ -1273,35 +1687,73 @@ class PartyForm(tk.Toplevel):
             for k,v in self.vill_map.items():
                 if v==d.get("village_code"): self.v["village_code"].set(k); break
 
-        # Enter-key navigation: Group → Name → Address → FName → BankAc1 → Village → BankAc2 → Mobile → PAN → Save
-        e_name    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["name"])]
-        e_addr    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["address"])]
-        e_fname   = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["fname"])]
-        e_bac1    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac1"])]
-        e_bac2    = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["bank_ac2"])]
-        e_mob     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["mobile"])]
-        e_pan     = [w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["pan_no"])]
-        nav = [self.grp_cb]
-        nav += e_name + e_addr + e_fname + e_bac1 + [self.vill_cb] + e_bac2 + e_mob + e_pan
-        enter_nav(nav, on_last=self._save)
+        # Tab chain: Group → Name → Village → Group (loop)
+        e_name = next((w for w in f.winfo_children() if isinstance(w,tk.Entry) and w.cget("textvariable")==str(self.v["name"])),None)
+        def _focus(w):
+            def _do(e):
+                w.focus_set()
+                if hasattr(w,'selection_range'): w.selection_range(0,"end")
+                return "break"
+            return _do
+        def _on_grp_selected(e=None):
+            grp_name = self.v["group_code"].get()
+            if "Merchant" in grp_name:
+                self.ptype = "Merchant"
+                prefix = "M"
+            else:
+                self.ptype = "Farmer"
+                prefix = "F"
+            if not self.data:
+                self.v["code"].set(next_no("parties", "code", prefix))
+        self.grp_cb.bind("<<ComboboxSelected>>", lambda e: (_on_grp_selected(), _focus(e_name)(e) if e_name else None))
+        self.grp_cb.bind("<Tab>",  _focus(e_name) if e_name else lambda e:None)
+        if e_name:
+            e_name.bind("<Tab>",   _focus(self.vill_cb))
+            e_name.bind("<Return>",_focus(self.vill_cb))
+        self.vill_cb.bind("<Tab>",             _focus(self.grp_cb))
+        self.vill_cb.bind("<Return>",          _focus(self.grp_cb))
+        self.vill_cb.bind("<<ComboboxSelected>>", _focus(self.grp_cb))
+        self.grp_cb.bind("<Return>",  _focus(e_name) if e_name else lambda e:None)
 
         # Focus on Party Group and open dropdown
-        self.after(100, lambda: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
+        self.after(100, lambda *_: (self.grp_cb.focus(), self.grp_cb.event_generate('<Down>')))
+
+    def _refresh_lists(self):
+        conn=get_db()
+        grps=conn.execute("SELECT code,name FROM party_groups ORDER BY name").fetchall()
+        vills=conn.execute("SELECT code,name FROM villages ORDER BY name").fetchall()
+        conn.close()
+        self.grp_map={r["name"]:r["code"] for r in grps}
+        self.vill_map={r["name"]:r["code"] for r in vills}
+        self.grp_cb.configure(values=list(self.grp_map))
+        self.vill_cb.configure(values=list(self.vill_map))
+        if not self.data:
+            prefix = "M" if self.ptype == "Merchant" else "F"
+            self.v["code"].set(next_no("parties", "code", prefix))
 
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper()
         name=self.v["name"].get().strip()
         if not name:
             messagebox.showerror("Error","Party Name is required.",parent=self); return
+        grp_name = self.v["group_code"].get()
+        if "Merchant" in grp_name:
+            self.ptype = "Merchant"
+        else:
+            self.ptype = "Farmer"
         gc=self.grp_map.get(self.v["group_code"].get(),"")
         vc=self.vill_map.get(self.v["village_code"].get(),"")
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM parties WHERE name=? COLLATE NOCASE AND party_type=? AND code!=?",
+                             (name, self.ptype, code if self.data else "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Party '{name}' already exists.",parent=self); conn.close(); return
             if self.data:
                 conn.execute("""UPDATE parties SET name=?,group_code=?,address=?,fname=?,
                     village_code=?,mobile=?,bank_ac1=?,bank_ac2=?,pan_no=? WHERE code=?""",
@@ -1319,7 +1771,14 @@ class PartyForm(tk.Toplevel):
                 msg = f"Party '{name}' added successfully!\nCode: {code}"
             conn.commit()
             messagebox.showinfo("Saved",msg,parent=self)
-            self.cb(); self.destroy()
+            self.cb()
+            if not self.data:
+                # Reset form for next new party
+                prefix = "M" if self.ptype=="Merchant" else "F"
+                self.v["code"].set(next_no("parties","code",prefix))
+                for k in ["group_code","name","address","fname","village_code","mobile","bank_ac1","bank_ac2","pan_no"]:
+                    self.v[k].set("")
+                self.after(50, lambda: self.grp_cb.focus())
         except sqlite3.IntegrityError:
             messagebox.showerror("Error",f"Party code '{code}' already exists.",parent=self)
         except Exception as e:
@@ -1333,8 +1792,8 @@ class QuickPartyDialog(tk.Toplevel):
     def __init__(self,master,ptype,init_name,cb):
         super().__init__(master); self.ptype=ptype; self.cb=cb
         self.title("Party Master - Add New"); self.configure(bg=BG)
-        self.geometry("420x230"); self.grab_set(); self.resizable(False,False)
-        prefix = "M" if ptype=="Merchant" else "P"
+        self.geometry("420x230"); self.resizable(False,False)
+        prefix = "M" if ptype=="Merchant" else "F"
         self.code_var=tk.StringVar(value=next_no("parties","code",prefix))
         self.name_var=tk.StringVar(value=init_name.strip())
         self.grp_var=tk.StringVar(); self.vill_var=tk.StringVar()
@@ -1358,12 +1817,12 @@ class QuickPartyDialog(tk.Toplevel):
         self.name_entry.grid(row=0,column=1,sticky="w",padx=4)
 
         lbl(f,"Party Group:").grid(row=1,column=0,sticky="e",padx=4,pady=6)
-        self.grp_cb=ttk.Combobox(f,textvariable=self.grp_var,values=list(self.grp_map),width=27,font=FN)
+        self.grp_cb=ttk.Combobox(f,textvariable=self.grp_var,values=list(self.grp_map),width=27,font=FN,state="readonly")
         make_combo_clickable(self.grp_cb)
         self.grp_cb.grid(row=1,column=1,sticky="w",padx=4)
 
         lbl(f,"Village:").grid(row=2,column=0,sticky="e",padx=4,pady=6)
-        self.vill_cb=ttk.Combobox(f,textvariable=self.vill_var,values=list(self.vill_map),width=27,font=FN)
+        self.vill_cb=ttk.Combobox(f,textvariable=self.vill_var,values=list(self.vill_map),width=27,font=FN,state="readonly")
         make_combo_clickable(self.vill_cb)
         self.vill_cb.grid(row=2,column=1,sticky="w",padx=4)
 
@@ -1381,13 +1840,13 @@ class QuickPartyDialog(tk.Toplevel):
         self.vill_cb.bind("<Return>",lambda e:(self._save(),"break")[-1])
 
         self.bind("<Escape>",lambda e:self.destroy())
-        self.after(100,lambda:(self.name_entry.focus(),self.name_entry.icursor("end")))
+        self.after(100,lambda *_:(self.name_entry.focus(),self.name_entry.icursor("end")))
 
     def _save(self):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.name_var.get().strip()
         if not name:
@@ -1418,10 +1877,12 @@ class QuickPartyDialog(tk.Toplevel):
 
 class BagTypeMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Bag Type Master",500,420); self.centre()
+        super().__init__(master,"Bag Type Master",500,420)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="BAG TYPE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
 
         # Form fields
@@ -1447,7 +1908,7 @@ class BagTypeMaster(Child):
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select)
         self._editing=None; self._load(); self._new()
-        self.after(100, e_name.focus)
+        self.after(100, lambda *_: e_name.focus())
 
     def _load(self):
         conn=get_db()
@@ -1471,7 +1932,7 @@ class BagTypeMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name is required.",parent=self); return
@@ -1479,6 +1940,10 @@ class BagTypeMaster(Child):
         except: rate=0.0
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM bag_types WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Bag Type '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE bag_types SET name=?,rate=? WHERE code=?",(name,rate,self._editing))
                 msg=f"Bag Type '{name}' updated successfully!"
@@ -1511,7 +1976,7 @@ class BagTypeMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         code=self.v["code"].get().strip().upper(); name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Bag Type name required.",parent=self); return
@@ -1539,10 +2004,12 @@ class BagTypeMaster(Child):
 
 class ItemMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Item Master",540,420); self.centre()
+        super().__init__(master,"Item Master",540,420)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="ITEM MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","group_code","name","unit"]}
@@ -1574,7 +2041,7 @@ class ItemMaster(Child):
                        {"Code":90,"Item Name":210,"Group":110,"Unit":65},height=7)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
-        self.after(100, e_name.focus)
+        self.after(100, lambda *_: e_name.focus())
 
     def _load(self):
         conn=get_db()
@@ -1601,7 +2068,7 @@ class ItemMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Item Name is required.",parent=self); return
@@ -1609,6 +2076,10 @@ class ItemMaster(Child):
         code=self.v["code"].get().strip().upper()
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM items WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Item '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE items SET name=?,group_code=?,unit=? WHERE code=?",
                              (name,gc,self.v["unit"].get(),self._editing))
@@ -1632,10 +2103,12 @@ class ItemMaster(Child):
 
 class VillageMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"Village Master",580,460); self.centre()
+        super().__init__(master,"Village Master",580,460)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Save",self._save),
                                 ("Delete",self._del),("Cancel",self.destroy)])
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="VILLAGE MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
         self.v={k:tk.StringVar() for k in ["code","name","district","post","road","kiraya_rate"]}
@@ -1666,7 +2139,7 @@ class VillageMaster(Child):
                        {"Code":75,"Village":165,"District":115,"Post":100,"Kiraya Rate":85},height=5)
         self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_select(self._on_select); self._editing=None; self._load(); self._new()
-        self.after(100, e_vname.focus)
+        self.after(100, lambda *_: e_vname.focus())
 
     def _load(self):
         conn=get_db(); rows=conn.execute("SELECT * FROM villages ORDER BY name").fetchall(); conn.close()
@@ -1688,7 +2161,7 @@ class VillageMaster(Child):
         if getattr(self,'_saving',False): return
         self._saving=True
         self._save_inner()
-        self.after(300, lambda: setattr(self,'_saving',False))
+        self.after(300, lambda *_: setattr(self,'_saving',False))
     def _save_inner(self):
         name=self.v["name"].get().strip()
         if not name: messagebox.showerror("Error","Village Name is required.",parent=self); return
@@ -1697,6 +2170,10 @@ class VillageMaster(Child):
         code=self.v["code"].get().strip().upper()
         conn=get_db()
         try:
+            dup=conn.execute("SELECT code FROM villages WHERE name=? COLLATE NOCASE AND code!=?",
+                             (name, self._editing or "")).fetchone()
+            if dup:
+                messagebox.showerror("Duplicate",f"Village '{name}' already exists.",parent=self); conn.close(); return
             if self._editing:
                 conn.execute("UPDATE villages SET name=?,district=?,post=?,road=?,kiraya_rate=? WHERE code=?",
                              (name,self.v["district"].get(),self.v["post"].get(),self.v["road"].get(),kr,self._editing))
@@ -1720,7 +2197,9 @@ class VillageMaster(Child):
 
 class UserMaster(Child):
     def __init__(self,master):
-        super().__init__(master,"User Master",560,360); self.centre()
+        super().__init__(master,"User Master",560,360)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Add New",self._new),("Change Password",self._chpw),("Cancel",self.destroy)])
         self.tbl=Table(self,("Username","Full Name","Role","Status"),
                        {"Username":110,"Full Name":180,"Role":80,"Status":70},height=12)
@@ -1756,10 +2235,13 @@ class KisanBill(Child):
     KB_DARK  = "#10367D"   # header bar, borders, labels
     KB_LIGHT = "#EBEBEB"   # main background, field bg
     _sticky_date = None    # persists selected date across new bills in the same session
+    _sticky_bag  = None    # persists bag type selection across new bills in the same session
     KB_ACC   = "#A5CE00"   # accent: active buttons, highlights
 
     def __init__(self,master):
-        super().__init__(master,"Kisan Bill",720,440); self.centre()
+        super().__init__(master,"Kisan Bill",720,440)
+        if not self._child_ready: return
+        self.centre()
         self.resizable(True,True)
         self.minsize(620,400)
         # Apply colour scheme to window and toolbar
@@ -1769,8 +2251,8 @@ class KisanBill(Child):
             ("Delete",self._delete),("Cancel",self._new),("Search",self._search),
             ("Edit",self._enter_edit_mode),
             ("Print",self._print),("Print Takpatti",self._print_takpatti)])
-        self.bind("<Destroy>", lambda e: setattr(KisanBill, "_sticky_date", None) if e.widget is self else None)
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.bind("<Destroy>", lambda e: (setattr(KisanBill, "_sticky_date", None), setattr(KisanBill, "_sticky_bag", None)) if e.widget is self else None)
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
         # Restyle toolbar buttons — gray background on dark toolbar
         for w in self.tb.winfo_children():
             if isinstance(w, tk.Button):
@@ -1778,14 +2260,18 @@ class KisanBill(Child):
                             activebackground=self.KB_ACC, activeforeground="#000000",
                             relief="raised", bd=1, padx=8, pady=3,
                             font=("Tahoma",9,"bold"), cursor="hand2")
+        rb = tk.Button(self.tb, text="↻", command=self._refresh_data,
+                       font=("Tahoma",10,"bold"), bg="#4CAF50", fg="white",
+                       relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
+        rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None
 
     def _refs(self):
         conn=get_db()
         comp=conn.execute("SELECT * FROM company WHERE id=1").fetchone()
-        self.net_fact=float(comp["net_fact"]) if comp else 105
-        self.cc_pct=float(comp["commission_pct"]) if comp else 1
-        self.cl_rate=20.0  # Change 10: Kisan CL = 20 Rs per 100 kg
+        self.net_fact=float(comp["net_fact"] or 105) if comp else 105
+        self.cc_pct=float(comp["commission_pct"] or 1) if comp else 1
+        self.cl_rate=float(comp["cl_rate"] or 11.0) if comp else 11.0
         kisans=conn.execute("SELECT code,name FROM parties WHERE party_type='Farmer' AND active=1 ORDER BY name").fetchall()
         self.kisan_map={f"{r['name']}, .":r["code"] for r in kisans}
         self.kisan_list=sorted(self.kisan_map)
@@ -1835,39 +2321,48 @@ class KisanBill(Child):
         _date_e = fld(top,self.v["trn_date"],w=12)
         _date_e.grid(row=0,column=3,sticky="w",padx=2)
         _date_e.bind("<Return>", lambda e: self.kisan_cb.focus())
+        attach_date_segments(_date_e)
         self.v["trn_date"].trace_add("write",
-            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() else None)
+            lambda *_: setattr(KisanBill,"_sticky_date",self.v["trn_date"].get()) if self.v["trn_date"].get() and not getattr(self,'_loading',False) else None)
         klbl(top,"Item").grid(row=0,column=4,sticky="e",padx=3)
-        self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN)
-        make_combo_clickable(self.item_cb)
+        self.item_cb=ttk.Combobox(top,textvariable=self.v["item"],values=self.item_list,width=20,font=FN,state="readonly")
         self.item_cb.grid(row=0,column=5,sticky="w",padx=2)
-        # Enter on item → jump to kisan search
-        self.item_cb.bind("<<ComboboxSelected>>",lambda e:(
+        self._saved_time_lbl=tk.Label(top,text="",bg=KL,fg="#C0000C",font=("Tahoma",8,"bold","italic"))
+        self._saved_time_lbl.grid(row=0,column=6,sticky="w",padx=(12,2))
+        try: self.item_cb.tk.call(str(self.item_cb) + ".entry", "configure", "-insertwidth", "0")
+        except: pass
+        self.item_cb.bind("<Button-1>", lambda e: self.item_cb.event_generate('<Down>'))
+        self.item_cb.bind("<<ComboboxSelected>>", lambda e: (
             self.item_cb.selection_clear(),
             self.item_cb.icursor("end"),
             self.kisan_cb.focus(),
             self.kisan_cb.selection_range(0,"end")))
-        def _item_enter(e):
-            self.kisan_cb.focus()
-            self.kisan_cb.selection_range(0,"end")
-            return "break"
-        self.item_cb.bind("<Return>",_item_enter)
-        tk.Button(top,text="-",command=lambda:self.v["item"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=0,column=6,padx=1)
-
+        self.item_cb.bind("<Return>", lambda e: (self.kisan_cb.focus(), self.kisan_cb.selection_range(0,"end")) or "break")
+        self.item_cb.bind("<KeyPress>", lambda e: None if e.keysym in ("Down","Up","Return","Tab","Escape") else "break")
         # Row 1: Kisan
         klbl(top,"Kisan").grid(row=1,column=0,sticky="e",padx=3,pady=2)
-        self.kisan_cb=ttk.Combobox(top,textvariable=self.v["kisan"],values=self.kisan_list,width=32,font=FN)
-        self.kisan_cb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
-        self.kisan_cb.bind("<Button-1>",lambda e:self.kisan_cb.event_generate('<Down>'))
+        _kisan_frame=tk.Frame(top,bg=BG); _kisan_frame.grid(row=1,column=1,columnspan=5,sticky="w",padx=2)
+        self.kisan_cb=tk.Entry(_kisan_frame,textvariable=self.v["kisan"],width=42,font=FN)
+        self.kisan_cb.pack(side="left")
+        _kisan_arrow=tk.Button(_kisan_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_kisan_hide_drop() if self._kisan_drop_visible else (_kisan_show_drop(self.kisan_list),self.kisan_cb.focus())))
+        _kisan_arrow.pack(side="left")
+        self.kisan_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_kisan_hide_drop() if self._kisan_drop_visible else _kisan_show_drop(self.kisan_list))))
 
-        # --- Custom search dropdown (Listbox) so typing never loses focus ---
-        self.kisan_drop=tk.Listbox(self,font=FN,bg="#ffffff",
-                                    selectbackground=KB,selectforeground="#ffffff",height=6)
+        # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
+        self._kisan_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
+        self.kisan_drop=tk.Listbox(self._kisan_drop_frame,font=FN,bg="#ffffff",
+                                    selectbackground=KB,selectforeground="#ffffff",height=10,
+                                    activestyle="none",bd=0,highlightthickness=0)
+        _kisan_sb=tk.Scrollbar(self._kisan_drop_frame,orient="vertical",command=self.kisan_drop.yview)
+        self.kisan_drop.configure(yscrollcommand=_kisan_sb.set)
+        _kisan_sb.pack(side="right",fill="y")
+        self.kisan_drop.pack(side="left",fill="both",expand=True)
         self._kisan_drop_visible=False
 
         def _kisan_hide_drop():
             if self._kisan_drop_visible:
-                self.kisan_drop.place_forget()
+                self._kisan_drop_frame.place_forget()
                 self._kisan_drop_visible=False
 
         def _kisan_show_drop(items):
@@ -1879,26 +2374,40 @@ class KisanBill(Child):
             self.kisan_drop.selection_clear(0,"end")
             self.kisan_drop.selection_set(0)
             self.kisan_drop.activate(0)
-            x=self.kisan_cb.winfo_x()
-            y=self.kisan_cb.winfo_y()+self.kisan_cb.winfo_height()
-            w=self.kisan_cb.winfo_width()
-            h=min(len(items),6)
-            self.kisan_drop.configure(width=0,height=h)
-            self.kisan_drop.place(in_=top,x=x,y=y,width=w)
-            self.kisan_drop.lift()
+            x=_kisan_frame.winfo_x()
+            y=_kisan_frame.winfo_y()+_kisan_frame.winfo_height()
+            w=_kisan_frame.winfo_width()
+            self.kisan_drop.configure(width=0,height=10)
+            self._kisan_drop_frame.place(in_=top,x=x,y=y,width=w)
+            self._kisan_drop_frame.lift()
             self._kisan_drop_visible=True
 
         def _kisan_select_value(disp):
             self.v["kisan"].set(disp)
             _kisan_hide_drop()
             self.kisan_cb.selection_clear(); self.kisan_cb.icursor("end")
-            self.kisan_cb["values"]=self.kisan_list
             self.vyapari_cb.focus()
             self.vyapari_cb.selection_range(0,"end")
 
         def _kisan_key(e):
+            if e.keysym in ("Down","Up"): return "break"
+            if e.keysym in ("Return","Escape","Tab","Left","Right",
+                            "Shift_L","Shift_R","Control_L","Control_R"): return
+            typed=self.kisan_cb.get()
+            if typed:
+                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
+                if filtered:
+                    _kisan_show_drop(filtered)
+                else:
+                    _kisan_hide_drop()
+            else:
+                _kisan_show_drop(self.kisan_list)
+        self.kisan_cb.bind("<KeyRelease>",_kisan_key)
+        def _kisan_keypress(e):
             if e.keysym=="Down":
-                if self._kisan_drop_visible:
+                if not self._kisan_drop_visible:
+                    _kisan_show_drop(self.kisan_list)
+                else:
                     cur=self.kisan_drop.curselection()
                     i=(cur[0]+1) if cur else 0
                     if i<self.kisan_drop.size():
@@ -1915,17 +2424,7 @@ class KisanBill(Child):
                         self.kisan_drop.selection_set(i); self.kisan_drop.activate(i)
                         self.kisan_drop.see(i)
                 return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.kisan_cb.get()
-            if typed:
-                filtered=[x for x in self.kisan_list if x.lower().startswith(typed.lower())]
-                self.kisan_cb["values"]=filtered if filtered else []
-                _kisan_show_drop(filtered)
-            else:
-                self.kisan_cb["values"]=self.kisan_list
-                _kisan_hide_drop()
-        self.kisan_cb.bind("<KeyRelease>",_kisan_key)
+        self.kisan_cb.bind("<KeyPress>", _kisan_keypress)
 
         def _kisan_drop_click(e):
             idx=self.kisan_drop.nearest(e.y)
@@ -1959,40 +2458,49 @@ class KisanBill(Child):
                 def _added(name,code):
                     disp=f"{name}, ."
                     self._refs()
-                    self.kisan_cb["values"]=self.kisan_list
                     self.v["kisan"].set(disp)
                     self.kisan_cb.selection_clear(); self.kisan_cb.icursor("end")
-                    self.kisan_cb["values"]=self.kisan_list
                     self.vyapari_cb.focus()
                     self.vyapari_cb.selection_range(0,"end")
                 QuickPartyDialog(self,"Farmer",typed,_added)
             return "break"
         self.kisan_cb.bind("<Return>",_kisan_enter)
-        self.kisan_cb.bind("<FocusOut>",lambda e:self.after(150,_kisan_hide_drop))
+        def _kisan_focusout(e):
+            def _check():
+                if self.focus_get() in (self.kisan_drop, self._kisan_drop_frame): return
+                _kisan_hide_drop()
+                typed=self.kisan_cb.get().strip()
+                if typed and typed not in self.kisan_list:
+                    self.v["kisan"].set("")
+            self.after(200, _check)
+        self.kisan_cb.bind("<FocusOut>", _kisan_focusout)
         self.kisan_cb.bind("<Escape>",lambda e:(_kisan_hide_drop(),None)[-1])
-        self.kisan_cb.bind("<<ComboboxSelected>>",lambda e:(
-            self.kisan_cb.selection_clear(),
-            self.kisan_cb.icursor("end"),
-            self.kisan_cb.__setitem__("values",self.kisan_list),
-            _kisan_hide_drop(),
-            self.vyapari_cb.focus(),
-            self.vyapari_cb.selection_range(0,"end")))
-        tk.Button(top,text="-",command=lambda:(self.v["kisan"].set(""),self.kisan_cb.__setitem__("values",self.kisan_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
+        tk.Button(top,text="-",command=lambda *_:self.v["kisan"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=1,column=5,padx=1)
 
         # Row 2: Vyapari
         klbl(top,"Vyapari").grid(row=2,column=0,sticky="e",padx=3,pady=2)
-        self.vyapari_cb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,width=32,font=FN)
-        self.vyapari_cb.grid(row=2,column=1,columnspan=4,sticky="w",padx=2)
-        self.vyapari_cb.bind("<Button-1>",lambda e:self.vyapari_cb.event_generate('<Down>'))
+        _vyapari_frame=tk.Frame(top,bg=BG); _vyapari_frame.grid(row=2,column=1,columnspan=5,sticky="w",padx=2)
+        self.vyapari_cb=tk.Entry(_vyapari_frame,textvariable=self.v["vyapari"],width=42,font=FN)
+        self.vyapari_cb.pack(side="left")
+        _vyapari_arrow=tk.Button(_vyapari_frame,text="▼",font=("Tahoma",8),relief="flat",bg=BG,cursor="hand2",
+                  command=lambda:(_vyapari_hide_drop() if self._vyapari_drop_visible else (_vyapari_show_drop(self.vyapari_list),self.vyapari_cb.focus())))
+        _vyapari_arrow.pack(side="left")
+        self.vyapari_cb.bind("<Button-1>",lambda e: self.after(10, lambda *_: (_vyapari_hide_drop() if self._vyapari_drop_visible else _vyapari_show_drop(self.vyapari_list))))
 
-        # --- Custom search dropdown (Listbox) so typing never loses focus ---
-        self.vyapari_drop=tk.Listbox(self,font=FN,bg="#ffffff",
-                                     selectbackground="#3399ff",height=6)
+        # --- Custom search dropdown (Listbox+Scrollbar) so typing never loses focus ---
+        self._vyapari_drop_frame=tk.Frame(self,bd=1,relief="solid",bg="#ffffff")
+        self.vyapari_drop=tk.Listbox(self._vyapari_drop_frame,font=FN,bg="#ffffff",
+                                     selectbackground="#3399ff",selectforeground="#ffffff",height=10,
+                                     activestyle="none",bd=0,highlightthickness=0)
+        _vyapari_sb=tk.Scrollbar(self._vyapari_drop_frame,orient="vertical",command=self.vyapari_drop.yview)
+        self.vyapari_drop.configure(yscrollcommand=_vyapari_sb.set)
+        _vyapari_sb.pack(side="right",fill="y")
+        self.vyapari_drop.pack(side="left",fill="both",expand=True)
         self._vyapari_drop_visible=False
 
         def _vyapari_hide_drop():
             if self._vyapari_drop_visible:
-                self.vyapari_drop.place_forget()
+                self._vyapari_drop_frame.place_forget()
                 self._vyapari_drop_visible=False
 
         def _vyapari_show_drop(items):
@@ -2004,26 +2512,59 @@ class KisanBill(Child):
             self.vyapari_drop.selection_clear(0,"end")
             self.vyapari_drop.selection_set(0)
             self.vyapari_drop.activate(0)
-            x=self.vyapari_cb.winfo_x()
-            y=self.vyapari_cb.winfo_y()+self.vyapari_cb.winfo_height()
-            w=self.vyapari_cb.winfo_width()
-            h=min(len(items),6)
-            self.vyapari_drop.configure(width=0,height=h)
-            self.vyapari_drop.place(in_=top,x=x,y=y,width=w)
-            self.vyapari_drop.lift()
+            x=_vyapari_frame.winfo_x()
+            y=_vyapari_frame.winfo_y()+_vyapari_frame.winfo_height()
+            w=_vyapari_frame.winfo_width()
+            self.vyapari_drop.configure(width=0,height=10)
+            self._vyapari_drop_frame.place(in_=top,x=x,y=y,width=w)
+            self._vyapari_drop_frame.lift()
             self._vyapari_drop_visible=True
 
         def _vyapari_select_value(disp):
             self.v["vyapari"].set(disp)
             _vyapari_hide_drop()
             self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
-            self.vyapari_cb["values"]=self.vyapari_list
+            # Check duplicate bill for this vyapari on the current date
+            vc = self.vyapari_map.get(disp)
+            if vc:
+                try:
+                    parsed = parse_date(self.v["trn_date"].get().strip())
+                    conn = get_db()
+                    exists = conn.execute(
+                        "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=? LIMIT 1",
+                        (vc, parsed)).fetchone()
+                    conn.close()
+                    if exists:
+                        self.bell()
+                        messagebox.showwarning("Already Billed",
+                            f"Vyapari bill already created for\n'{disp.rstrip(', .')}'\non {self.v['trn_date'].get()}.",
+                            parent=self)
+                        self.v["vyapari"].set("")
+                        return
+                except Exception:
+                    pass
             self.rate_entry.focus()
             self.rate_entry.selection_range(0,"end")
 
         def _vyapari_key(e):
+            if e.keysym in ("Down","Up"): return "break"
+            if e.keysym in ("Return","Escape","Tab","Left","Right",
+                            "Shift_L","Shift_R","Control_L","Control_R"): return
+            typed=self.vyapari_cb.get()
+            if typed:
+                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
+                if filtered:
+                    _vyapari_show_drop(filtered)
+                else:
+                    _vyapari_hide_drop()
+            else:
+                _vyapari_show_drop(self.vyapari_list)
+        self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
+        def _vyapari_keypress(e):
             if e.keysym=="Down":
-                if self._vyapari_drop_visible:
+                if not self._vyapari_drop_visible:
+                    _vyapari_show_drop(self.vyapari_list)
+                else:
                     cur=self.vyapari_drop.curselection()
                     i=(cur[0]+1) if cur else 0
                     if i<self.vyapari_drop.size():
@@ -2040,17 +2581,7 @@ class KisanBill(Child):
                         self.vyapari_drop.selection_set(i); self.vyapari_drop.activate(i)
                         self.vyapari_drop.see(i)
                 return "break"
-            if e.keysym in ("Return","Escape","Tab","Left","Right",
-                            "Shift_L","Shift_R","Control_L","Control_R"): return
-            typed=self.vyapari_cb.get()
-            if typed:
-                filtered=[x for x in self.vyapari_list if x.lower().startswith(typed.lower())]
-                self.vyapari_cb["values"]=filtered if filtered else []
-                _vyapari_show_drop(filtered)
-            else:
-                self.vyapari_cb["values"]=self.vyapari_list
-                _vyapari_hide_drop()
-        self.vyapari_cb.bind("<KeyRelease>",_vyapari_key)
+        self.vyapari_cb.bind("<KeyPress>", _vyapari_keypress)
 
         def _vyapari_drop_click(e):
             idx=self.vyapari_drop.nearest(e.y)
@@ -2058,7 +2589,6 @@ class KisanBill(Child):
                 _vyapari_select_value(self.vyapari_drop.get(idx))
             return "break"
         self.vyapari_drop.bind("<Button-1>",_vyapari_drop_click)
-        self.vyapari_drop.bind("<ButtonRelease-1>",_vyapari_drop_click)
         self.vyapari_drop.bind("<Return>",lambda e:(
             _vyapari_select_value(self.vyapari_drop.get(self.vyapari_drop.curselection()[0]))
             if self.vyapari_drop.curselection() else None,"break")[-1])
@@ -2081,47 +2611,35 @@ class KisanBill(Child):
                 def _added(name,code):
                     disp=f"{name}, ."
                     self._refs()
-                    self.vyapari_cb["values"]=self.vyapari_list
                     self.v["vyapari"].set(disp)
                     self.vyapari_cb.selection_clear(); self.vyapari_cb.icursor("end")
-                    self.vyapari_cb["values"]=self.vyapari_list
                     self.rate_entry.focus()
                     self.rate_entry.selection_range(0,"end")
                 QuickPartyDialog(self,"Merchant",typed,_added)
             return "break"
         self.vyapari_cb.bind("<Return>",_vyapari_enter)
-        self.vyapari_cb.bind("<FocusOut>",lambda e:self.after(150,_vyapari_hide_drop))
+        def _vyapari_focusout(e):
+            def _check():
+                if self.focus_get() in (self.vyapari_drop, self._vyapari_drop_frame): return
+                _vyapari_hide_drop()
+                typed=self.vyapari_cb.get().strip()
+                if typed and typed not in self.vyapari_list:
+                    self.v["vyapari"].set("")
+            self.after(200, _check)
+        self.vyapari_cb.bind("<FocusOut>", _vyapari_focusout)
         self.vyapari_cb.bind("<Escape>",lambda e:(_vyapari_hide_drop(),None)[-1])
-        def _on_vyapari_selected(e):
-            self.vyapari_cb.selection_clear()
-            self.vyapari_cb.icursor("end")
-            self.vyapari_cb["values"] = self.vyapari_list
-            _vyapari_hide_drop()
-            # Check if a vyapari bill already exists for this vyapari on the current date
-            vs = self.v["vyapari"].get()
-            vc = self.vyapari_map.get(vs)
-            if vc:
-                try:
-                    parsed = parse_date(self.v["trn_date"].get().strip())
-                    conn = get_db()
-                    exists = conn.execute(
-                        "SELECT 1 FROM vyapari_bills WHERE vyapari_code=? AND bill_date=? LIMIT 1",
-                        (vc, parsed)).fetchone()
-                    conn.close()
-                    if exists:
-                        self.bell()
-                        messagebox.showwarning(
-                            "Already Billed",
-                            f"Vyapari bill already created for\n'{vs.rstrip(', .')}'\non {self.v['trn_date'].get()}.",
-                            parent=self)
-                        self.v["vyapari"].set("")
-                        return
-                except Exception:
-                    pass
-            self.rate_entry.focus()
-            self.rate_entry.selection_range(0, "end")
-        self.vyapari_cb.bind("<<ComboboxSelected>>", _on_vyapari_selected)
-        tk.Button(top,text="-",command=lambda:(self.v["vyapari"].set(""),self.vyapari_cb.__setitem__("values",self.vyapari_list)),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
+
+        def _global_click(e):
+            w = e.widget
+            kisan_widgets = {self.kisan_cb, self.kisan_drop, self._kisan_drop_frame, _kisan_frame, _kisan_arrow}
+            vyapari_widgets = {self.vyapari_cb, self.vyapari_drop, self._vyapari_drop_frame, _vyapari_frame, _vyapari_arrow}
+            if w not in kisan_widgets:
+                _kisan_hide_drop()
+            if w not in vyapari_widgets:
+                _vyapari_hide_drop()
+        self.bind("<Button-1>", _global_click, add=True)
+
+        tk.Button(top,text="-",command=lambda *_:self.v["vyapari"].set(""),width=2,font=FN,bg=KL,fg=KB,relief="flat").grid(row=2,column=5,padx=1)
 
         # Row 3: Rate
         klbl(top,"Rate").grid(row=3,column=0,sticky="e",padx=3,pady=2)
@@ -2150,11 +2668,74 @@ class KisanBill(Child):
         self.bag_cb=ttk.Combobox(bfr,textvariable=self.v["bag"],values=self.bag_list,width=14,font=FN,state="readonly")
         self.bag_cb.grid(row=1,column=2,sticky="w",padx=4,pady=(0,2))
         self.bag_cb.bind("<Button-1>",lambda e:self.bag_cb.event_generate('<Down>'))
+        def _bag_up(e):
+            last=len(self.bag_list)-1
+            if last<0: return "break"
+            _bag_set_item(last)
+            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+            except: pass
+            return "break"
+        def _bag_down(e):
+            if not self.bag_list: return "break"
+            _bag_set_item(0)
+            try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+            except: pass
+            return "break"
+        self.bag_cb.bind("<Up>", _bag_up)
+        self.bag_cb.bind("<Down>", _bag_down)
         self.bag_cb.bind("<<ComboboxSelected>>",lambda e:(
             self.bag_cb.selection_clear(),
             self.bag_cb.icursor("end"),
             self._bag_sel()))
         self.bag_cb.bind("<Return>",lambda e:self._enter_bag())
+        # Keypress typeahead: open dropdown, navigate by first letter
+        def _bag_set_item(i):
+            self.bag_cb.current(i)
+            try:
+                popdown=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                lb=str(popdown)+'.f.l'
+                self.bag_cb.tk.call(lb,'selection','clear',0,'end')
+                self.bag_cb.tk.call(lb,'selection','set',i)
+                self.bag_cb.tk.call(lb,'see',i)
+            except: pass
+        def _bag_is_open():
+            try:
+                pw=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                return pw and str(self.bag_cb.tk.call('winfo','ismapped',pw))=='1'
+            except: return False
+        def _bag_noactivate():
+            """Prevent the popdown Toplevel from stealing focus on Windows."""
+            try:
+                import ctypes, sys as _sys
+                if _sys.platform!='win32': return
+                pw=self.bag_cb.tk.eval(f'ttk::combobox::PopdownWindow {self.bag_cb}')
+                if not pw: return
+                raw=self.bag_cb.tk.call('winfo','id',pw)
+                hwnd=int(str(raw),0) if str(raw).startswith('0x') else int(str(raw))
+                parent=ctypes.windll.user32.GetParent(hwnd)
+                if parent: hwnd=parent
+                GWL_EXSTYLE=-20; WS_EX_NOACTIVATE=0x08000000
+                s=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_EXSTYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_EXSTYLE,s|WS_EX_NOACTIVATE)
+            except: pass
+        def _bag_typeahead(ch):
+            if not ch or not ch.isprintable(): return
+            matches=[i for i,v in enumerate(self.bag_list) if v.upper().startswith(ch.upper())]
+            if not matches: return
+            cur=self.bag_cb.current()
+            nxt=matches[(matches.index(cur)+1)%len(matches)] if cur in matches else matches[0]
+            _bag_set_item(nxt)
+            if not _bag_is_open():
+                try: self.bag_cb.tk.call('ttk::combobox::Post', self.bag_cb)
+                except: pass
+                _bag_noactivate()
+            self.after_idle(lambda *_: self.bag_cb.focus_set())
+        def _bag_cb_key(e):
+            if e.char and e.char.isprintable():
+                _bag_typeahead(e.char); return "break"
+        self.bag_cb.bind('<KeyPress>', _bag_cb_key, add=True)
+        self.v["bag"].trace_add("write",
+            lambda *_: setattr(KisanBill,"_sticky_bag",self.v["bag"].get()) if self.v["bag"].get() and not getattr(self,'_loading',False) else None)
 
         # Bag Rate — Label (not Entry), so it's truly unclickable, no cursor ever
         self.br_entry=tk.Label(bfr,textvariable=self.v["bag_rate"],width=8,font=FN,
@@ -2289,7 +2870,7 @@ class KisanBill(Child):
             e_lw, e_kr, e_fr,
         ] + list(self._bot2_entries.values()) + list(self._rf_entries.values())
         self._edit_mode=True
-        self._new()
+        self._new(focus_kisan=True)
 
     def _set_view_mode(self):
         """Lock all input fields after loading a bill — read-only view."""
@@ -2309,7 +2890,7 @@ class KisanBill(Child):
         self._edit_mode=True
         for w in self._input_widgets:
             try:
-                if w is self.bag_cb: w.config(state="readonly")
+                if w is self.bag_cb or w is self.item_cb: w.config(state="readonly")
                 elif isinstance(w,ttk.Combobox): w.config(state="normal")
                 else: w.config(state="normal")
             except: pass
@@ -2319,13 +2900,14 @@ class KisanBill(Child):
         self._btn_rem.config(state="normal")
         self.rate_entry.focus()
 
-    def _bag_sel(self,e=None):
+    def _bag_sel(self,e=None,auto_add=True):
         name=self.v["bag"].get()
         if name in self.bag_map:
             r = float(self.bag_map[name]["rate"])
             self.v["bag_rate"].set(str(int(r)) if r == int(r) else str(r))
-        # rate is auto-filled; add immediately
-        self.after(50, self._add_bag)
+        # rate is auto-filled; add immediately (only when selected via dropdown/click)
+        if auto_add:
+            self.after(50, lambda *_: self._add_bag())
 
     def _enter_weight(self):
         """Enter in weight field → add directly to list if bag type already chosen,
@@ -2359,6 +2941,9 @@ class KisanBill(Child):
         # Clear weight only, keep bag type + rate for next entry
         self.v["weight"].set("")
         self._calc()
+        try:
+            import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        except: pass
         # Update Sr. counter and move focus back to weight
         self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
         self.wt_entry.focus()
@@ -2367,10 +2952,68 @@ class KisanBill(Child):
         idx=self.bag_tbl.selected_index()
         if idx is None:
             messagebox.showinfo("","Select a row to remove.",parent=self); return
-        if 0<=idx<len(self.bag_rows):
-            del self.bag_rows[idx]
-            self._refresh_bag_table(); self._calc()
-            self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+        if not (0<=idx<len(self.bag_rows)): return
+        # Confirmation dialog
+        dlg=tk.Toplevel(self); dlg.title("Remove Record")
+        dlg.resizable(False,False); dlg.grab_set(); dlg.transient(self)
+        dlg.config(bg="#f5f5f5")
+        # Header bar
+        hdr=tk.Frame(dlg,bg="#c62828",height=6); hdr.pack(fill="x")
+        # Icon + message
+        mf=tk.Frame(dlg,bg="#f5f5f5",padx=24,pady=18); mf.pack(fill="x")
+        tk.Label(mf,text="⚠",font=("Tahoma",22),bg="#f5f5f5",fg="#c62828").pack(side="left",padx=(0,12))
+        tf=tk.Frame(mf,bg="#f5f5f5"); tf.pack(side="left")
+        tk.Label(tf,text="Remove Record",font=("Tahoma",11,"bold"),bg="#f5f5f5",fg="#222",anchor="w").pack(anchor="w")
+        tk.Label(tf,text="Are you sure you want to remove the\nselected record from the list?",
+                 font=("Tahoma",10),bg="#f5f5f5",fg="#444",justify="left",anchor="w").pack(anchor="w",pady=(4,0))
+        # Separator
+        tk.Frame(dlg,bg="#ddd",height=1).pack(fill="x",padx=0)
+        # Buttons
+        bf=tk.Frame(dlg,bg="#f5f5f5",pady=14,padx=20); bf.pack(fill="x")
+        result=[False]
+        def _yes(): result[0]=True; dlg.destroy()
+        def _no():  dlg.destroy()
+        btn_no=tk.Button(bf,text="No  (Keep)",width=12,font=("Tahoma",10,"bold"),
+                         bg="#2e7d32",fg="white",relief="flat",bd=0,
+                         command=_no,cursor="hand2",padx=6,pady=5)
+        btn_no.pack(side="right",padx=(8,0))
+        btn_yes=tk.Button(bf,text="Yes  (Remove)",width=14,font=("Tahoma",10,"bold"),
+                          bg="#c62828",fg="white",relief="flat",bd=0,
+                          command=_yes,cursor="hand2",padx=6,pady=5)
+        btn_yes.pack(side="right")
+        # Keyboard nav
+        btn_yes.bind("<Right>",lambda e: btn_no.focus_set())
+        btn_no.bind("<Left>",lambda e: btn_yes.focus_set())
+        btn_yes.bind("<Return>",lambda e: _yes())
+        btn_no.bind("<Return>",lambda e: _no())
+        dlg.bind("<Escape>",lambda e: _no())
+        # Center over parent
+        self.update_idletasks()
+        px=self.winfo_rootx()+self.winfo_width()//2
+        py=self.winfo_rooty()+self.winfo_height()//2
+        dlg.update_idletasks()
+        dlg.geometry(f"+{px-dlg.winfo_width()//2}+{py-dlg.winfo_height()//2}")
+        btn_yes.focus_set()
+        self.wait_window(dlg)
+        if not result[0]: return
+        try:
+            import winsound; winsound.MessageBeep(winsound.MB_ICONERROR)
+        except: pass
+        # Delete row, put its weight in entry field
+        row=self.bag_rows[idx]
+        def fmt(v):
+            v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+        deleted_wt=fmt(row["qty"])
+        del self.bag_rows[idx]
+        self._refresh_bag_table(); self._calc()
+        self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
+        self.v["weight"].set(deleted_wt)
+        # Keep selection at same index; if deleted was last, select previous
+        total=len(self.bag_rows)
+        if total>0:
+            new_sel=idx if idx<total else total-1
+            self.bag_tbl._sel_idx=new_sel; self.bag_tbl._redraw()
+        self.wt_entry.focus(); self.wt_entry.selection_range(0,"end")
 
     def _refresh_bag_table(self):
         def fmt(v):
@@ -2388,18 +3031,18 @@ class KisanBill(Child):
             total_wt=sum(r["qty"] for r in self.bag_rows); bags=len(self.bag_rows)
             self.bags_lbl.config(text=str(bags)); self.weight_lbl.config(text=fmtv(total_wt))
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
-            self.v["total_wg"].set(fmtv(tot_wg))
+            self.v["total_wg"].set(f"{tot_wg:.3f}")
             nf=float(self.v["net_fact"].get() or 100)
-            net_wg=round(tot_wg*100/nf,3) if nf else 0
-            self.v["net_wg"].set(fmtv(net_wg))
+            net_wg=(int(tot_wg*100/nf*1000)/1000) if nf else 0
+            self.v["net_wg"].set(f"{net_wg:.3f}")
             rate=float(self.v["rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
             amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; self.v["amount"].set(fmtv(amount))
             cc_pct=float(self.v["cc_pct"].get() or 0)
             cl_r=float(self.v["cl_rate"].get() or 0)
-            # CL calculated on WEIGHT (total_wt), not net_wg
             cc=round(amount*cc_pct/100,2)
-            cl=round(tot_wg*cl_r/100,2)
+            cl_base=net_wg if self.cl_by_net.get() else tot_wg
+            cl=round(cl_base*cl_r/100,2)
             # Save cc_pct and cl_rate persistently (change 11)
             self.cc_pct=cc_pct; self.cl_rate=cl_r
             cc_cl=round(cc+cl,2); self.v["cc_cl"].set(fmtv(cc_cl) if cc_cl else "")
@@ -2411,25 +3054,35 @@ class KisanBill(Child):
             self.v["kiraya"].set(fmtv(kiraya))
             freight=float(self.v["freight"].get() or 0)
             net=round(t_amount-old_bal-advance-kiraya-freight,2)
-            self.v["net_amt"].set(int(round(net)))
+            self.v["net_amt"].set(f"{int(net)}.00")
         except: pass
 
-    def _new(self):
+    def _refresh_data(self):
+        """Re-fetch kisan, vyapari, and item lists from DB and update dropdowns."""
+        self._refs()
+        self.item_cb.configure(values=self.item_list, state="readonly")
+
+    def _new(self, focus_kisan=False):
         _saved_date = KisanBill._sticky_date   # snapshot before bulk-clear wipes it
+        _saved_bag  = KisanBill._sticky_bag    # snapshot before bulk-clear wipes it
         self.bag_rows=[]; self._refresh_bag_table()
         for k in self.v: self.v[k].set("")
         self.v["trn_no"].set(next_no("kisan_bills","trn_no"))
         self.v["trn_date"].set(_saved_date or date.today().strftime("%d-%m-%Y"))
+        if _saved_bag and _saved_bag in self.bag_list:
+            self.v["bag"].set(_saved_bag)
+            self._bag_sel(auto_add=False)
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         self.v["net_fact"].set(_fmt_init(self.net_fact))
         # Change 11: preserve cc_pct and cl_rate until user changes
         self.v["cc_pct"].set(_fmt_init(self.cc_pct)); self.v["cl_rate"].set(_fmt_init(self.cl_rate))
-        self.v["total_wg"].set("0"); self.v["kiraya_rate"].set("0")
+        self.v["total_wg"].set("0.000"); self.v["kiraya_rate"].set("0")
         self.cl_by_net.set(0); self.bags_lbl.config(text="-"); self.weight_lbl.config(text="-")
         self.sr_lbl.config(text="01")
         self.current_id=None
+        if hasattr(self,'_saved_time_lbl'): self._saved_time_lbl.config(text="")
         # Unlock all fields for new entry
         if hasattr(self,'_input_widgets'):
             for w in self._input_widgets:
@@ -2446,9 +3099,11 @@ class KisanBill(Child):
             self.v["item"].set(".")
         elif self.item_list:
             self.v["item"].set(self.item_list[0])
-        # Focus kisan name field on open
-        self.kisan_cb.focus()
-        self.kisan_cb.icursor("end")
+        # Focus: kisan on initial window open, item field after save→new
+        if focus_kisan:
+            self.after(50, lambda *_: (self.kisan_cb.focus(), self.kisan_cb.icursor("end")))
+        else:
+            self.item_cb.focus()
 
     def _resolve(self,val,mapping):
         if val in mapping: return mapping[val]
@@ -2461,22 +3116,23 @@ class KisanBill(Child):
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
-        self.after(300, lambda: setattr(self, '_saving', False))
+        self.after(300, lambda *_: setattr(self, '_saving', False))
 
     def _save_inner(self):
-        kc=self._resolve(self.v["kisan"].get(),self.kisan_map)
-        vc=self._resolve(self.v["vyapari"].get(),self.vyapari_map)
-        if not kc: messagebox.showerror("Error","Select valid Kisan.",parent=self); return
-        if not vc: messagebox.showerror("Error","Select valid Vyapari.",parent=self); return
+        kc=self.kisan_map.get(self.v["kisan"].get())
+        vc=self.vyapari_map.get(self.v["vyapari"].get())
+        if not kc: messagebox.showerror("Error","Kisan name is required. Please select a valid Kisan.",parent=self); self.kisan_cb.focus(); return
+        if not vc: messagebox.showerror("Error","Vyapari name is required. Please select a valid Vyapari.",parent=self); self.vyapari_cb.focus(); return
         if not self.bag_rows: messagebox.showerror("Error","Add at least one bag entry.",parent=self); return
         try:
             rate=float(self.v["rate"].get() or 0)
             total_wt=sum(r["qty"] for r in self.bag_rows)
             less=float(self.v["less_wg"].get() or 0); tot_wg=total_wt-less
-            nf=float(self.v["net_fact"].get() or 100); net_wg=round(tot_wg*100/nf,3)
+            nf=float(self.v["net_fact"].get() or 100); net_wg=(int(tot_wg*100/nf*1000)/1000) if nf else 0
             cc_pct=float(self.v["cc_pct"].get() or 0); cl_r=float(self.v["cl_rate"].get() or 0)
             rate_per_kg=rate/100  # 5000 entered = Rs.50 per kg
-            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2); cl=round(tot_wg*cl_r/100,2)
+            amount=round(tot_wg*rate_per_kg/nf*100,2) if nf else 0; cc=round(amount*cc_pct/100,2)
+            cl_base=net_wg if self.cl_by_net.get() else tot_wg; cl=round(cl_base*cl_r/100,2)
             cc_cl=round(cc+cl,2); t_amount=round(amount-cc_cl,2)
             old_bal=float(self.v["old_bal"].get() or 0); advance=float(self.v["advance"].get() or 0)
             kr_rate=float(self.v["kiraya_rate"].get() or 0)
@@ -2486,6 +3142,10 @@ class KisanBill(Child):
             ic=self.item_map.get(self.v["item"].get(),"")
             td=parse_date(self.v["trn_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
+        if not (SESSION_DATE_FROM <= td <= SESSION_DATE_TO):
+            messagebox.showerror("Invalid Date","Invalid Date, Contact The Administration , Session Expired",parent=self)
+            return
+        from datetime import datetime as _dt
         conn=get_db()
         try:
             trn_no=self.v["trn_no"].get()
@@ -2500,13 +3160,15 @@ class KisanBill(Child):
                 conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(self.current_id,))
                 bid=self.current_id
             else:
+                _saved_time = _dt.now().strftime("%I:%M:%S %p")
+                self._last_saved_time = _saved_time
                 cur=conn.execute("""INSERT INTO kisan_bills (trn_no,trn_date,kisan_code,vyapari_code,item_code,
                     rate,total_bags,total_weight,less_wg,total_wg,net_fact,net_wg,cc_pct,cl_rate,cc_cl,
-                    amount,t_amount,old_bal,advance,kiraya,kiraya_rate,freight,net_amt,cl_by_net,created_by)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    amount,t_amount,old_bal,advance,kiraya,kiraya_rate,freight,net_amt,cl_by_net,created_by,saved_time)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (trn_no,td,kc,vc,ic,rate,len(self.bag_rows),total_wt,less,tot_wg,nf,net_wg,
                      cc_pct,cl_r,cc_cl,amount,t_amount,old_bal,advance,kiraya,kr_rate,freight,net,
-                     self.cl_by_net.get(),self.master.current_user))
+                     self.cl_by_net.get(),self.master.current_user,_saved_time))
                 bid=cur.lastrowid; self.current_id=bid
             for br in self.bag_rows:
                 conn.execute("INSERT INTO kisan_bill_bags (bill_id,bag_type,qty,bag_rate) VALUES (?,?,?,?)",
@@ -2515,7 +3177,7 @@ class KisanBill(Child):
             ans=messagebox.askyesno("Saved",f"Kisan Bill {trn_no} saved!\nNet Amount: Rs.{net:.0f}\n\nPrint bill now?",parent=self)
             if ans:
                 _raw_print_text(self, self._build_receipt_text(thermal=False), "KisanBill", big_font=True)
-            self._new()
+            self._new(focus_kisan=True)
         except Exception as e: messagebox.showerror("Error",str(e),parent=self)
         finally: conn.close()
 
@@ -2527,7 +3189,90 @@ class KisanBill(Child):
             conn.execute("DELETE FROM kisan_bills WHERE id=?",(self.current_id,))
             conn.commit(); conn.close(); self._new()
 
-    def _search(self): SearchKisanBill(self,self._load_bill)
+    def _search(self):
+        if hasattr(self,"_search_win") and self._search_win.winfo_exists():
+            self._search_win.lift(); self._search_win.focus_force(); return
+        self._search_win=SearchKisanBill(self,self._load_bill)
+
+    def _build_receipt_for_id(self, bill_id):
+        """Build receipt text for a bill by ID without changing UI state."""
+        conn=get_db()
+        b=conn.execute("""SELECT kb.*,p1.name as kname,p2.name as vname,i.name as iname
+            FROM kisan_bills kb
+            LEFT JOIN parties p1 ON kb.kisan_code=p1.code
+            LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
+            LEFT JOIN items i ON kb.item_code=i.code
+            WHERE kb.id=?""",(bill_id,)).fetchone()
+        bags=conn.execute("SELECT * FROM kisan_bill_bags WHERE bill_id=? ORDER BY id",(bill_id,)).fetchall()
+        conn.close()
+        if not b: return None
+        W=42; SEP="─"*W; SEP2="═"*W; INDENT="   "
+        def fmt_n(v):
+            try: v=float(v)
+            except: return str(v)
+            neg=v<0; av=abs(v)
+            s=str(int(av)) if av==int(av) else f"{av:.2f}".rstrip("0").rstrip(".")
+            return f"-{s}" if neg else s
+        def drow(label,val,prefix=""):
+            s=prefix+(val if isinstance(val,str) else fmt_n(val))
+            lbl_w=max(len(label),9); val_w=W-lbl_w-2
+            return f"{label:<{lbl_w}}: {s:>{val_w}}"
+        _now=b["saved_time"] if b["saved_time"] else ""
+        total_bags=len(bags); total_wt=sum(float(r["qty"] or 0) for r in bags)
+        net_wg=float(b["net_wg"] or 0); rate=float(b["rate"] or 0)
+        amount=float(b["amount"] or 0); cc_cl=float(b["cc_cl"] or 0)
+        net_amt=float(b["net_amt"] or 0); old_bal=float(b["old_bal"] or 0)
+        advance=float(b["advance"] or 0); kiraya=float(b["kiraya"] or 0)
+        kiraya_rate=float(b["kiraya_rate"] or 0); freight=float(b["freight"] or 0)
+        trn_date=fmt_date(b["trn_date"]); trn_no=b["trn_no"]
+        kname=(b["kname"] or "").replace(", .","").strip()
+        item=b["iname"] or ""
+        lines=[SEP,f"Date    : {trn_date}  |  {_now}",f"Bill No.: {trn_no}",
+               f"Kisan   : {kname}",f"Item    : {item}",SEP,
+               drow("Bags Qty",total_bags),drow("NET WG.",f"{net_wg:.3f}"),
+               drow("Rate",rate),drow("Amount",amount)]
+        if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
+        if freight or advance or old_bal or kiraya_rate: lines.append("")
+        if freight: lines.append(drow("BHADA",freight,"-"))
+        if advance: lines.append(drow("ADVANCE",advance,"-"))
+        if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
+        if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
+        lines+=[SEP,drow("Net Amount",f"{int(net_amt)}.00"),SEP2]
+        return "\n".join(INDENT+l for l in lines)
+
+    def _print_from_search(self, bill_ids, parent_win):
+        """Print multiple bills from the search window."""
+        parts=[]
+        for bid in bill_ids:
+            t=self._build_receipt_for_id(bid)
+            if t: parts.append(t)
+        if not parts: return
+        combined=("\n\n"+"~"*42+"\n\n").join(parts)
+        self._do_print_text(combined, parent_win)
+
+    def _do_print_text(self, bill_text, parent=None):
+        if parent is None: parent=self
+        title="Kisan Bill"
+        win=tk.Toplevel(parent); win.title(title)
+        win.configure(bg=WHITE); win.geometry("520x520"); win.resizable(True,True)
+        hf=tk.Frame(win,bg=BLUE,pady=4); hf.pack(fill="x")
+        tk.Label(hf,text=title.upper(),bg=BLUE,fg=WHITE,font=("Courier New",10,"bold")).pack()
+        _sf=tk.Frame(win,bg=WHITE); _sf.pack(fill="both",expand=True)
+        _sb=tk.Scrollbar(_sf,orient="vertical"); _sb.pack(side="right",fill="y")
+        _tx=tk.Text(_sf,font=("Courier New",10),bg=WHITE,padx=10,pady=8,relief="flat",
+                    width=46,yscrollcommand=_sb.set,wrap="none")
+        _tx.pack(side="left",fill="both",expand=True)
+        _sb.config(command=_tx.yview)
+        _tx.insert("1.0",bill_text); _tx.config(state="disabled")
+        bf=tk.Frame(win,bg="#f0f0f0",pady=6); bf.pack(fill="x")
+        tk.Button(bf,text="System Print",command=lambda *_:_html_system_print(bill_text,title,get_company().get("name","")),
+                  bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(bf,text="Direct Print",command=lambda *_:_do_escpos(win,bill_text),
+                  bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(bf,text="🖨 Print",command=lambda *_:_raw_print_text(win,bill_text,title),
+                  bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(bf,text="✖ Close",command=win.destroy,
+                  bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
     def _load_bill(self,bill_id):
         conn=get_db()
@@ -2535,6 +3280,7 @@ class KisanBill(Child):
         bags=conn.execute("SELECT * FROM kisan_bill_bags WHERE bill_id=?",(bill_id,)).fetchall()
         conn.close()
         if not b: return
+        self._loading = True
         self.current_id=b["id"]
         def _fmtv(v):
             try:
@@ -2552,7 +3298,12 @@ class KisanBill(Child):
         self._refresh_bag_table()
         self.sr_lbl.config(text=f"{len(self.bag_rows)+1:02d}")
         self._calc()
+        self._loading = False
         self._set_view_mode()
+        if hasattr(self,'_saved_time_lbl'):
+            st=b["saved_time"] or ""
+            self._last_saved_time = st
+            self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _get_bill_data(self):
         comp=get_company()
@@ -2714,24 +3465,27 @@ class KisanBill(Child):
 
         def drow(label, val, prefix=""):
             """Right-align value at column W."""
-            s = prefix + fmt_n(val)
+            s = prefix + (val if isinstance(val, str) else fmt_n(val))
             lbl_w = max(len(label), 9)
             val_w = W - lbl_w - 2
             return f"{label:<{lbl_w}}: {s:>{val_w}}"
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _saved_time_ui = getattr(self, "_last_saved_time", "")
         lines = []
         lines.append(SEP)
-        lines.append(f"Date    : {trn_date}  |  {_now_time}")
+        lines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
         lines.append(f"Bill No.: {trn_no}")
         lines.append(f"Kisan   : {kname_clean}")
         lines.append(f"Item    : {item_name}")
         lines.append(SEP)
         lines.append(drow("Bags Qty", total_bags))
-        lines.append(drow("NET WG.", net_wg))
+        lines.append(drow("NET WG.", f"{net_wg:.3f}"))
         lines.append(drow("Rate", rate_disp))
         lines.append(drow("Amount", amount))
+        if cc_cl:
+            lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
+        if freight_p or advance_p or old_bal_p or kiraya_rate_p:
+            lines.append("")
         if freight_p:
             lines.append(drow("BHADA", freight_p, "-"))
         if advance_p:
@@ -2740,10 +3494,8 @@ class KisanBill(Child):
             lines.append(drow("OLD BAL", old_bal_p, "-"))
         if kiraya_rate_p:
             lines.append(drow("KIRAYA", kiraya_p, "-"))
-        if cc_cl:
-            lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
         lines.append(SEP)
-        lines.append(drow("Net Amount", int(round(net_amt))))
+        lines.append(drow("Net Amount", f"{int(net_amt)}.00"))
         lines.append(SEP2)
 
         INDENT = "   "   # 3-space left margin centres the 42-char block on 80mm paper
@@ -2760,13 +3512,14 @@ class KisanBill(Child):
         tlines.append(SEP)
         tlines.append(f"Trn. No.: {trn_no}")
         tlines.append(f"Kisan   : {kname_clean}")
-        tlines.append(f"Date    : {trn_date}  |  {_now_time}")
+        tlines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
         tlines.append(SEP)
         if self.bag_rows:
             tlines.append(f"{'Sr':^4}{'':>{W - 4 - WT_COL}}{'Weight':>{WT_COL}}")
             tlines.append(SEP)
             for i, r in enumerate(self.bag_rows):
                 tlines.append(f"{i+1:^4}{'':>{W - 4 - WT_COL}}{_wt(r['qty']):>{WT_COL}}")
+                tlines.append("")
             tlines.append(SEP)
             tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt):>{WT_COL}}")
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
@@ -2828,10 +3581,8 @@ class KisanBill(Child):
             try:
                 if sys.platform == "win32":
                     os.startfile(tmp.name, "print")
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
                 else:
                     subprocess.Popen(["lp", tmp.name])
-                    messagebox.showinfo("Print", "Sent to printer!", parent=win)
             except Exception as e:
                 messagebox.showerror("Print Error",
                     f"Could not print.\nFile saved at:\n{tmp.name}\nOpen in Notepad (Ctrl+P to print).",
@@ -2853,15 +3604,15 @@ class KisanBill(Child):
                 messagebox.showinfo("File Saved", f"Bill saved at:\n{tmp.name}", parent=win)
 
         tk.Button(bf, text="System Print",
-                  command=lambda: _html_system_print(bill_text, title, get_company().get("name","")),
+                  command=lambda *_: _html_system_print(bill_text, title, get_company().get("name","")),
                   bg="#00796B", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
-                  command=lambda: _do_escpos(win, bill_text),
+                  command=lambda *_: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print",
-                  command=lambda: _raw_print_text(win, bill_text, title),
+                  command=lambda *_: _raw_print_text(win, bill_text, title),
                   bg="#2196F3", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="💾  Save TXT",
@@ -2873,7 +3624,7 @@ class KisanBill(Child):
                   bg="#FF9800", fg=WHITE, font=FN_B,
                   relief="raised", bd=2, padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
-                  command=lambda: _ask_printer_name(win),
+                  command=lambda *_: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
                   relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close",
@@ -2888,21 +3639,41 @@ class KisanBill(Child):
 
 class SearchKisanBill(tk.Toplevel):
     def __init__(self,master,callback):
-        super().__init__(master); self.callback=callback
-        self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("720x420")
-        self.grab_set()
+        self._kisan_win = master   # store KisanBill reference
+        app_root = master.master
+        super().__init__(app_root); self.callback=callback
+        self.wm_transient(app_root)
+        self.title("Search - Kisan Bill"); self.configure(bg=BG); self.geometry("800x420")
+        master.bind("<Destroy>", lambda e: (self.destroy() if self.winfo_exists() else None) if e.widget is master else None, add=True)
+        _setup_mini_bar(self,"Search - Kisan Bill")
+        def _restore_minimize_btn(*_):
+            try:
+                import ctypes
+                hwnd=ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
+                GWL_STYLE=-16; WS_MINIMIZEBOX=0x00020000
+                style=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_STYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_STYLE,style|WS_MINIMIZEBOX)
+                ctypes.windll.user32.SetWindowPos(hwnd,0,0,0,0,0,0x0001|0x0002|0x0004|0x0020)
+            except: pass
+        self.after(100, lambda *_: _restore_minimize_btn())
         ff=tk.Frame(self,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         self.dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,self.dv,w=14); de.pack(side="left",padx=4)
+        attach_date_segments(de)
         de.bind("<Return>",lambda e:self._load())
-        de.bind("<FocusOut>",lambda e:self._load())
+        de.bind("<FocusOut>",lambda e:self._load(), add=True)
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
-        btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
+        btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         btn(ff,"Open / Edit",self._edit_selected,w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
-        cols=("Trn No","Date","Kisan","Vyapari","Net Wt","Net Amt")
-        wids={"Trn No":72,"Date":85,"Kisan":165,"Vyapari":165,"Net Wt":75,"Net Amt":80}
-        self.tbl=Table(self,cols,wids,height=14); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
+        btn(ff,"Delete",self._delete_selected,w=8,bg="#e53935",fg=WHITE).pack(side="left",padx=4)
+        tk.Button(ff,text="↻",command=self._load,font=("Tahoma",10,"bold"),bg="#4CAF50",fg="white",
+                  relief="flat",bd=0,cursor="hand2",padx=4,pady=1).pack(side="left",padx=4)
+        btn(ff,"Print Selected",self._print_selected,w=13).pack(side="left",padx=4)
+        btn(ff,"Print All",self._print_all,w=9).pack(side="left",padx=4)
+        cols=("Trn No","Date","Kisan","Vyapari","Bags Qty","Rate","Net Wt","Net Amt")
+        wids={"Trn No":72,"Date":85,"Kisan":150,"Vyapari":150,"Bags Qty":70,"Rate":70,"Net Wt":70,"Net Amt":75}
+        self.tbl=Table(self,cols,wids,height=14,multiselect=True); self.tbl.pack(fill="both",expand=True,padx=6,pady=4)
         self.tbl.on_double(lambda e:self._edit_selected())
         self.tbl.tv.bind("<Return>",lambda e:self._edit_selected())
         self._rows=[]; self._load()
@@ -2910,29 +3681,72 @@ class SearchKisanBill(tk.Toplevel):
     def _load(self,all_dates=False):
         conn=get_db()
         if all_dates:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,kb.net_wg,kb.net_amt
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
+                kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
-            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,kb.net_wg,kb.net_amt
+            rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
+                kb.total_bags,kb.rate,kb.net_wg,kb.net_amt
                 FROM kisan_bills kb LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code WHERE kb.trn_date=?
                 ORDER BY kb.id DESC""",(parse_date(self.dv.get()),)).fetchall()
         conn.close()
+        def fn(v): v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
         self.tbl.load([(r["trn_no"],fmt_date(r["trn_date"]),r["kname"],r["vname"],
-            str(int(r['net_wg'])) if float(r['net_wg'])==int(r['net_wg']) else f"{r['net_wg']:.3f}".rstrip("0").rstrip("."),
-            str(int(r['net_amt'])) if float(r['net_amt'])==int(r['net_amt']) else f"{r['net_amt']:.2f}".rstrip("0").rstrip("."))
-            for r in rows])
+            r["total_bags"] or 0, fn(r['rate'] or 0), fn(r['net_wg']), str(int(round(float(r['net_amt'] or 0))))) for r in rows])
         self._rows=rows
 
     def _edit_selected(self):
-        s=self.tbl.selected()
-        if not s: messagebox.showinfo("","Select a bill first.",parent=self); return
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select a bill first.",parent=self); return
+        s=items[0]
         for r in self._rows:
-            if str(r["trn_no"])==str(s[0]): self.callback(r["id"]); self.destroy(); return
+            if str(r["trn_no"])==str(s[0]):
+                self.callback(r["id"])
+                # Beep + focus KisanBill
+                try:
+                    import winsound
+                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                except: pass
+                try:
+                    kb=self._kisan_win
+                    kb.deiconify(); kb.lift(); kb.focus_force()
+                except: pass
+                return
 
     def _select(self):
         self._edit_selected()
+
+    def _delete_selected(self):
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select a bill to delete.",parent=self); return
+        sel_trn_nos={str(s[0]) for s in items}
+        ids=[r["id"] for r in self._rows if str(r["trn_no"]) in sel_trn_nos]
+        if not ids: return
+        label=", ".join(sel_trn_nos) if len(sel_trn_nos)<=3 else f"{len(sel_trn_nos)} bills"
+        try: import winsound; winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+        except: pass
+        if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=self): return
+        conn=get_db()
+        for bid in ids:
+            conn.execute("DELETE FROM kisan_bill_bags WHERE bill_id=?",(bid,))
+            conn.execute("DELETE FROM kisan_bills WHERE id=?",(bid,))
+        conn.commit(); conn.close()
+        try: import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        except: pass
+        self._load()
+
+    def _print_selected(self):
+        items=self.tbl.selected_items()
+        if not items: messagebox.showinfo("","Select at least one bill first.",parent=self); return
+        sel_trn_nos={str(s[0]) for s in items}
+        ids=[r["id"] for r in self._rows if str(r["trn_no"]) in sel_trn_nos]
+        if ids: self._kisan_win._print_from_search(ids, self)
+
+    def _print_all(self):
+        if not self._rows: return
+        self._kisan_win._print_from_search([r["id"] for r in self._rows], self)
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -2944,7 +3758,9 @@ class VyapariBill(Child):
     VB_LIGHT = "#EBEBEB"   # window background
 
     def __init__(self,master):
-        super().__init__(master,"Vyapari Bill",920,560); self.centre()
+        super().__init__(master,"Vyapari Bill",920,560)
+        if not self._child_ready: return
+        self.centre()
         self.resizable(True,True)
         self.minsize(400, 300)
         self.configure(bg=self.VB_LIGHT)
@@ -2958,14 +3774,14 @@ class VyapariBill(Child):
                        relief="flat", bd=0, cursor="hand2", padx=4, pady=1)
         rb.pack(side="left", padx=(4,2), pady=2)
         self._refs(); self._build(); self.current_id=None; self.linked_bills=[]
-        self.after(100, lambda: _bind_alt_s(self, self._save))
+        self.after(100, lambda *_: _bind_alt_s(self, self._save))
 
     def _refs(self):
         conn=get_db()
         comp=conn.execute("SELECT * FROM company WHERE id=1").fetchone()
-        self.net_fact=float(comp["net_fact"]) if comp else 105
-        self.cc_pct=5.0   # Vyapari CC = 5% of amount
-        self.cl_rate=10.0  # Vyapari CL = 10 Rs per 100 kg (added weight)
+        self.net_fact=float(comp["net_fact"] or 105) if comp else 105
+        self.cc_pct=float(comp["vyapari_cc_pct"] or 5.0) if comp else 5.0
+        self.cl_rate=float(comp["vyapari_cl_rate"] or 10.0) if comp else 10.0
         # Store all merchants for fallback
         vyaparis=conn.execute("SELECT code,name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()
         self.all_vyapari_map={f"{r['name']}, .":r["code"] for r in vyaparis}
@@ -3017,13 +3833,16 @@ class VyapariBill(Child):
         lbl(top,"Bill Date",font=("Tahoma",10)).grid(row=0,column=2,sticky="e",padx=3)
         self._bill_date_entry = fld(top,self.v["bill_date"],w=12)
         self._bill_date_entry.grid(row=0,column=3,sticky="w",padx=2)
-        self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date)
+        self._saved_time_lbl=tk.Label(top,text="",bg=BG,fg="#C0000C",font=("Tahoma",8,"bold","italic"))
+        self._saved_time_lbl.grid(row=0,column=4,sticky="w",padx=(12,2))
+        attach_date_segments(self._bill_date_entry)
+        self._bill_date_entry.bind("<FocusOut>", self._refresh_vyapari_by_date, add=True)
         self._bill_date_entry.bind("<Return>", lambda e: (self._refresh_vyapari_by_date(), self.vcb.focus()))
         self.v["bill_date"].trace_add("write",
-            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() else None)
+            lambda *_: setattr(VyapariBill,"_sticky_date",self.v["bill_date"].get()) if self.v["bill_date"].get() and not getattr(self,'_loading',False) else None)
         lbl(top,"Vyapari",font=("Tahoma",10,"bold")).grid(row=1,column=0,sticky="e",padx=3,pady=2)
         self.vcb=ttk.Combobox(top,textvariable=self.v["vyapari"],values=self.vyapari_list,
-                               width=36,font=FN,state="readonly",height=8)
+                               width=36,font=FN,state="readonly",height=25)
         self.vcb.grid(row=1,column=1,columnspan=4,sticky="w",padx=2)
         # Open dropdown: inject ✓ prefix for billed vyaparis then post
         def _open_with_marks():
@@ -3032,11 +3851,11 @@ class VyapariBill(Child):
                       for n in self.vyapari_list]
             self.vcb["values"] = marked
             self.tk.call('ttk::combobox::Post', str(self.vcb))
-        self.vcb.bind("<Button-1>", lambda e: self.after(10, _open_with_marks))
+        self.vcb.bind("<Button-1>", lambda e: self.after(10, lambda *_: _open_with_marks()))
         # Restore plain values when dropdown closes
         def _restore_values(*_):
             self.vcb["values"] = self.vyapari_list
-        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, _restore_values)))
+        self.vcb.bind("<<ComboboxClosed>>", lambda e: (self.after(10, lambda *_: _restore_values())))
         # Block all keyboard input — list-only selection
         self.vcb.bind("<Key>", lambda e: "break")
         # Cursor only blinks when the widget has keyboard focus — steal focus away immediately
@@ -3044,7 +3863,7 @@ class VyapariBill(Child):
             try: top.focus_set()
             except Exception: pass
         self.vcb.bind("<FocusIn>", lambda e: self.after(1, _blur))
-        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, _blur), self.after(20, _restore_values)))
+        self.vcb.bind("<<ComboboxSelected>>", lambda e: (self._on_vyapari_selected(), self.after(10, lambda *_: _blur()), self.after(20, lambda *_: _restore_values())))
 
         self._refresh_vyapari_by_date()
 
@@ -3074,9 +3893,9 @@ class VyapariBill(Child):
         # ── row 0: kisan bills box spanning all columns ───────────────
         kbox=tk.LabelFrame(left,text=" Kisan Bills ",bg=BG,fg=BLUE,font=FN_B,bd=2,relief="groove")
         kbox.grid(row=0,column=0,columnspan=6,sticky="ew",padx=2,pady=(2,4))
-        cols1=("Ch_No","KTrnNo","QtyBags","Total Wg.","Amt")
-        wids1={"Ch_No":40,"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Amt":70}
-        self.kbill_tbl=Table(kbox,cols1,wids1,height=4)
+        cols1=("KTrnNo","QtyBags","Total Wg.","Rate","Amt")
+        wids1={"KTrnNo":60,"QtyBags":48,"Total Wg.":60,"Rate":60,"Amt":70}
+        self.kbill_tbl=Table(kbox,cols1,wids1,height=4,center_cols=set(cols1))
         self.kbill_tbl._ODD_BG=BG; self.kbill_tbl._cv.config(bg=BG)
         self.kbill_tbl.pack(fill="x",expand=False)
 
@@ -3088,15 +3907,16 @@ class VyapariBill(Child):
             ("NET BAGS","net_bags",True),
             ("TOTAL WG.","total_wg",True),
             ("NET WG.","net_wg",True),
-            ("NET FACT.","net_fact",False),
+            ("","_dead_",True),
         ]
         for r,(label,key,ro) in enumerate(left_fields):
+            if key == "_dead_":
+                continue  # leave row 6 empty — dead placeholder
             lbl(left,label,font=VB_FN).grid(row=r+1,column=0,sticky="e",padx=(4,2),pady=2)
-            if key in ("net_fact","bags_return"):
+            if key in ("bags_return",):
                 e=tk.Label(left,textvariable=self.v[key],width=9,font=VB_FN,
                            bg="#e8e8e8",fg="#111111",relief="sunken",bd=1,anchor="w",padx=4)
                 e.grid(row=r+1,column=1,sticky="w",padx=2)
-                if key=="net_fact": self.e_net_fact=e
                 if key=="bags_return": self.e_bags_return=e
             else:
                 e=fld(left,self.v[key],w=9,readonly=ro); e.grid(row=r+1,column=1,sticky="w",padx=2)
@@ -3164,7 +3984,7 @@ class VyapariBill(Child):
         enter_nav([self.e_bags_return, e_cc, e_cl,
                    _right_editable["mandi_tax"], _right_editable["other_charges"],
                    _right_editable["less_amt"], e_ja, e_narr])
-        self._focus_bags_return = lambda: (self.e_bags_return.focus_set(), self.e_bags_return.selection_range(0,"end"))
+        self._focus_bags_return = lambda *_: self.e_bags_return.focus_set()
 
         # Tab-key chain: Vyapari → CC% → CL% → Mandi Tax → Other Charges → Less Amt → Vyapari
         # vcb is readonly with <Key>→break and FocusIn→blur. We use a flag to suppress
@@ -3182,8 +4002,8 @@ class VyapariBill(Child):
         self.vcb.bind("<FocusIn>",        lambda e: self.after(1, _blur_to_self), add=False)
         self.vcb.bind("<<ComboboxSelected>>",
             lambda e: (self._on_vyapari_selected(),
-                       self.after(10, _blur_to_self),
-                       self.after(20, _restore_values)), add=False)
+                       self.after(10, lambda *_: _blur_to_self()),
+                       self.after(20, lambda *_: _restore_values())), add=False)
 
         def _tab_to(w):
             def _do(e):
@@ -3233,7 +4053,7 @@ class VyapariBill(Child):
 
         self._edit_mode=True
         self._new()
-        self.after(150, lambda: self.vcb.focus())
+        self.after(150, lambda *_: self.vcb.focus())
 
     def _calc(self):
         try:
@@ -3242,19 +4062,19 @@ class VyapariBill(Child):
                 return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
             total_wg=sum(b.get("total_wg",0) for b in self.linked_bills)
             total_bags=sum(b.get("qty_bags",0) for b in self.linked_bills)
-            self.v["total_bags"].set(fn(total_bags)); self.v["total_wg"].set(fn(total_wg))
+            self.v["total_bags"].set(fn(total_bags)); self.v["total_wg"].set(f"{float(total_wg):.3f}")
             br=int(float(self.v["bags_return"].get() or 0))
             self.v["net_bags"].set(fn(total_bags-br))
-            nf=float(self.v["net_fact"].get() or 105)
-            net_wg=round(total_wg*100/nf,3); self.v["net_wg"].set(fn(net_wg))
+            net_wg=round(sum(b.get("net_wg",0) for b in self.linked_bills),3)
+            self.v["net_wg"].set(f"{net_wg:.3f}")
             amount=sum(b.get("amt",0) for b in self.linked_bills)
             self.v["amount"].set(fn(amount))
             cc_pct=float(self.v["cc_amt_pct"].get() or 0)
             cl_pct=float(self.v["cl_amt_pct"].get() or 0)
             self.cc_pct=cc_pct; self.cl_rate=cl_pct
-            # Vyapari: CC = 5% of amount; CL = 10 Rs per 100 kg on total_wg (added weight, no net_fact)
             cc=round(amount*cc_pct/100,2)
-            cl=round(total_wg*cl_pct/100,2)  # uses total_wg (not net_wg)
+            cl_base=net_wg if self.cl_by_net.get() else total_wg
+            cl=round(cl_base*cl_pct/100,2)
             self.v["cc_amt"].set(fn(cc)); self.v["cl_amt"].set(fn(cl))
             # Vardana = NET BAGS * Bag_Rate (auto from kisan bill bags; fallback to manual rate)
             net_bags_val=total_bags-br
@@ -3276,7 +4096,7 @@ class VyapariBill(Child):
             self.v["total_amt"].set(fn(total_amt))
             less=float(self.v["less_amt"].get() or 0)
             jaali=float(self.v["jaali_amt"].get() or 0)
-            net=round(total_amt-less+jaali,2); self.v["net_amt"].set(int(round(net)))
+            net=round(total_amt-less+jaali,2); self.v["net_amt"].set(str(int(net+0.5)))
             self.vardana_lbl.config(text=f"VARDANA AMT. : {fn(vardana)}")
             self._refresh_right_panel()
         except: pass
@@ -3372,7 +4192,7 @@ class VyapariBill(Child):
             self.v["vyapari"].set("")
             return
         self._auto_load_kisan_bills()
-        self.after(80, self._focus_bags_return)
+        self.after(80, lambda *_: self._focus_bags_return())
 
     def _auto_set_bags_return(self):
         """Sum qty of bags whose type name contains 'vyapari' (case-insensitive)
@@ -3405,12 +4225,13 @@ class VyapariBill(Child):
         except: return
         conn = get_db()
         rows = conn.execute(
-            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.amount
+            """SELECT kb.id,kb.trn_no,kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount
                FROM kisan_bills kb WHERE kb.vyapari_code=? AND kb.trn_date=?
                ORDER BY kb.id""", (vc, parsed)).fetchall()
         conn.close()
         self.linked_bills = [{"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
+                              "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
+                              "net_wg":r["net_wg"],"rate":r["rate"],"amt":r["amount"]}
                              for r in rows]
         self._refresh_kbill_table()
         # Auto-fill BAGS RETURN from "vyapari" bag type qty across all linked bills
@@ -3443,6 +4264,7 @@ class VyapariBill(Child):
         self.v["cc_amt_pct"].set(_fmt_init(self.cc_pct)); self.v["cl_amt_pct"].set(_fmt_init(self.cl_rate))
         self.v["vardana_rate"].set("0")
         self.cl_by_net.set(0); self.current_id=None
+        if hasattr(self,'_saved_time_lbl'): self._saved_time_lbl.config(text="")
         self._refresh_vyapari_by_date()
         self.kdetail_tbl.load([]); self.bags_sum_tbl.load([])
         self.vardana_lbl.config(text="VARDANA AMT. : 0")
@@ -3454,12 +4276,14 @@ class VyapariBill(Child):
                 try: w.config(state="normal")
                 except: pass
         self._edit_mode=True
-        self.after(100, lambda: self.vcb.focus())
+        self.after(100, lambda *_: self.vcb.focus())
 
     def _set_view_mode(self):
         self._edit_mode=False
-        self.vcb.config(state="disabled")
-        self._bill_date_entry.config(state="readonly")
+        try:
+            self.vcb.config(state="disabled")
+            self._bill_date_entry.config(state="readonly")
+        except Exception: return
         for w in self._vb_editable:
             try: w.config(state="readonly")
             except: pass
@@ -3468,8 +4292,10 @@ class VyapariBill(Child):
         if not self.current_id:
             messagebox.showinfo("","Load a bill first via Search.",parent=self); return
         self._edit_mode=True
-        self.vcb.config(state="normal")
-        self._bill_date_entry.config(state="normal")
+        try:
+            self.vcb.config(state="normal")
+            self._bill_date_entry.config(state="normal")
+        except Exception: return
         for w in self._vb_editable:
             try: w.config(state="normal")
             except: pass
@@ -3484,7 +4310,7 @@ class VyapariBill(Child):
         def fn(v):
             v = float(v)
             return str(int(v)) if v == int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        rows=[(i+1,b.get("trn_no",""),b.get("qty_bags",0),fn(b.get("total_wg",0)),fn(b.get("amt",0))) for i,b in enumerate(self.linked_bills)]
+        rows=[(b.get("trn_no",""),b.get("qty_bags",0),f"{float(b.get('total_wg',0)):.3f}",fn(b.get("rate",0)),fn(b.get("amt",0))) for b in self.linked_bills]
         self.kbill_tbl.load(rows)
 
     def _remove_kisan(self):
@@ -3496,7 +4322,7 @@ class VyapariBill(Child):
         if getattr(self, '_saving', False): return
         self._saving = True
         self._save_inner()
-        self.after(300, lambda: setattr(self, '_saving', False))
+        self.after(300, lambda *_: setattr(self, '_saving', False))
 
     def _save_inner(self):
         vs=self.v["vyapari"].get(); vc=self.vyapari_map.get(vs)
@@ -3509,37 +4335,48 @@ class VyapariBill(Child):
             net=float(self.v["net_amt"].get() or 0)
             td=parse_date(self.v["bill_date"].get())
         except Exception as e: messagebox.showerror("Error",str(e),parent=self); return
+        from datetime import datetime as _dt
         conn=get_db()
         try:
             bill_no=self.v["bill_no"].get()
-            cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
-                total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
-                cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
-                other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,created_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (bill_no,td,vc,
-                 self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
-                 self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
-                 self.v["net_wg"].get() or 0,self.v["net_fact"].get() or 105,
-                 self.v["amount"].get() or 0,self.v["cc_amt_pct"].get() or 5,
-                 self.v["cc_amt"].get() or 0,self.v["cl_amt_pct"].get() or 5,
-                 self.v["cl_amt"].get() or 0,self.cl_by_net.get(),
-                 self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
-                 self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
-                 self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
-                 self.v["jaali_amt"].get() or 0,self.master.current_user))
-            vbid=cur.lastrowid
+            vals=(td,vc,
+                  self.v["total_bags"].get() or 0,self.v["bags_return"].get() or 0,
+                  self.v["net_bags"].get() or 0,self.v["total_wg"].get() or 0,
+                  self.v["net_wg"].get() or 0,self.v["net_fact"].get() or 105,
+                  self.v["amount"].get() or 0,self.v["cc_amt_pct"].get() or 5,
+                  self.v["cc_amt"].get() or 0,self.v["cl_amt_pct"].get() or 5,
+                  self.v["cl_amt"].get() or 0,self.cl_by_net.get(),
+                  self.v["vardana"].get() or 0,self.v["mandi_tax"].get() or 0,
+                  self.v["other_charges"].get() or 0,self.v["total_amt"].get() or 0,
+                  self.v["less_amt"].get() or 0,net,self.v["narration"].get(),
+                  self.v["jaali_amt"].get() or 0)
+            if self.current_id:
+                conn.execute("""UPDATE vyapari_bills SET bill_date=?,vyapari_code=?,
+                    total_bags=?,bags_return=?,net_bags=?,total_wg=?,net_wg=?,net_fact=?,amount=?,
+                    cc_amt_pct=?,cc_amt=?,cl_amt_pct=?,cl_amt=?,cl_by_net=?,vardana=?,mandi_tax=?,
+                    other_charges=?,total_amt=?,less_amt=?,net_amt=?,narration=?,jaali_amt=?
+                    WHERE id=?""", vals+(self.current_id,))
+                conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(self.current_id,))
+                vbid=self.current_id
+            else:
+                _vb_saved_time = _dt.now().strftime("%I:%M:%S %p")
+                cur=conn.execute("""INSERT INTO vyapari_bills (bill_no,bill_date,vyapari_code,
+                    total_bags,bags_return,net_bags,total_wg,net_wg,net_fact,amount,
+                    cc_amt_pct,cc_amt,cl_amt_pct,cl_amt,cl_by_net,vardana,mandi_tax,
+                    other_charges,total_amt,less_amt,net_amt,narration,jaali_amt,saved_time,created_by)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (bill_no,)+vals+(_vb_saved_time,self.master.current_user,))
+                vbid=cur.lastrowid
+                self.current_id=vbid
             for b in self.linked_bills:
                 conn.execute("INSERT INTO vyapari_bill_items (vbill_id,kisan_bill_id,ch_no,k_trn_no,qty_bags,total_wg,amt) VALUES (?,?,?,?,?,?,?)",
                              (vbid,b.get("id"),b.get("ch_no",""),b.get("trn_no",""),b.get("qty_bags",0),b.get("total_wg",0),b.get("amt",0)))
             conn.commit()
-            saved_id=vbid
             do_print=messagebox.askyesno("Saved",
                 f"Vyapari Bill {bill_no} saved!\nNet Amount: Rs.{net:.0f}\n\nDo you want to print the bill?",
                 parent=self)
             if do_print:
-                self.current_id=saved_id
-                bill_text=self._build_bill_text(saved_id)
+                bill_text=self._build_bill_text(vbid)
                 if bill_text:
                     _raw_print_text(self, bill_text, f"VyapariBill_{bill_no}", big_font=False)
             self._new()
@@ -3558,9 +4395,10 @@ class VyapariBill(Child):
         conn=get_db()
         b=conn.execute("""SELECT vb.*,p.name as vname FROM vyapari_bills vb
             LEFT JOIN parties p ON vb.vyapari_code=p.code WHERE vb.id=?""",(bill_id,)).fetchone()
-        items=conn.execute("SELECT * FROM vyapari_bill_items WHERE vbill_id=?",(bill_id,)).fetchall()
+        items=conn.execute("""SELECT vbi.*,COALESCE(kb.rate,0) as rate,COALESCE(kb.net_wg,0) as kb_net_wg FROM vyapari_bill_items vbi LEFT JOIN kisan_bills kb ON vbi.kisan_bill_id=kb.id WHERE vbi.vbill_id=?""",(bill_id,)).fetchall()
         conn.close()
         if not b: return
+        self._loading = True
         def fn(v):
             try: v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
             except: return str(v or "")
@@ -3568,7 +4406,7 @@ class VyapariBill(Child):
         self.v["bill_no"].set(b["bill_no"]); self.v["bill_date"].set(fmt_date(b["bill_date"]))
         self.v["vyapari"].set(f"{b['vname']}, .")
         self.v["total_bags"].set(fn(b["total_bags"])); self.v["bags_return"].set(fn(b["bags_return"]))
-        self.v["net_bags"].set(fn(b["net_bags"])); self.v["total_wg"].set(fn(b["total_wg"]))
+        self.v["net_bags"].set(fn(b["net_bags"])); self.v["total_wg"].set(f"{float(b['total_wg'] or 0):.3f}")
         self.v["net_wg"].set(fn(b["net_wg"])); self.v["net_fact"].set(fn(b["net_fact"]))
         self.v["amount"].set(fn(b["amount"]))
         self.v["cc_amt_pct"].set(fn(b["cc_amt_pct"])); self.v["cc_amt"].set(fn(b["cc_amt"]))
@@ -3577,51 +4415,89 @@ class VyapariBill(Child):
         self.v["vardana_rate"].set(fn(b["vardana"])); self.v["vardana"].set(fn(b["vardana"]))
         self.v["mandi_tax"].set(fn(b["mandi_tax"])); self.v["other_charges"].set(fn(b["other_charges"]))
         self.v["total_amt"].set(fn(b["total_amt"])); self.v["less_amt"].set(fn(b["less_amt"]))
-        self.v["net_amt"].set(int(round(float(b["net_amt"] or 0)))); self.v["narration"].set(b["narration"] or "")
+        self.v["net_amt"].set(str(int(float(b['net_amt'] or 0)+0.5))); self.v["narration"].set(b["narration"] or "")
         self.v["jaali_amt"].set(fn(b["jaali_amt"]) if b["jaali_amt"] else "")
         self.linked_bills=[{"id":r["kisan_bill_id"],"ch_no":r["ch_no"],"trn_no":r["k_trn_no"],
-                            "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],"amt":r["amt"]}
+                            "qty_bags":r["qty_bags"],"total_wg":r["total_wg"],
+                            "net_wg":r["kb_net_wg"],"rate":r["rate"],"amt":r["amt"]}
                            for r in items]
         self._refresh_kbill_table(); self._refresh_right_panel()
+        self._loading = False
         self._set_view_mode()
+        if hasattr(self,'_saved_time_lbl'):
+            st=b["saved_time"] or ""
+            self._vb_original_saved_time = st
+            self._saved_time_lbl.config(text=f"Saved: {st}" if st else "")
 
     def _search(self):
-        win=tk.Toplevel(self); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
-        win.grab_set()
+        if hasattr(self,"_search_win") and self._search_win.winfo_exists():
+            self._search_win.lift(); self._search_win.focus_force(); return
+        app_root=self.master
+        win=tk.Toplevel(app_root); win.title("Search - Vyapari Bill"); win.configure(bg=BG); win.geometry("660x380")
+        win.wm_transient(app_root); win.lift(); win.focus_force()
+        self._search_win=win
+        self.bind("<Destroy>", lambda e: (win.destroy() if win.winfo_exists() else None) if e.widget is self else None, add=True)
+        _setup_mini_bar(win,"Search - Vyapari Bill")
+        def _restore_minimize_btn(*_):
+            try:
+                import ctypes
+                hwnd=ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+                GWL_STYLE=-16; WS_MINIMIZEBOX=0x00020000
+                style=ctypes.windll.user32.GetWindowLongW(hwnd,GWL_STYLE)
+                ctypes.windll.user32.SetWindowLongW(hwnd,GWL_STYLE,style|WS_MINIMIZEBOX)
+                ctypes.windll.user32.SetWindowPos(hwnd,0,0,0,0,0,0x0001|0x0002|0x0004|0x0020)
+            except: pass
+        win.after(100, lambda *_: _restore_minimize_btn())
         ff=tk.Frame(win,bg=BG,padx=8,pady=4); ff.pack(fill="x")
         lbl(ff,"Date:").pack(side="left")
         dv=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
         de=fld(ff,dv,w=14); de.pack(side="left",padx=4)
+        attach_date_segments(de)
         cols=("Sr","Bill No","Date","Vyapari","Net Bags","Total Wg","Net Amt")
         wids={"Sr":36,"Bill No":80,"Date":85,"Vyapari":220,"Net Bags":70,"Total Wg":80,"Net Amt":90}
         tbl=Table(win,cols,wids,height=13,multiselect=True); tbl.pack(fill="both",expand=True,padx=6,pady=4)
         rows_cache=[None]
 
-        def load(e=None):
+        def load(e=None, all_dates=False):
             conn=get_db()
             date_str=dv.get().strip()
             try: parsed=parse_date(date_str)
             except: parsed=None
-            if parsed:
+            if not all_dates and parsed:
                 rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
                     WHERE vb.bill_date=? ORDER BY vb.id DESC""",(parsed,)).fetchall()
             else:
                 rows=conn.execute("""SELECT vb.id,vb.bill_no,vb.bill_date,p.name,vb.net_bags,vb.total_wg,vb.net_amt
                     FROM vyapari_bills vb LEFT JOIN parties p ON vb.vyapari_code=p.code
-                    ORDER BY vb.id DESC LIMIT 300""").fetchall()
+                    ORDER BY vb.id DESC LIMIT 500""").fetchall()
             conn.close()
             tbl.load([(i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
                        r["net_bags"] or 0, f"{r['total_wg']:.0f}", f"{r['net_amt']:.0f}")
                       for i,r in enumerate(rows)])
             rows_cache[0]=rows
 
+        def _beep():
+            try:
+                import winsound
+                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            except: pass
+
+        def _focus_vyapari():
+            try: self.deiconify(); self.lift(); self.focus_force()
+            except: pass
+
         def select(e=None):
-            s=tbl.selected()
-            if not s or not rows_cache[0]: return
+            items=tbl.selected_items()
+            if not items or not rows_cache[0]:
+                messagebox.showinfo("","Select a bill first.",parent=win); return
+            s=items[0]
             for r in rows_cache[0]:
                 if str(r["bill_no"])==str(s[1]):
-                    win.destroy(); self._load_bill(r["id"]); return
+                    self._load_bill(r["id"])
+                    win.after(50, _beep)
+                    win.after(80, _focus_vyapari)
+                    return
 
         def _print_bills_direct(bill_ids):
             conn2 = get_db()
@@ -3638,11 +4514,9 @@ class VyapariBill(Child):
             if not parts: return
             combined = ("\n\n" + "~"*42 + "\n\n").join(parts)
             title = ", ".join(label_parts) if len(label_parts) <= 3 else f"{label_parts[0]} … ({len(label_parts)} bills)"
-            win.grab_release()
             pv = self._show_print_preview(combined, title)
             if pv:
                 win.wait_window(pv)
-            win.grab_set()
 
         def print_selected():
             sel_rows=tbl.selected_items()
@@ -3655,13 +4529,37 @@ class VyapariBill(Child):
             if not rows_cache[0]: return
             _print_bills_direct([r["id"] for r in rows_cache[0]])
 
-        tbl.on_double(select)
-        tbl.tv.bind("<Return>", select)
-        de.bind("<Return>", load)
-        de.bind("<FocusOut>", load)
-        btn(ff,"Search",load,w=8).pack(side="left",padx=4)
-        btn(ff,"Print Selected",print_selected,w=13).pack(side="left",padx=4)
-        btn(ff,"Print All",print_all,w=9).pack(side="left",padx=4)
+        def delete_selected():
+            items=tbl.selected_items()
+            if not items or not rows_cache[0]: messagebox.showinfo("","Select a bill to delete.",parent=win); return
+            sel_bill_nos={str(s[1]) for s in items}
+            ids=[r["id"] for r in rows_cache[0] if str(r["bill_no"]) in sel_bill_nos]
+            if not ids: return
+            label=", ".join(sel_bill_nos) if len(sel_bill_nos)<=3 else f"{len(sel_bill_nos)} bills"
+            try: import winsound; winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+            except: pass
+            if not messagebox.askyesno("Confirm Delete",f"Delete {label}?",parent=win): return
+            conn=get_db()
+            for bid in ids:
+                conn.execute("DELETE FROM vyapari_bill_items WHERE vbill_id=?",(bid,))
+                conn.execute("DELETE FROM vyapari_bills WHERE id=?",(bid,))
+            conn.commit(); conn.close()
+            try: import winsound; winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            except: pass
+            load()
+
+        tbl.on_double(lambda e: select())
+        tbl.tv.bind("<Return>", lambda e: select())
+        de.bind("<Return>",  lambda e: load())
+        de.bind("<FocusOut>",lambda e: load(), add=True)
+        btn(ff,"Search",    lambda *_: load(),                  w=8).pack(side="left",padx=4)
+        btn(ff,"All",       lambda *_: load(all_dates=True),    w=6).pack(side="left",padx=2)
+        btn(ff,"Open / Edit",lambda *_: select(), w=10,bg="#2196F3",fg=WHITE).pack(side="left",padx=8)
+        btn(ff,"Delete",    lambda *_: delete_selected(),       w=8,bg="#e53935",fg=WHITE).pack(side="left",padx=4)
+        tk.Button(ff,text="↻",command=load,font=("Tahoma",10,"bold"),bg="#4CAF50",fg="white",
+                  relief="flat",bd=0,cursor="hand2",padx=4,pady=1).pack(side="left",padx=4)
+        btn(ff,"Print Selected",lambda *_: print_selected(),    w=13).pack(side="left",padx=4)
+        btn(ff,"Print All", lambda *_: print_all(),             w=9).pack(side="left",padx=4)
         load()
 
     def _build_bill_text(self, bill_id):
@@ -3708,10 +4606,8 @@ class VyapariBill(Child):
         HDR_SEP = "─"*W
 
         def fmt_wt(v):
-            s=fv(float(v))
-            if "." in s:
-                i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
-            else: return f"{s:>{WI}}    "
+            s=f"{float(v):.3f}"
+            i,d=s.split("."); return f"{i:>{WI}}.{d:<{WD}}"
 
         def r2(v):
             # format without trailing .00 or .0
@@ -3724,14 +4620,13 @@ class VyapariBill(Child):
 
         def srow(label, val, bold=False):
             """Summary row: value right-aligned to Amount column edge."""
-            s = r2(val)
+            s = val if isinstance(val, str) else r2(val)
             # label_w aligns value with Amount column: CQ+2+(CW+2)+2+CR+2
             label_w = CQ + 2 + (CW + 2) + 2 + CR + 2
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _now_time = b["saved_time"] if b["saved_time"] else ""
         lines=[]
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
@@ -3743,22 +4638,27 @@ class VyapariBill(Child):
         lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty,wg,rate,amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {fv(amt,2):>{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
         lines.append("="*W)
 
         # Summary rows — values aligned to Amount column
-        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
-        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         net_bags = total_qty - given_bags
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
-        if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
-        if other_chg: lines.append(srow("Other Chg  :", other_chg))
-        if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
-        if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         lines.append(f"Given Bags: {given_bags}")
+        # Blank line after Given Bags, before optional rows
+        if mandi_tax or other_chg or jaali_amt or less_amt:
+            lines.append("")
+        if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
+        if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
+        if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+        if less_amt:
+            lines.append("")
+            lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(net_amt)), bold=True))
+        lines.append(srow("Net Amount :", f"{int(net_amt)}.00", bold=True))
         lines.append(SEP2)
         if narration: lines.append(f"Note: {narration}")
         INDENT = "   "
@@ -3813,11 +4713,11 @@ class VyapariBill(Child):
         bf = tk.Frame(win, bg="#f0f0f0", pady=6)
         bf.pack(fill="x")
         tk.Button(bf, text="System Print",
-                  command=lambda: _html_system_print(bill_text, "Vyapari Bill", comp_name),
+                  command=lambda *_: _html_system_print(bill_text, "Vyapari Bill", comp_name),
                   bg="#00796B", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=8, cursor="hand2").pack(side="left", padx=4)
         tk.Button(bf, text="Direct Print",
-                  command=lambda: _do_escpos(win, bill_text),
+                  command=lambda *_: _do_escpos(win, bill_text),
                   bg="#7B1FA2", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="🖨  Print", command=do_print,
@@ -3830,7 +4730,7 @@ class VyapariBill(Child):
                   bg="#FF9800", fg=WHITE, font=FN_B, relief="raised", bd=2,
                   padx=6, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="⚙ Printer",
-                  command=lambda: _ask_printer_name(win),
+                  command=lambda *_: _ask_printer_name(win),
                   bg="#607D8B", fg=WHITE, font=FN,
                   relief="raised", bd=2, padx=5, cursor="hand2").pack(side="left", padx=2)
         tk.Button(bf, text="✖  Close", command=win.destroy,
@@ -3904,13 +4804,9 @@ class VyapariBill(Child):
         HDR_SEP = "─" * W
 
         def fmt_wt(v):
-            f = float(v)
-            s = fv(f)
-            if "." in s:
-                i, d = s.split(".")
-                return f"{i:>{WI}}.{d:<{WD}}"
-            else:
-                return f"{s:>{WI}}    "
+            s = f"{float(v):.3f}"
+            i, d = s.split(".")
+            return f"{i:>{WI}}.{d:<{WD}}"
 
         def r2(v): return fv(float(v), 2)  # strips .00 / .0 trailing zeros
 
@@ -3919,35 +4815,41 @@ class VyapariBill(Child):
         ROW_SEP = f"|{'─'*CQ}|{'─'*(CW+2)}|{'─'*CR}|{'─'*CA}|"
 
         def srow(label, val, bold=False):
-            s = r2(val)
-            label_w = 1 + CQ + 1 + (CW + 2) + 1 + CR + 1
+            s = val if isinstance(val, str) else r2(val)
+            label_w = CQ + 2 + (CW + 2) + 2 + CR + 2
             line = f"{label:<{label_w}}{s:>{CA}}"
             return ("\x02" + line + "\x03") if bold else line
 
-        from datetime import datetime as _dt
-        _now_time = _dt.now().strftime("%I:%M %p")
+        _conn2 = get_db()
+        _st_row = _conn2.execute("SELECT saved_time FROM vyapari_bills WHERE id=?", (self.current_id,)).fetchone() if self.current_id else None
+        _conn2.close()
+        _now_time = (_st_row["saved_time"] if _st_row and _st_row["saved_time"] else "")
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
         lines.append(f"Bill No.: {bill_no}")
         lines.append(f"Vyapari : {vname}")
         lines.append(SEP)
-        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':^{CR}}  {'Amount':^{CA}}")
+        lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty, wg, rate, amt in table_rows:
-            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):^{CR}}  {fv(amt,2):^{CA}}")
+            lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
         lines.append("="*W)
-        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", amount))
-        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", cc_amt))
-        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", cl_amt))
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", vardana))
-        if mandi_tax: lines.append(srow("Mandi Tax  :", mandi_tax))
-        if other_chg: lines.append(srow("Other Chg  :", other_chg))
-        if jaali_amt: lines.append(srow("Jaali Amt  :", jaali_amt))
-        if less_amt:  lines.append(srow("Less Amt   :", -abs(less_amt)))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
+        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
         lines.append(f"Given Bags: {given_bags}")
+        if mandi_tax or other_chg or jaali_amt or less_amt:
+            lines.append("")
+        if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
+        if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
+        if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+        if less_amt:
+            lines.append("")
+            lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
         lines.append(SEP)
-        lines.append(srow("Net Amount :", int(round(float(net_amt or 0))), bold=True))
+        lines.append(srow("Net Amount :", f"{int(float(net_amt or 0))}.00", bold=True))
         lines.append(SEP2)
         if narration:
             lines.append(f"Note: {narration}")
@@ -3970,7 +4872,7 @@ class AddKisanToBill(tk.Toplevel):
         self.dv=tk.StringVar(value=date.today().strftime("%Y-%m-%d"))
         fld(ff,self.dv,w=12).pack(side="left",padx=4)
         btn(ff,"Search",self._load,w=8).pack(side="left",padx=4)
-        btn(ff,"All",lambda:self._load(True),w=6).pack(side="left",padx=2)
+        btn(ff,"All",lambda *_:self._load(True),w=6).pack(side="left",padx=2)
         lbl(ff,"  Double-click to add",fg="#666666").pack(side="left",padx=8)
         cols=("Trn No","Date","Kisan","Vyapari","Bags","Total Wg","Net Amt")
         wids={"Trn No":72,"Date":82,"Kisan":155,"Vyapari":155,"Bags":45,"Total Wg":72,"Net Amt":80}
@@ -3981,12 +4883,12 @@ class AddKisanToBill(tk.Toplevel):
         conn=get_db()
         if all_dates:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code ORDER BY kb.id DESC LIMIT 500""").fetchall()
         else:
             rows=conn.execute("""SELECT kb.id,kb.trn_no,kb.trn_date,p1.name as kname,p2.name as vname,
-                kb.total_bags,kb.total_wg,kb.amount FROM kisan_bills kb
+                kb.total_bags,kb.total_wg,kb.net_wg,kb.rate,kb.amount FROM kisan_bills kb
                 LEFT JOIN parties p1 ON kb.kisan_code=p1.code
                 LEFT JOIN parties p2 ON kb.vyapari_code=p2.code
                 WHERE kb.trn_date=? ORDER BY kb.id DESC""",(self.dv.get(),)).fetchall()
@@ -4003,7 +4905,8 @@ class AddKisanToBill(tk.Toplevel):
         for r in self._rows:
             if r["trn_no"]==s[0]:
                 bill={"id":r["id"],"trn_no":r["trn_no"],"ch_no":"",
-                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],"amt":r["amount"]}
+                      "qty_bags":r["total_bags"],"total_wg":r["total_wg"],
+                      "net_wg":r["net_wg"],"rate":r["rate"],"amt":r["amount"]}
                 self.callback(bill); self.destroy(); return
 
 
@@ -4029,7 +4932,8 @@ def _voucher_form(master, title, table, prefix):
     lbl(g,"Voucher No:").grid(row=0,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["vr_no"],w=12,readonly=True).grid(row=0,column=1,sticky="w",padx=3)
     lbl(g,"Date:").grid(row=0,column=2,sticky="e",padx=3)
-    fld(g,v["vr_date"],w=12).grid(row=0,column=3,sticky="w",padx=3)
+    _vr_date_e=fld(g,v["vr_date"],w=12); _vr_date_e.grid(row=0,column=3,sticky="w",padx=3)
+    attach_date_segments(_vr_date_e)
     lbl(g,"Party:").grid(row=1,column=0,sticky="e",padx=3,pady=3)
     ttk.Combobox(g,textvariable=v["party"],values=plist,width=34,font=FN).grid(row=1,column=1,columnspan=3,sticky="w",padx=3)
     lbl(g,"Pay Mode:").grid(row=2,column=0,sticky="e",padx=3,pady=3)
@@ -4040,7 +4944,8 @@ def _voucher_form(master, title, table, prefix):
     lbl(g,"Cheque/Ref:").grid(row=3,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["ch_no"],w=15).grid(row=3,column=1,sticky="w",padx=3)
     lbl(g,"Ch. Date:").grid(row=3,column=2,sticky="e",padx=3)
-    fld(g,v["ch_date"],w=12).grid(row=3,column=3,sticky="w",padx=3)
+    _ch_date_e=fld(g,v["ch_date"],w=12); _ch_date_e.grid(row=3,column=3,sticky="w",padx=3)
+    attach_date_segments(_ch_date_e)
     lbl(g,"Bank:").grid(row=4,column=0,sticky="e",padx=3,pady=3)
     fld(g,v["bank"],w=32).grid(row=4,column=1,columnspan=3,sticky="w",padx=3)
     lbl(g,"Narration:").grid(row=5,column=0,sticky="e",padx=3,pady=3)
@@ -4123,41 +5028,108 @@ def _voucher_form(master, title, table, prefix):
 # ══════════════════════════════════════════════════════════════════
 class AamadRegister(tk.Toplevel):
     def __init__(self,master):
-        super().__init__(master); self.title("Report Filter (Aamad Register)")
+        key="AamadRegister"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title("Report Filter (Aamad Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("500x320"); self.grab_set()
         _setup_mini_bar(self, "Aamad Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
-        tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
+        ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
-        tbtn(tb,"Cancel",self.destroy).pack(side="left",padx=4)
+        tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
         f=tk.Frame(self,bg=CREAM,padx=20,pady=15,bd=1,relief="sunken"); f.pack(fill="both",expand=True,padx=10,pady=10)
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d1,w=13).grid(row=0,column=1,sticky="w",padx=4)
+        _d1e=fld(f,self.d1,w=13); _d1e.grid(row=0,column=1,sticky="w",padx=4); attach_date_segments(_d1e)
         lbl(f,"To Date",bg=CREAM).grid(row=0,column=2,sticky="e",padx=6)
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d2,w=13).grid(row=0,column=3,sticky="w",padx=4)
+        _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
-        tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
+        all_cb=tk.Checkbutton(f,text="All",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
+        all_cb.grid(row=0,column=4,padx=6)
         conn=get_db()
-        kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' ORDER BY name").fetchall()]
-        vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+        all_kisans=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Farmer' AND active=1 ORDER BY name").fetchall()]
+        all_vyaparis=[""]+ [r["name"] for r in conn.execute("SELECT name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()]
         villages=[""]+ [r["name"] for r in conn.execute("SELECT name FROM villages ORDER BY name").fetchall()]
         items=[""]+ [r["name"] for r in conn.execute("SELECT name FROM items ORDER BY name").fetchall()]
         conn.close()
+        kisans=list(all_kisans)
+        vyaparis=list(all_vyaparis)
         self.kv=tk.StringVar(); self.vv=tk.StringVar(); self.vill_v=tk.StringVar()
         self.iv=tk.StringVar(); self.kbn1=tk.StringVar(); self.kbn2=tk.StringVar()
+        combos=[]
         for i,(label,var,vals) in enumerate([
             ("Kisan",self.kv,kisans),("Vyapari",self.vv,vyaparis),
             ("Villege",self.vill_v,villages),("Item Name",self.iv,items)]):
             lbl(f,label,bg=CREAM).grid(row=1+i,column=0,sticky="e",padx=6,pady=4)
-            ttk.Combobox(f,textvariable=var,values=vals,width=35,font=FN).grid(row=1+i,column=1,columnspan=4,sticky="w",padx=4)
+            cb=ttk.Combobox(f,textvariable=var,values=vals,width=35,font=FN)
+            cb.grid(row=1+i,column=1,columnspan=4,sticky="w",padx=4)
+            combos.append(cb)
+        kisan_cb,vyapari_cb,village_cb,item_cb=combos
         lbl(f,"KBN From",bg=CREAM).grid(row=5,column=0,sticky="e",padx=6,pady=4)
-        fld(f,self.kbn1,w=10).grid(row=5,column=1,sticky="w",padx=4)
+        kbn1e=fld(f,self.kbn1,w=10); kbn1e.grid(row=5,column=1,sticky="w",padx=4)
         lbl(f,"To",bg=CREAM).grid(row=5,column=2,sticky="e",padx=4)
-        fld(f,self.kbn2,w=10).grid(row=5,column=3,sticky="w",padx=4)
+        kbn2e=fld(f,self.kbn2,w=10); kbn2e.grid(row=5,column=3,sticky="w",padx=4)
+
+        # Live search on kisan and vyapari comboboxes
+        attach_search_drop(kisan_cb, kisans, f, next_widget=vyapari_cb)
+        attach_search_drop(vyapari_cb, vyaparis, f, next_widget=ok_btn)
+
+        def _refresh_party_lists(*_):
+            if self.all_var.get():
+                new_k=list(all_kisans); new_v=list(all_vyaparis)
+            else:
+                try:
+                    fd=parse_date(self.d1.get()); td=parse_date(self.d2.get())
+                except: return
+                conn=get_db()
+                new_k=[""]+[r["name"] for r in conn.execute(
+                    """SELECT DISTINCT p.name FROM kisan_bills kb
+                       LEFT JOIN parties p ON kb.kisan_code=p.code
+                       WHERE kb.trn_date BETWEEN ? AND ? AND p.name IS NOT NULL
+                       ORDER BY p.name""",(fd,td)).fetchall()]
+                new_v=[""]+[r["name"] for r in conn.execute(
+                    """SELECT DISTINCT p.name FROM kisan_bills kb
+                       LEFT JOIN parties p ON kb.vyapari_code=p.code
+                       WHERE kb.trn_date BETWEEN ? AND ? AND p.name IS NOT NULL
+                       ORDER BY p.name""",(fd,td)).fetchall()]
+                conn.close()
+            kisans.clear(); kisans.extend(new_k)
+            vyaparis.clear(); vyaparis.extend(new_v)
+            kisan_cb["values"]=kisans; vyapari_cb["values"]=vyaparis
+            if self.kv.get() not in kisans: self.kv.set("")
+            if self.vv.get() not in vyaparis: self.vv.set("")
+
+        self.d1.trace_add("write", lambda *_: self.after(400, _refresh_party_lists))
+        self.d2.trace_add("write", lambda *_: self.after(400, _refresh_party_lists))
+        self.all_var.trace_add("write", lambda *_: _refresh_party_lists())
+        _refresh_party_lists()  # initial filter for today's date
+
+        # Tab chain: OK → From Date → To Date → All → Kisan → Vyapari → OK
+        chain=[ok_btn, _d1e, _d2e, all_cb, kisan_cb, vyapari_cb]
+        for w in [village_cb, item_cb, kbn1e, kbn2e]:
+            w.config(takefocus=False)
+        def _tab_to(w):
+            w.focus_set()
+            if isinstance(w, tk.Entry): w.selection_range(0,'end')
+        def _make_tab(i):
+            nxt=chain[(i+1)%len(chain)]
+            prv=chain[(i-1)%len(chain)]
+            def _fwd(e,w=nxt): _tab_to(w); return 'break'
+            def _bwd(e,w=prv): _tab_to(w); return 'break'
+            chain[i].bind('<Tab>',           _fwd)
+            chain[i].bind('<Shift-Tab>',     _bwd)
+            chain[i].bind('<ISO_Left_Tab>',  _bwd)
+        for i in range(len(chain)): _make_tab(i)
+        ok_btn.bind('<Return>', lambda e: ok_btn.invoke())
+        ok_btn.bind('<space>',  lambda e: ok_btn.invoke())
+        all_cb.bind('<Return>', lambda e: all_cb.invoke())
+        self.after(50, lambda *_: ok_btn.focus_set())
 
     def _run(self):
         self.destroy()
@@ -4169,7 +5141,7 @@ class AamadResult(tk.Toplevel):
     def __init__(self,master,d1,d2,kisan,vyapari,item,all_dates):
         super().__init__(master); self.title("Aamad Register")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1100x600")
         _setup_mini_bar(self, "Aamad Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -4178,6 +5150,7 @@ class AamadResult(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"Print Selected",self._print_selected).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Print All",self._print_all).pack(side="left",padx=4,pady=3)
+        tbtn(tb,"Save PDF",self._save_pdf).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click to select multiple rows)",fg="#666666").pack(side="left",padx=8)
 
@@ -4231,8 +5204,8 @@ class AamadResult(tk.Toplevel):
             t_kiraya+=float(r["kiraya"] or 0); t_freight+=float(r["freight"] or 0)
             table_rows.append((
                 i+1,r["trn_no"],fmt_date(r["trn_date"]),r["kname"],
-                r["total_bags"],fn(r["rate"]),fn(r['total_wg']),fn(r['net_wg']),
-                fn(r['amount']),fn(r['net_amt']),r["vname"],fn(cc),fn(cl),
+                r["total_bags"],fn(r["rate"]),f"{float(r['total_wg'] or 0):.3f}",fn(r['net_wg']),
+                fn(r['amount']),f"{int(float(r['net_amt'] or 0))}.00",r["vname"],fn(cc),fn(cl),
                 fn(r["old_bal"] or 0),fn(r["advance"] or 0),fn(r["kiraya"] or 0),fn(r["freight"] or 0),
                 fn(r["less_wg"] or 0),r["iname"]))
         hi_idx = set()
@@ -4240,8 +5213,8 @@ class AamadResult(tk.Toplevel):
             hi_idx.add(len(table_rows))
             table_rows.append((
                 "","","","TOTAL :",
-                t_bags,"",fn(t_total_wg),fn(t_net_wg),
-                fn(t_amount),fn(round(t_net_amt,2)),fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
+                t_bags,"",f"{t_total_wg:.3f}",fn(t_net_wg),
+                fn(t_amount),f"{int(t_net_amt)}.00",fn(round(t_cc+t_cl,2))+" =",fn(round(t_cc,2)),fn(round(t_cl,2)),
                 fn(round(t_old,2)),fn(round(t_adv,2)),
                 fn(round(t_kiraya,2)),fn(round(t_freight,2)),"",""))
 
@@ -4306,16 +5279,16 @@ class AamadResult(tk.Toplevel):
             t_kiraya  += float(r["kiraya"] or 0);      t_freight += float(r["freight"] or 0)
             cells = [str(i), str(r["trn_no"]), fmt_date(r["trn_date"]),
                      str(r["kname"] or ""), str(r["total_bags"]),
-                     fn(r["rate"]), fn(r["total_wg"]), fn(r["net_wg"]),
-                     fn(r["amount"]), fn(r["net_amt"]), str(r["vname"] or ""),
+                     fn(r["rate"]), f"{float(r['total_wg'] or 0):.3f}", fn(r["net_wg"]),
+                     fn(r["amount"]), f"{int(float(r['net_amt'] or 0))}.00", str(r["vname"] or ""),
                      fn(cc), fn(cl), fn(r["old_bal"]), fn(r["advance"]),
                      fn(r["kiraya"] or 0), fn(r["freight"] or 0), fn(r["less_wg"] or 0), str(r["iname"] or "")]
             tds = "".join(f"<td>{_html.escape(str(c))}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
         total_cells = ["","","","TOTAL :", fn(t_bags), "",
-                       fn(round(t_twg,2)), fn(round(t_nwg,2)),
-                       fn(round(t_amt,2)), fn(round(t_net_amt,2)),
+                       f"{t_twg:.3f}", fn(round(t_nwg,2)),
+                       fn(round(t_amt,2)), f"{int(t_net_amt)}.00",
                        fn(round(t_cc+t_cl,2)) + " =",
                        fn(round(t_cc,2)), fn(round(t_cl,2)),
                        fn(round(t_old,2)), fn(round(t_adv,2)),
@@ -4371,6 +5344,70 @@ class AamadResult(tk.Toplevel):
         tmp.write(html); tmp.close()
         webbrowser.open("file://" + tmp.name)
 
+    def _save_pdf(self):
+        if not self._rows:
+            messagebox.showinfo("No Data","No records to save.",parent=self); return
+        from tkinter import filedialog
+        date_label=f"{self._d1}_to_{self._d2}".replace("/","-").replace("\\","-") if not self._all_dates else "All"
+        fn=filedialog.asksaveasfilename(parent=self,title="Save Aamad Register PDF",
+            defaultextension=".pdf",initialfile=f"AamadRegister_{date_label}.pdf",
+            filetypes=[("PDF File","*.pdf"),("All Files","*.*")])
+        if not fn: return
+        try:
+            from reportlab.lib.pagesizes import landscape, A4
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+            from reportlab.lib.styles import getSampleStyleSheet
+            def fv(v):
+                try:
+                    f=float(v); return str(int(f)) if f==int(f) else f"{f:.2f}".rstrip("0").rstrip(".")
+                except: return str(v) if v is not None else ""
+            headers=["Sr","Bill No","Date","Kisan","Bags","Rate","T.Wt","N.Wt","Amount","Net Amt","Vyapari","CC","CL","Old Bal","Adv","Kiraya","Bhada","Less","Item"]
+            data=[headers]
+            t_bags=t_twg=t_nwg=t_amt=t_net=t_cc=t_cl=t_old=t_adv=t_kir=t_fr=0.0
+            for i,r in enumerate(self._rows,1):
+                cc=round(float(r["amount"] or 0)*float(r["cc_pct"] or 0)/100,2)
+                cl=round(float(r["total_wg"] or 0)*float(r["cl_rate"] or 0)/100,2)
+                t_bags+=int(r["total_bags"] or 0); t_twg+=float(r["total_wg"] or 0)
+                t_nwg+=float(r["net_wg"] or 0); t_amt+=float(r["amount"] or 0)
+                t_net+=float(r["net_amt"] or 0); t_cc+=cc; t_cl+=cl
+                t_old+=float(r["old_bal"] or 0); t_adv+=float(r["advance"] or 0)
+                t_kir+=float(r["kiraya"] or 0); t_fr+=float(r["freight"] or 0)
+                data.append([str(i),str(r["trn_no"]),fmt_date(r["trn_date"]),str(r["kname"] or ""),
+                    str(r["total_bags"]),fv(r["rate"]),f"{float(r['total_wg'] or 0):.3f}",fv(r["net_wg"]),
+                    fv(r["amount"]),f"{int(float(r['net_amt'] or 0))}.00",str(r["vname"] or ""),
+                    fv(cc),fv(cl),fv(r["old_bal"] or 0),fv(r["advance"] or 0),
+                    fv(r["kiraya"] or 0),fv(r["freight"] or 0),fv(r["less_wg"] or 0),str(r["iname"] or "")])
+            data.append(["","","","TOTAL",str(int(t_bags)),"",f"{t_twg:.3f}",fv(round(t_nwg,2)),
+                fv(round(t_amt,2)),f"{int(t_net)}.00",fv(round(t_cc+t_cl,2))+"=",
+                fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_old,2)),fv(round(t_adv,2)),
+                fv(round(t_kir,2)),fv(round(t_fr,2)),"",""])
+            W,H=landscape(A4)
+            # Explicit column widths (mm) for 19 cols — Sr,BillNo,Date,Kisan,Bags,Rate,T.Wt,N.Wt,Amt,NetAmt,Vyapari,CC,CL,OldBal,Adv,Kiraya,Bhada,Less,Item
+            cw=[c*mm for c in [6,13,15,30,8,11,13,13,15,15,28,11,11,13,11,11,11,9,15]]
+            doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
+            styles=getSampleStyleSheet()
+            title_p=Paragraph("<b><u>Aamad Register</u></b>",styles["Title"])
+            date_txt=f"from Date {self._d1} to {self._d2}" if not self._all_dates else "All Dates"
+            date_p=Paragraph(date_txt,styles["Normal"])
+            tbl=Table(data,colWidths=cw,repeatRows=1)
+            tbl.setStyle(TableStyle([
+                ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+                ("FONTSIZE",(0,0),(-1,-1),7),
+                ("ALIGN",(0,0),(-1,-1),"CENTER"),
+                ("GRID",(0,0),(-1,-1),0.5,colors.black),
+                ("BACKGROUND",(0,0),(-1,0),colors.lightgrey),
+                ("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),
+                ("LINEABOVE",(0,-1),(-1,-1),1.5,colors.black),
+                ("LINEBELOW",(0,-1),(-1,-1),1.5,colors.black),
+            ]))
+            doc.build([title_p,Spacer(1,3*mm),date_p,Spacer(1,3*mm),tbl])
+            messagebox.showinfo("Saved",f"PDF saved to:\n{fn}",parent=self)
+        except Exception:
+            import traceback
+            messagebox.showerror("PDF Error",traceback.format_exc(),parent=self)
+
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
         win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("600x580")
@@ -4388,7 +5425,6 @@ class AamadResult(tk.Toplevel):
             try:
                 if sys.platform=="win32": os.startfile(tmp.name,"print")
                 else: subprocess.Popen(["lp",tmp.name])
-                messagebox.showinfo("Print","Sent to printer!",parent=win)
             except: messagebox.showinfo("File",f"Saved at:\n{tmp.name}",parent=win)
         def save():
             from tkinter import filedialog
@@ -4404,12 +5440,12 @@ class AamadResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="System Print",command=lambda *_:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda *_:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda *_:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
@@ -4417,16 +5453,22 @@ class VyapariPurchaseRegister(tk.Toplevel):
     MAX_SEL = 4
 
     def __init__(self,master):
-        super().__init__(master); self.title("Report Filter (Vyapari Purchase Register)")
+        key="VyapariPurchaseRegister"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title("Report Filter (Vyapari Purchase Register)")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
-        self.configure(bg=BG); self.geometry("480x460"); self.grab_set()
+        self.after(50, lambda *_: _restore_win_buttons(self))
+        self.configure(bg=BG); self.geometry("580x460"); self.grab_set()
         _setup_mini_bar(self, "Vyapari Purchase Register")
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
-        tbtn(tb,"OK",self._run).pack(side="left",padx=4,pady=3)
+        ok_btn=tbtn(tb,"OK",self._run); ok_btn.pack(side="left",padx=4,pady=3)
         tk.Label(tb,text="||",bg=BG).pack(side="left")
-        tbtn(tb,"Clear",self._clear_all).pack(side="left",padx=4)
-        tbtn(tb,"Cancel",self.destroy).pack(side="left",padx=4)
+        tbtn(tb,"Clear",self._clear_all,takefocus=False).pack(side="left",padx=4)
+        tbtn(tb,"Cancel",self.destroy,takefocus=False).pack(side="left",padx=4)
+
 
         f=tk.Frame(self,bg=CREAM,padx=16,pady=12,bd=1,relief="sunken")
         f.pack(fill="both",expand=True,padx=10,pady=10)
@@ -4434,18 +5476,19 @@ class VyapariPurchaseRegister(tk.Toplevel):
         # ── date row ──
         lbl(f,"From Date",bg=CREAM).grid(row=0,column=0,sticky="e",padx=6,pady=4)
         self.d1=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d1,w=13).grid(row=0,column=1,sticky="w",padx=4)
+        _d1e=fld(f,self.d1,w=13); _d1e.grid(row=0,column=1,sticky="w",padx=4); attach_date_segments(_d1e)
         lbl(f,"To Date",bg=CREAM).grid(row=0,column=2,sticky="e",padx=6)
         self.d2=tk.StringVar(value=date.today().strftime("%d-%m-%Y"))
-        fld(f,self.d2,w=13).grid(row=0,column=3,sticky="w",padx=4)
+        _d2e=fld(f,self.d2,w=13); _d2e.grid(row=0,column=3,sticky="w",padx=4); attach_date_segments(_d2e)
         self.all_var=tk.IntVar()
-        tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN).grid(row=0,column=4,padx=6)
+        all_cb=tk.Checkbutton(f,text="All Dates",variable=self.all_var,bg=CREAM,font=FN,takefocus=True)
+        all_cb.grid(row=0,column=4,padx=6)
 
         # ── search box ──
         lbl(f,"Search Vyapari",bg=CREAM).grid(row=1,column=0,sticky="e",padx=6,pady=(8,2))
         self._sv=tk.StringVar()
         self._sv.trace_add("write",lambda *_:self._filter())
-        fld(f,self._sv,w=32).grid(row=1,column=1,columnspan=4,sticky="w",padx=4,pady=(8,2))
+        _sv_e=fld(f,self._sv,w=32); _sv_e.grid(row=1,column=1,columnspan=4,sticky="w",padx=4,pady=(8,2))
 
         # ── selection counter label ──
         self._sel_lbl=tk.StringVar(value="Selected: 0 / 4")
@@ -4477,7 +5520,7 @@ class VyapariPurchaseRegister(tk.Toplevel):
 
         conn=get_db()
         self._all_vyapari_list=[r["name"] for r in conn.execute(
-            "SELECT name FROM parties WHERE party_type='Merchant' ORDER BY name").fetchall()]
+            "SELECT name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()]
         conn.close()
         self._vyapari_list=[]   # date-filtered subset, populated by _reload_list
 
@@ -4494,6 +5537,26 @@ class VyapariPurchaseRegister(tk.Toplevel):
         self.all_var.trace_add("write", lambda *_: self._reload_list())
 
         self._reload_list()   # initial load
+
+        # Tab chain: OK → From Date → To Date → All Dates → Vyapari search → OK
+        _vpr_chain=[ok_btn, _d1e, _d2e, all_cb, _sv_e]
+        def _vpr_tab_to(w):
+            w.focus_set()
+            if isinstance(w, tk.Entry): w.selection_range(0,'end')
+        def _vpr_make_tab(i):
+            nxt=_vpr_chain[(i+1)%len(_vpr_chain)]
+            prv=_vpr_chain[(i-1)%len(_vpr_chain)]
+            def _fwd(e,w=nxt): _vpr_tab_to(w); return 'break'
+            def _bwd(e,w=prv): _vpr_tab_to(w); return 'break'
+            _vpr_chain[i].bind('<Tab>',          _fwd)
+            _vpr_chain[i].bind('<Shift-Tab>',    _bwd)
+            _vpr_chain[i].bind('<ISO_Left_Tab>', _bwd)
+        for i in range(len(_vpr_chain)): _vpr_make_tab(i)
+        ok_btn.bind('<Return>', lambda e: ok_btn.invoke())
+        ok_btn.bind('<space>',  lambda e: ok_btn.invoke())
+        all_cb.bind('<Return>', lambda e: all_cb.invoke())
+        _sv_e.bind('<Return>',  lambda e: ok_btn.invoke())
+        self.after(50, lambda *_: ok_btn.focus_set())
 
         # ── bill range ──
         lbl(f,"V. Bill From",bg=CREAM).grid(row=4,column=0,sticky="e",padx=6,pady=(6,4))
@@ -4573,7 +5636,7 @@ class VyapariPurchaseResult(tk.Toplevel):
     def __init__(self,master,d1,d2,vyaparis,all_dates):
         super().__init__(master); self.title("Vyapari Purchase Register")
         self.wm_transient(master); self.lift(); self.focus_force()
-        self.after(50, lambda: _restore_win_buttons(self))
+        self.after(50, lambda *_: _restore_win_buttons(self))
         self.configure(bg=BG); self.geometry("1000x580")
         _setup_mini_bar(self, "Vyapari Purchase Register")
         self._rows=[]; self._d1=d1; self._d2=d2; self._all_dates=all_dates
@@ -4581,6 +5644,7 @@ class VyapariPurchaseResult(tk.Toplevel):
         tb=tk.Frame(self,bg=BG,bd=1,relief="raised"); tb.pack(fill="x")
         tbtn(tb,"Print Selected",self._print_selected).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Print All",self._print_all).pack(side="left",padx=4,pady=3)
+        tbtn(tb,"Save PDF",self._save_pdf).pack(side="left",padx=4,pady=3)
         tbtn(tb,"Close",self.destroy).pack(side="left",padx=4,pady=3)
         lbl(tb,"  (Ctrl+Click or Shift+Click for multiple)",fg="#666666").pack(side="left",padx=8)
 
@@ -4638,8 +5702,8 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_jaali+=float(r["jaali_amt"] or 0)
             table_rows.append((
                 i+1, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
-                r["total_bags"], fn(r["net_amt"]),
-                fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
+                r["total_bags"], f"{int(float(r['net_amt'] or 0))}.00",
+                f"{float(r['total_wg'] or 0):.3f}", f"{float(r['net_wg'] or 0):.3f}", fn(r["amount"]),
                 fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
                 fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
                 fn(r["jaali_amt"] or 0), r["item_name"] or ""))
@@ -4647,8 +5711,8 @@ class VyapariPurchaseResult(tk.Toplevel):
         if table_rows:
             hi_idx.add(len(table_rows))
             table_rows.append((
-                "","","","TOTAL :", t_bags, fn(round(t_net_amt,2)),
-                fn(round(t_total_wg,2)), fn(round(t_net_wg,2)), fn(round(t_amount,2)),
+                "","","","TOTAL :", t_bags, f"{int(t_net_amt)}.00",
+                f"{t_total_wg:.3f}", f"{t_net_wg:.3f}", fn(round(t_amount,2)),
                 fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vardana,2)),
                 fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
                 fn(round(t_jaali,2)), ""))
@@ -4714,16 +5778,16 @@ class VyapariPurchaseResult(tk.Toplevel):
             t_net+=float(r["net_amt"] or 0)
             t_jaali+=float(r["jaali_amt"] or 0)
             cells=[i, r["bill_no"], fmt_date(r["bill_date"]), r["name"],
-                   r["total_bags"], fn(r["net_amt"]),
-                   fn(r["total_wg"]), fn(r["net_wg"]), fn(r["amount"]),
+                   r["total_bags"], f"{int(float(r['net_amt'] or 0))}.00",
+                   f"{float(r['total_wg'] or 0):.3f}", f"{float(r['net_wg'] or 0):.3f}", fn(r["amount"]),
                    fn(r["cc_amt"] or 0), fn(r["cl_amt"] or 0), fn(r["vardana"] or 0),
                    fn(r["mandi_tax"] or 0), fn(r["other_charges"] or 0), fn(r["less_amt"] or 0),
                    fn(r["jaali_amt"] or 0), r["item_name"] or ""]
             tds="".join(f"<td>{_html.escape(str(c) if c is not None else '')}</td>" for c in cells)
             row_htmls.append(f"<tr>{tds}</tr>")
 
-        total_cells=["","","","TOTAL :", t_bags, fn(round(t_net,2)),
-                     fn(round(t_twg,2)), fn(round(t_nwg,2)), fn(round(t_amt,2)),
+        total_cells=["","","","TOTAL :", t_bags, f"{int(t_net)}.00",
+                     f"{t_twg:.3f}", f"{t_nwg:.3f}", fn(round(t_amt,2)),
                      fn(round(t_cc,2)), fn(round(t_cl,2)), fn(round(t_vard,2)),
                      fn(round(t_mandi,2)), fn(round(t_other,2)), fn(round(t_less,2)),
                      fn(round(t_jaali,2)), ""]
@@ -4778,6 +5842,72 @@ class VyapariPurchaseResult(tk.Toplevel):
         tmp.write(html); tmp.close()
         webbrowser.open("file://"+tmp.name)
 
+    def _save_pdf(self):
+        if not self._rows:
+            messagebox.showinfo("No Data","No records to save.",parent=self); return
+        from tkinter import filedialog
+        date_label=f"{self._d1}_to_{self._d2}".replace("/","-").replace("\\","-") if not self._all_dates else "All"
+        fn=filedialog.asksaveasfilename(parent=self,title="Save Vyapari Purchase Register PDF",
+            defaultextension=".pdf",initialfile=f"VyapariPurchaseRegister_{date_label}.pdf",
+            filetypes=[("PDF File","*.pdf"),("All Files","*.*")])
+        if not fn: return
+        try:
+            from reportlab.lib.pagesizes import landscape, A4
+            from reportlab.lib.units import mm
+            from reportlab.lib import colors
+            from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+            from reportlab.lib.styles import getSampleStyleSheet
+            def fv(v):
+                try:
+                    f=float(v); return str(int(f)) if f==int(f) else f"{f:.2f}".rstrip("0").rstrip(".")
+                except: return str(v) if v is not None else ""
+            headers=["Sr","Bill No","Date","Vyapari","T.Bags","Net Amt","Total Wg","Net Wg",
+                     "Amount","Commission","Lever","Vardana","Mandi Tax","Other","Less Amt","Jaali Amt","Item"]
+            data=[headers]
+            t_bags=t_cc=t_cl=t_vard=t_mandi=t_other=t_less=t_net=t_twg=t_nwg=t_amt=t_jaali=0.0
+            for i,r in enumerate(self._rows,1):
+                t_bags+=int(r["total_bags"] or 0)
+                t_twg+=float(r["total_wg"] or 0); t_nwg+=float(r["net_wg"] or 0)
+                t_amt+=float(r["amount"] or 0)
+                t_cc+=float(r["cc_amt"] or 0); t_cl+=float(r["cl_amt"] or 0)
+                t_vard+=float(r["vardana"] or 0); t_mandi+=float(r["mandi_tax"] or 0)
+                t_other+=float(r["other_charges"] or 0); t_less+=float(r["less_amt"] or 0)
+                t_net+=float(r["net_amt"] or 0); t_jaali+=float(r["jaali_amt"] or 0)
+                data.append([str(i),str(r["bill_no"]),fmt_date(r["bill_date"]),str(r["name"] or ""),
+                    str(r["total_bags"]),f"{int(float(r['net_amt'] or 0))}.00",f"{float(r['total_wg'] or 0):.3f}",f"{float(r['net_wg'] or 0):.3f}",
+                    fv(r["amount"]),fv(r["cc_amt"] or 0),fv(r["cl_amt"] or 0),fv(r["vardana"] or 0),
+                    fv(r["mandi_tax"] or 0),fv(r["other_charges"] or 0),fv(r["less_amt"] or 0),
+                    fv(r["jaali_amt"] or 0),str(r["item_name"] or "")])
+            data.append(["","","","TOTAL",str(int(t_bags)),f"{int(t_net)}.00",
+                f"{t_twg:.3f}",f"{t_nwg:.3f}",fv(round(t_amt,2)),
+                fv(round(t_cc,2)),fv(round(t_cl,2)),fv(round(t_vard,2)),
+                fv(round(t_mandi,2)),fv(round(t_other,2)),fv(round(t_less,2)),
+                fv(round(t_jaali,2)),""])
+            W,H=landscape(A4)
+            # Explicit column widths (mm) for 17 cols — Sr,BillNo,Date,Vyapari,T.Bags,NetAmt,TotalWg,NetWg,Amount,Commission,Lever,Vardana,MandiTax,Other,LessAmt,JaaliAmt,Item
+            cw=[c*mm for c in [6,13,15,32,10,15,14,14,15,16,14,14,15,13,14,14,20]]
+            doc=SimpleDocTemplate(fn,pagesize=landscape(A4),leftMargin=8*mm,rightMargin=8*mm,topMargin=12*mm,bottomMargin=8*mm)
+            styles=getSampleStyleSheet()
+            title_p=Paragraph("<b><u>Vyapari Purchase Register</u></b>",styles["Title"])
+            date_txt=f"from Date {self._d1} to {self._d2}" if not self._all_dates else "All Dates"
+            date_p=Paragraph(date_txt,styles["Normal"])
+            tbl=Table(data,colWidths=cw,repeatRows=1)
+            tbl.setStyle(TableStyle([
+                ("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),
+                ("FONTSIZE",(0,0),(-1,-1),7),
+                ("ALIGN",(0,0),(-1,-1),"CENTER"),
+                ("GRID",(0,0),(-1,-1),0.5,colors.black),
+                ("BACKGROUND",(0,0),(-1,0),colors.lightgrey),
+                ("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),
+                ("LINEABOVE",(0,-1),(-1,-1),1.5,colors.black),
+                ("LINEBELOW",(0,-1),(-1,-1),1.5,colors.black),
+            ]))
+            doc.build([title_p,Spacer(1,3*mm),date_p,Spacer(1,3*mm),tbl])
+            messagebox.showinfo("Saved",f"PDF saved to:\n{fn}",parent=self)
+        except Exception:
+            import traceback
+            messagebox.showerror("PDF Error",traceback.format_exc(),parent=self)
+
     def _show_print_win(self,text,fname):
         import tempfile,subprocess,sys,os
         win=tk.Toplevel(self); win.title("Print Preview"); win.configure(bg=WHITE); win.geometry("600x560")
@@ -4795,7 +5925,6 @@ class VyapariPurchaseResult(tk.Toplevel):
             try:
                 if sys.platform=="win32": os.startfile(tmp.name,"print")
                 else: subprocess.Popen(["lp",tmp.name])
-                messagebox.showinfo("Print","Sent to printer!",parent=win)
             except: messagebox.showinfo("File",f"Saved at:\n{tmp.name}",parent=win)
         def save():
             from tkinter import filedialog
@@ -4810,18 +5939,23 @@ class VyapariPurchaseResult(tk.Toplevel):
                 if sys.platform=="win32": subprocess.Popen(["notepad.exe",tmp.name])
                 else: subprocess.Popen(["gedit",tmp.name])
             except: pass
-        tk.Button(f,text="System Print",command=lambda:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
-        tk.Button(f,text="Direct Print",command=lambda:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="System Print",command=lambda *_:_html_system_print(text,fname),bg="#00796B",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=8,cursor="hand2").pack(side="left",padx=4)
+        tk.Button(f,text="Direct Print",command=lambda *_:_do_escpos(win,text),bg="#7B1FA2",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="🖨 Print",command=do_print,bg="#2196F3",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="💾 Save",command=save,bg="#4CAF50",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="📝 Notepad",command=notepad,bg="#FF9800",fg=WHITE,font=FN_B,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="left",padx=2)
-        tk.Button(f,text="⚙ Printer",command=lambda:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
+        tk.Button(f,text="⚙ Printer",command=lambda *_:_ask_printer_name(win),bg="#607D8B",fg=WHITE,font=FN,relief="raised",bd=2,padx=5,cursor="hand2").pack(side="left",padx=2)
         tk.Button(f,text="✖ Close",command=win.destroy,bg=BTN,fg="black",font=FN,relief="raised",bd=2,padx=6,cursor="hand2").pack(side="right",padx=4)
 
 
 class VoucherRpt(tk.Toplevel):
     def __init__(self,master,table,title):
-        super().__init__(master); self.title(title); self.configure(bg=BG); self.geometry("900x520")
+        key=f"VoucherRpt:{title}"
+        if key in _OPEN_WINDOWS and _OPEN_WINDOWS[key].winfo_exists():
+            _OPEN_WINDOWS[key].lift(); _OPEN_WINDOWS[key].focus_force(); return
+        super().__init__(master); _OPEN_WINDOWS[key]=self
+        self.protocol("WM_DELETE_WINDOW", lambda *_: (_OPEN_WINDOWS.pop(key,None), self.destroy()))
+        self.title(title); self.configure(bg=BG); self.geometry("900x520")
         fb=tk.Frame(self,bg=BG,padx=6,pady=4); fb.pack(fill="x")
         lbl(fb,"From:").pack(side="left")
         self.d1=tk.StringVar(value=date.today().replace(day=1).strftime("%Y-%m-%d"))
@@ -4849,7 +5983,9 @@ class VoucherRpt(tk.Toplevel):
 
 class ChangePassword(Child):
     def __init__(self,master):
-        super().__init__(master,"Change Password",380,240); self.centre()
+        super().__init__(master,"Change Password",380,240)
+        if not self._child_ready: return
+        self.centre()
         self.add_toolbar_btns([("Change",self._change),("Cancel",self.destroy)])
         f=tk.Frame(self,bg=BG,padx=30,pady=16); f.pack()
         self.old=tk.StringVar(); self.new=tk.StringVar(); self.conf=tk.StringVar()
@@ -4884,6 +6020,8 @@ class MainWindow(tk.Tk):
         self._build_menu(); self._build_toolbar()
         self._build_statusbar()
         self._build_workspace()
+        self.bind("<Control-Shift-Alt-R>", self._reset_license)
+        self.bind("<Control-Shift-Alt-r>", self._reset_license)
         self.bind("<Unmap>", self._on_app_minimize)
         self.bind("<Map>",   self._on_app_restore)
         self.protocol("WM_DELETE_WINDOW", self._confirm_exit)
@@ -4905,7 +6043,7 @@ class MainWindow(tk.Tk):
         for win in list(_WIN_STACK):
             try:
                 if win.winfo_exists() and hasattr(win, "_restore_minmax"):
-                    win.after(100, win._restore_minmax)
+                    win.after(100, lambda *_: win._restore_minmax())
             except: pass
 
     def _build_menu(self):
@@ -4920,33 +6058,33 @@ class MainWindow(tk.Tk):
                 if item is None: mn.add_separator()
                 else: mn.add_command(label=item[0],command=item[1])
         m(mb,"Master",[
-            ("Company Master",            lambda:CompanyForm(self)),
+            ("Company Master",            lambda *_:CompanyForm(self)),
             None,
-            ("Party Master",              lambda:PartyForm(self,None,"Farmer",lambda:None)),
-            ("Party Master - Search",     lambda:PartyMaster(self)),
+            ("Party Master",              lambda *_:PartyForm(self,None,"Farmer",lambda *_:None)),
+            ("Party Master - Search",     lambda *_:PartyMaster(self)),
             None,
-            ("Item Master",               lambda:ItemMaster(self)),
-            ("Bag Type Master",           lambda:BagTypeMaster(self)),
-            ("Village Master",            lambda:VillageMaster(self)),
+            ("Item Master",               lambda *_:ItemMaster(self)),
+            ("Bag Type Master",           lambda *_:BagTypeMaster(self)),
+            ("Village Master",            lambda *_:VillageMaster(self)),
             None,
-            ("User Master",               lambda:UserMaster(self)),
+            ("User Master",               lambda *_:UserMaster(self)),
         ])
         m(mb,"Transactions",[
-            ("Kisan Bill",      lambda:KisanBill(self)),
-            ("Vyapari Bill",    lambda:VyapariBill(self)),
+            ("Kisan Bill",      lambda *_:KisanBill(self)),
+            ("Vyapari Bill",    lambda *_:VyapariBill(self)),
             None,
-            ("Receipt Voucher", lambda:_voucher_form(self,"Receipt","receipts","RCP")),
-            ("Payment Voucher", lambda:_voucher_form(self,"Payment","payments","PMT")),
+            ("Receipt Voucher", lambda *_:_voucher_form(self,"Receipt","receipts","RCP")),
+            ("Payment Voucher", lambda *_:_voucher_form(self,"Payment","payments","PMT")),
         ])
         m(mb,"Report",[
-            ("Aamad Register",            lambda:AamadRegister(self)),
-            ("Vyapari Purchase Register", lambda:VyapariPurchaseRegister(self)),
+            ("Aamad Register",            lambda *_:AamadRegister(self)),
+            ("Vyapari Purchase Register", lambda *_:VyapariPurchaseRegister(self)),
             None,
-            ("Receipt Register",  lambda:VoucherRpt(self,"receipts","Receipt Register")),
-            ("Payment Register",  lambda:VoucherRpt(self,"payments","Payment Register")),
+            ("Receipt Register",  lambda *_:VoucherRpt(self,"receipts","Receipt Register")),
+            ("Payment Register",  lambda *_:VoucherRpt(self,"payments","Payment Register")),
         ])
         m(mb,"Utility",[
-            ("Change Password",  lambda:ChangePassword(self)),
+            ("Change Password",  lambda *_:ChangePassword(self)),
             None,
             ("Backup Database",  self._backup),
             ("About",            self._about),
@@ -4960,8 +6098,9 @@ class MainWindow(tk.Tk):
         tk.Label(tb,textvariable=self.cv,bg=CREAM,fg=BLUE,
                  font=("Tahoma",11,"bold"),padx=10,pady=3).pack(side="left")
         self._active_tb_btn=None
+        tb_btns=[]
         def _make_tb_btn(label,cmd,parent):
-            b=tk.Button(parent,text=label,command=lambda:None,bg=CREAM,fg=BLUE,font=FN_B,
+            b=tk.Button(parent,text=label,command=lambda *_:None,bg=CREAM,fg=BLUE,font=FN_B,
                       relief="flat",cursor="hand2",padx=8,pady=2,activebackground="#d0e8ff")
             def _cb():
                 if self._active_tb_btn and self._active_tb_btn.winfo_exists():
@@ -4972,13 +6111,25 @@ class MainWindow(tk.Tk):
             b.config(command=_cb)
             return b
         for label,cmd in [
-            ("Exit",        self._exit),
-            ("Log Off",     self._logoff),
-            ("Payment",     lambda:_voucher_form(self,"Payment","payments","PMT")),
-            ("Receipt",     lambda:_voucher_form(self,"Receipt","receipts","RCP")),
-            ("Vyapari Bill",lambda:VyapariBill(self)),
-            ("Kisan Bill",  lambda:KisanBill(self))]:
-            _make_tb_btn(label,cmd,tb).pack(side="right",padx=2)
+            ("Exit",                     self._exit),
+            ("Log Off",                  self._logoff),
+            ("Vyapari Register",         lambda *_:VyapariPurchaseRegister(self)),
+            ("Aamad Register",           lambda *_:AamadRegister(self)),
+            ("Vyapari Bill",             lambda *_:VyapariBill(self)),
+            ("Kisan Bill",               lambda *_:KisanBill(self))]:
+            b=_make_tb_btn(label,cmd,tb); b.pack(side="right",padx=2)
+            tb_btns.append(b)
+
+        # Tab / Shift-Tab cycles through Home toolbar buttons; Enter invokes focused one
+        n = len(tb_btns)
+        for i, b in enumerate(tb_btns):
+            b.bind("<Tab>",          lambda e, j=i: (tb_btns[(j-1)%n].focus_set(), "break")[1])
+            b.bind("<Shift-Tab>",    lambda e, j=i: (tb_btns[(j+1)%n].focus_set(), "break")[1])
+            b.bind("<ISO_Left_Tab>", lambda e, j=i: (tb_btns[(j+1)%n].focus_set(), "break")[1])
+            b.bind("<Return>",       lambda e, b=b: b.invoke())
+            b.config(highlightthickness=2, highlightbackground=CREAM, highlightcolor=CREAM)
+            b.bind("<FocusIn>",  lambda e, b=b: b.config(highlightbackground="#2196F3", highlightcolor="#2196F3", bg="#BBDEFB", fg=BLUE))
+            b.bind("<FocusOut>", lambda e, b=b: b.config(highlightbackground=CREAM, highlightcolor=CREAM, bg=CREAM, fg=BLUE))
 
     def _build_workspace(self):
         self.ws=tk.Frame(self,bg="#808080"); self.ws.pack(fill="both",expand=True)
@@ -4998,7 +6149,7 @@ class MainWindow(tk.Tk):
 
     def _tick(self):
         self.cl.config(text=datetime.now().strftime("%d-%m-%Y  %I:%M:%S %p"))
-        self.after(1000,self._tick)
+        self.after(1000, lambda *_: self._tick())
 
     def _refresh_title(self):
         self._comp=get_company(); self.cv.set(self._comp.get("name",""))
@@ -5012,7 +6163,8 @@ class MainWindow(tk.Tk):
     def _about(self):
         messagebox.showinfo("About",
             f"{COMP_NAME}\nMandi Management System v3.0\n\n"
-            f"Developed by: {DEV_NAME}\n\n"
+            f"Developed by: {DEV_NAME}\n"
+            "Email: aniwyte@gmail.com\n\n"
             "Features:\n"
             "  Kisan Bill with multiple bag types (A/R buttons)\n"
             "  Vyapari Bill linked from Kisan Bills\n"
@@ -5024,6 +6176,17 @@ class MainWindow(tk.Tk):
             "  Party Master with Bank A/c, PAN, Village\n"
             "  Village Master with Rate of Kiraya\n\n"
             f"Database: {DB_PATH}")
+
+    def _reset_license(self, e=None):
+        pw = simpledialog.askstring("Reset License", "Enter master password:", show="*", parent=self)
+        if pw is None: return
+        if _master_ok(pw):
+            try: os.remove(LICENSE_PATH)
+            except: pass
+            _activate()
+            messagebox.showinfo("Reset", "License reset and re-activated on this PC.", parent=self)
+        else:
+            messagebox.showerror("Error", "Wrong password.", parent=self)
 
     def _logoff(self):
         if messagebox.askyesno("Log Off","Log off current user?"):
@@ -5118,13 +6281,19 @@ class LoginWindow(tk.Tk):
             dlg.geometry(f"+{(sw-w)//2}+{(sh-h)//2}")
             dlg.lift(); dlg.focus_force(); dlg.grab_set()
             pe.focus()
-        dlg.after(10, _centre)
+        dlg.after(10, lambda *_: _centre())
 
 
 # ══════════════════════════════════════════════════════════════════
 #  ENTRY POINT
 # ══════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
+    # ── License check ─────────────────────────────────────────────
+    if not _check_license():
+        activated = _show_activation_dialog()
+        if not activated:
+            import sys; sys.exit(0)
+
     if not os.path.exists(DB_PATH):
         import tkinter as _tk_warn
         _r = _tk_warn.Tk(); _r.withdraw()
