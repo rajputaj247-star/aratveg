@@ -3474,26 +3474,37 @@ class KisanBill(Child):
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
+        lines.append("")
         lines.append(f"Bill No.: {trn_no}")
+        lines.append("")
         lines.append(f"Kisan   : {kname_clean}")
+        lines.append("")
         lines.append(f"Item    : {item_name}")
+        lines.append("")
         lines.append(SEP)
         lines.append(drow("Bags Qty", total_bags))
+        lines.append("")
         lines.append(drow("NET WG.", f"{net_wg:.3f}"))
+        lines.append("")
         lines.append(drow("Rate", rate_disp))
+        lines.append("")
         lines.append(drow("Amount", amount))
+        lines.append("")
         if cc_cl:
             lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
-        if freight_p or advance_p or old_bal_p or kiraya_rate_p:
             lines.append("")
         if freight_p:
             lines.append(drow("BHADA", freight_p, "-"))
+            lines.append("")
         if advance_p:
             lines.append(drow("ADVANCE", advance_p, "-"))
+            lines.append("")
         if old_bal_p:
             lines.append(drow("OLD BAL", old_bal_p, "-"))
+            lines.append("")
         if kiraya_rate_p:
             lines.append(drow("KIRAYA", kiraya_p, "-"))
+            lines.append("")
         lines.append(SEP)
         lines.append(drow("Net Amount", f"{int(net_amt)}.00"))
         lines.append(SEP2)
@@ -3510,18 +3521,25 @@ class KisanBill(Child):
         WT_COL = 12  # weight value right-aligned in this column
         tlines = []
         tlines.append(SEP)
-        tlines.append(f"Trn. No.: {trn_no}")
-        tlines.append(f"Kisan   : {kname_clean}")
         tlines.append(f"Date    : {trn_date}  |  {_saved_time_ui}")
+        tlines.append("")
+        tlines.append(f"Trn. No.: {trn_no}")
+        tlines.append("")
+        tlines.append(f"Kisan   : {kname_clean}")
+        tlines.append("")
+        tlines.append(f"Item    : {item_name}")
+        tlines.append("")
         tlines.append(SEP)
         if self.bag_rows:
             tlines.append(f"{'Sr':^4}{'':>{W - 4 - WT_COL}}{'Weight':>{WT_COL}}")
+            tlines.append("")
             tlines.append(SEP)
             for i, r in enumerate(self.bag_rows):
                 tlines.append(f"{i+1:^4}{'':>{W - 4 - WT_COL}}{_wt(r['qty']):>{WT_COL}}")
                 tlines.append("")
             tlines.append(SEP)
             tlines.append(f"{'Total Weight':<{W - WT_COL}}{_wt(total_wt):>{WT_COL}}")
+            tlines.append("")
         tlines.append(f"{'Net Weight':<{W - WT_COL}}{_wt(net_wg):>{WT_COL}}")
         tlines.append(SEP2)
         tlines.append("")
@@ -4630,33 +4648,44 @@ class VyapariBill(Child):
         lines=[]
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
+        lines.append("")
         lines.append(f"Bill No.: {bill_no}")
+        lines.append("")
         lines.append(f"Vyapari : {vname}")
+        lines.append("")
         lines.append(SEP)
 
-        # Table header — no borders
         lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty,wg,rate,amt in table_rows:
             lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
+            lines.append("")
         lines.append("="*W)
 
-        # Summary rows — values aligned to Amount column
-        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
-        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
-        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
         net_bags = total_qty - given_bags
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
+        lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
+        lines.append("")
+        lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append("")
+        lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
+        lines.append("")
+        if vardana:
+            lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
+            lines.append("")
         lines.append(f"Given Bags: {given_bags}")
-        # Blank line after Given Bags, before optional rows
-        if mandi_tax or other_chg or jaali_amt or less_amt:
+        lines.append("")
+        if mandi_tax:
+            lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
             lines.append("")
-        if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
-        if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
-        if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+        if other_chg:
+            lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
+            lines.append("")
+        if jaali_amt:
+            lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+            lines.append("")
         if less_amt:
-            lines.append("")
             lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
+            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(net_amt)}.00", bold=True))
         lines.append(SEP2)
@@ -4827,27 +4856,41 @@ class VyapariBill(Child):
         lines = []
         lines.append(SEP)
         lines.append(f"Date    : {bill_dt}  |  {_now_time}")
+        lines.append("")
         lines.append(f"Bill No.: {bill_no}")
+        lines.append("")
         lines.append(f"Vyapari : {vname}")
+        lines.append("")
         lines.append(SEP)
         lines.append(f"{'Qty':^{CQ}}  {'Weight':^{CW+2}}  {'Rate':>{CR}}  {'Amount':>{CA}}")
         lines.append(HDR_SEP)
         for qty, wg, rate, amt in table_rows:
             lines.append(f"{str(qty):^{CQ}}  {fmt_wt(wg):^{CW+2}}  {fv(rate,0):>{CR}}  {f'{amt:.2f}':>{CA}}")
+            lines.append("")
         lines.append("="*W)
         lines.append(srow(f"Total W  : {fmt_wt(total_wg)}", f"{amount:.2f}"))
+        lines.append("")
         lines.append(srow(f"Net W    : {fmt_wt(net_wg)}", f"{cc_amt:.2f}"))
+        lines.append("")
         lines.append(srow(f"Total Qty: {str(total_qty):<{CW}}", f"{cl_amt:.2f}"))
-        if vardana:   lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
+        lines.append("")
+        if vardana:
+            lines.append(srow(f"Vardana ({net_bags}) :", f"{vardana:.2f}"))
+            lines.append("")
         lines.append(f"Given Bags: {given_bags}")
-        if mandi_tax or other_chg or jaali_amt or less_amt:
+        lines.append("")
+        if mandi_tax:
+            lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
             lines.append("")
-        if mandi_tax: lines.append(srow("Mandi Tax  :", f"{mandi_tax:.2f}"))
-        if other_chg: lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
-        if jaali_amt: lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+        if other_chg:
+            lines.append(srow("Other Chg  :", f"{other_chg:.2f}"))
+            lines.append("")
+        if jaali_amt:
+            lines.append(srow("Jaali Amt  :", f"{jaali_amt:.2f}"))
+            lines.append("")
         if less_amt:
-            lines.append("")
             lines.append(srow("Less Amt   :", f"{-abs(less_amt):.2f}"))
+            lines.append("")
         lines.append(SEP)
         lines.append(srow("Net Amount :", f"{int(float(net_amt or 0))}.00", bold=True))
         lines.append(SEP2)
