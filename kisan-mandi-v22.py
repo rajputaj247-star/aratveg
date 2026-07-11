@@ -3123,11 +3123,7 @@ class KisanBill(Child):
             self.v["item"].set(".")
         elif self.item_list:
             self.v["item"].set(self.item_list[0])
-        # Focus: kisan on initial window open, item field after save→new
-        if focus_kisan:
-            self.after(50, lambda *_: (self.kisan_cb.focus(), self.kisan_cb.icursor("end")))
-        else:
-            self.item_cb.focus()
+        self.after(50, lambda *_: (self.item_cb.focus(), self.item_cb.event_generate('<Down>')))
 
     def _resolve(self,val,mapping):
         if val in mapping: return mapping[val]
