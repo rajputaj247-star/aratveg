@@ -257,13 +257,21 @@ def init_db():
     except: pass
     try: c.execute("ALTER TABLE vyapari_bills ADD COLUMN saved_time TEXT DEFAULT ''")
     except: pass
+    try: c.execute("ALTER TABLE items ADD COLUMN cc_pct REAL DEFAULT 5.0")
+    except: pass
+    try: c.execute("ALTER TABLE items ADD COLUMN cl_rate REAL DEFAULT 20.0")
+    except: pass
+    try: c.execute("ALTER TABLE items ADD COLUMN net_fact REAL DEFAULT 105.0")
+    except: pass
+    # Ensure default "." item has correct cc/cl/net_fact values
+    c.execute("UPDATE items SET cc_pct=5.0, cl_rate=20.0, net_fact=105.0 WHERE code='I1'")
     c.execute("INSERT OR IGNORE INTO company (id,name,address,city,state,phone,mobile,gst_no,commission_pct,cl_rate,net_fact,year_name,vyapari_cc_pct,vyapari_cl_rate) VALUES (1,?,'Etah Mandi','Etah','Uttar Pradesh','','','',1.0,11.0,105.0,'2025-26',5.0,10.0)",
               (COMP_NAME,))
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG001\',\'Farmers Group\')")
     c.execute("INSERT OR IGNORE INTO party_groups VALUES (\'PG002\',\'Merchant Group\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG001\',\'Vegetables\')")
     c.execute("INSERT OR IGNORE INTO item_groups VALUES (\'IG002\',\'Spices\')")
-    c.execute("INSERT OR IGNORE INTO items VALUES (\'I1\',\'.\',\'\',\'KG\')")
+    c.execute("INSERT OR IGNORE INTO items (code,name,group_code,unit,cc_pct,cl_rate,net_fact) VALUES ('I1','.','',' KG',5.0,20.0,105.0)")
     c.execute("INSERT OR IGNORE INTO bag_types VALUES (\'B1\',\'VYAPARI\',0)")
     c.execute("INSERT OR IGNORE INTO villages VALUES (\'V1\',\'.\',\'\',\'\',\'\',0)")
     c.execute("INSERT OR IGNORE INTO parties (code,name,party_type) VALUES (\'F1\',\'.\',\'Farmer\')")
@@ -1515,16 +1523,12 @@ class CompanyForm(Child):
         gen_labels = ["Company Name","Address","City","Phone","GST No","Year"]
         gen_widths = [35,35,20,15,20,10]
         gen_readonly = {"name","address","city","phone","gst_no","year_name"}
-        # Kisan Bill fields
-        kb_keys    = ["net_fact","commission_pct","cl_rate"]
-        kb_labels  = ["Net Fact","CC %","CL Rate"]
-        kb_widths  = [8,8,8]
         # Vyapari Bill fields
         vb_keys    = ["vyapari_cc_pct","vyapari_cl_rate"]
         vb_labels  = ["CC %","CL Rate"]
         vb_widths  = [8,8]
 
-        all_keys = gen_keys + kb_keys + vb_keys
+        all_keys = gen_keys + vb_keys
         self.v = {k: tk.StringVar(value=_fmt(d.get(k,""))) for k in all_keys}
         self.v["name"].set(COMPANY_NAME)
         self.v["year_name"].set("2026-2030")
@@ -1532,12 +1536,6 @@ class CompanyForm(Child):
         row = 0
         for label,k,w in zip(gen_labels,gen_keys,gen_widths):
             frow(f,label,self.v[k],row,w=w,readonly=(k in gen_readonly)); row+=1
-
-        # Kisan Bill section
-        tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
-        tk.Label(f,text="Kisan Bill",bg=BG,fg=BLUE,font=FN_B).grid(row=row,column=0,columnspan=2,sticky="w",padx=4); row+=1
-        for label,k,w in zip(kb_labels,kb_keys,kb_widths):
-            frow(f,label,self.v[k],row,w=w); row+=1
 
         # Vyapari Bill section
         tk.Frame(f,bg="#aaaaaa",height=1).grid(row=row,column=0,columnspan=4,sticky="ew",pady=(8,2)); row+=1
@@ -1552,8 +1550,8 @@ class CompanyForm(Child):
     def _save_inner(self):
         conn=get_db()
         try:
-            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,commission_pct=?,cl_rate=?,net_fact=?,year_name=?,vyapari_cc_pct=?,vyapari_cl_rate=? WHERE id=1",
-                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","commission_pct","cl_rate","net_fact","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
+            conn.execute("UPDATE company SET name=?,address=?,city=?,phone=?,gst_no=?,year_name=?,vyapari_cc_pct=?,vyapari_cl_rate=? WHERE id=1",
+                         ("AMARJEET TRADING COMPANY",) + tuple(self.v[k].get() for k in ["address","city","phone","gst_no","year_name","vyapari_cc_pct","vyapari_cl_rate"]))
             conn.commit()
             messagebox.showinfo("Saved","Company info saved successfully!",parent=self)
             if hasattr(self.master,"_refresh_title"): self.master._refresh_title()
@@ -2012,7 +2010,7 @@ class ItemMaster(Child):
         self.after(100, lambda *_: _bind_alt_s(self, self._save))
         tk.Label(self,text="ITEM MASTER",bg=BG,fg=BLUE,font=FN_T).pack(pady=6)
         f=tk.Frame(self,bg=BG,padx=30,pady=8); f.pack(fill="x")  # fill="x" fixes invisible fields
-        self.v={k:tk.StringVar() for k in ["code","group_code","name","unit"]}
+        self.v={k:tk.StringVar() for k in ["code","group_code","name","unit","cc_pct","cl_rate","net_fact"]}
         conn=get_db(); grps=conn.execute("SELECT code,name FROM item_groups ORDER BY name").fetchall(); conn.close()
         self.grp_map={r["name"]:r["code"] for r in grps}
 
@@ -2033,7 +2031,19 @@ class ItemMaster(Child):
         unit_cb.grid(row=3,column=1,sticky="w",padx=6)
         self.v["unit"].set("KG")
 
-        enter_nav([grp_cb, e_name, unit_cb], on_last=self._save)
+        lbl(f,"CC %:").grid(row=4,column=0,sticky="e",padx=6,pady=6)
+        e_cc=fld(f,self.v["cc_pct"],w=8); e_cc.grid(row=4,column=1,sticky="w",padx=6)
+        self.v["cc_pct"].set("5")
+
+        lbl(f,"CL Rate:").grid(row=5,column=0,sticky="e",padx=6,pady=6)
+        e_cl=fld(f,self.v["cl_rate"],w=8); e_cl.grid(row=5,column=1,sticky="w",padx=6)
+        self.v["cl_rate"].set("20")
+
+        lbl(f,"Net Fact:").grid(row=6,column=0,sticky="e",padx=6,pady=6)
+        e_nf=fld(f,self.v["net_fact"],w=8); e_nf.grid(row=6,column=1,sticky="w",padx=6)
+        self.v["net_fact"].set("105")
+
+        enter_nav([grp_cb, e_name, unit_cb, e_cc, e_cl, e_nf], on_last=self._save)
 
         tk.Frame(self,bg="#aaaaaa",height=1).pack(fill="x",padx=10,pady=4)
         lbl(self,"Existing Items:",fg=BLUE,font=FN_B).pack(anchor="w",padx=10)
@@ -2052,7 +2062,9 @@ class ItemMaster(Child):
 
     def _new(self):
         self.v["code"].set(next_no("items","code","I")); self.v["name"].set("")
-        self.v["group_code"].set(""); self.v["unit"].set("KG"); self._editing=None
+        self.v["group_code"].set(""); self.v["unit"].set("KG")
+        self.v["cc_pct"].set("5"); self.v["cl_rate"].set("20"); self.v["net_fact"].set("105")
+        self._editing=None
 
     def _on_select(self,e=None):
         s=self.tbl.selected()
@@ -2062,6 +2074,9 @@ class ItemMaster(Child):
             self.v["code"].set(r["code"]); self.v["name"].set(r["name"]); self.v["unit"].set(r["unit"])
             for k,v in self.grp_map.items():
                 if v==r["group_code"]: self.v["group_code"].set(k); break
+            self.v["cc_pct"].set(str(r["cc_pct"] if r["cc_pct"] is not None else 5))
+            self.v["cl_rate"].set(str(r["cl_rate"] if r["cl_rate"] is not None else 20))
+            self.v["net_fact"].set(str(r["net_fact"] if r["net_fact"] is not None else 105))
             self._editing=r["code"]
 
     def _save(self):
@@ -2080,13 +2095,19 @@ class ItemMaster(Child):
                              (name, self._editing or "")).fetchone()
             if dup:
                 messagebox.showerror("Duplicate",f"Item '{name}' already exists.",parent=self); conn.close(); return
+            try: cc=float(self.v["cc_pct"].get() or 5)
+            except: cc=5.0
+            try: cl=float(self.v["cl_rate"].get() or 20)
+            except: cl=20.0
+            try: nf=float(self.v["net_fact"].get() or 105)
+            except: nf=105.0
             if self._editing:
-                conn.execute("UPDATE items SET name=?,group_code=?,unit=? WHERE code=?",
-                             (name,gc,self.v["unit"].get(),self._editing))
+                conn.execute("UPDATE items SET name=?,group_code=?,unit=?,cc_pct=?,cl_rate=?,net_fact=? WHERE code=?",
+                             (name,gc,self.v["unit"].get(),cc,cl,nf,self._editing))
                 msg=f"Item '{name}' updated successfully!"
             else:
-                conn.execute("INSERT INTO items (code,name,group_code,unit) VALUES (?,?,?,?)",
-                             (code,name,gc,self.v["unit"].get()))
+                conn.execute("INSERT INTO items (code,name,group_code,unit,cc_pct,cl_rate,net_fact) VALUES (?,?,?,?,?,?,?)",
+                             (code,name,gc,self.v["unit"].get(),cc,cl,nf))
                 msg=f"Item '{name}' added!\nCode: {code}"
             conn.commit(); conn.close()
             messagebox.showinfo("Saved",msg,parent=self)
@@ -2268,18 +2289,15 @@ class KisanBill(Child):
 
     def _refs(self):
         conn=get_db()
-        comp=conn.execute("SELECT * FROM company WHERE id=1").fetchone()
-        self.net_fact=float(comp["net_fact"] or 105) if comp else 105
-        self.cc_pct=float(comp["commission_pct"] or 1) if comp else 1
-        self.cl_rate=float(comp["cl_rate"] or 11.0) if comp else 11.0
         kisans=conn.execute("SELECT code,name FROM parties WHERE party_type='Farmer' AND active=1 ORDER BY name").fetchall()
         self.kisan_map={f"{r['name']}, .":r["code"] for r in kisans}
         self.kisan_list=sorted(self.kisan_map)
         vyaparis=conn.execute("SELECT code,name FROM parties WHERE party_type='Merchant' AND active=1 ORDER BY name").fetchall()
         self.vyapari_map={f"{r['name']}, .":r["code"] for r in vyaparis}
         self.vyapari_list=sorted(self.vyapari_map)
-        items=conn.execute("SELECT code,name FROM items ORDER BY name").fetchall()
+        items=conn.execute("SELECT code,name,cc_pct,cl_rate,net_fact FROM items ORDER BY name").fetchall()
         self.item_map={r["name"]:r["code"] for r in items}
+        self.item_rates={r["name"]:(float(r["cc_pct"] or 5),float(r["cl_rate"] or 20),float(r["net_fact"] or 105)) for r in items}
         self.item_list=sorted(self.item_map)
         bags=conn.execute("SELECT code,name,rate FROM bag_types ORDER BY name").fetchall()
         self.bag_map={r["name"]:{"code":r["code"],"rate":r["rate"]} for r in bags}
@@ -2332,11 +2350,17 @@ class KisanBill(Child):
         try: self.item_cb.tk.call(str(self.item_cb) + ".entry", "configure", "-insertwidth", "0")
         except: pass
         self.item_cb.bind("<Button-1>", lambda e: self.item_cb.event_generate('<Down>'))
-        self.item_cb.bind("<<ComboboxSelected>>", lambda e: (
-            self.item_cb.selection_clear(),
-            self.item_cb.icursor("end"),
-            self.kisan_cb.focus(),
-            self.kisan_cb.selection_range(0,"end")))
+        def _on_item_select(e):
+            self.item_cb.selection_clear(); self.item_cb.icursor("end")
+            iname = self.v["item"].get()
+            if iname in self.item_rates:
+                cc, cl, nf = self.item_rates[iname]
+                def _fi(v):
+                    v=float(v); return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
+                self.v["cc_pct"].set(_fi(cc)); self.v["cl_rate"].set(_fi(cl)); self.v["net_fact"].set(_fi(nf))
+                self._calc()
+            self.kisan_cb.focus(); self.kisan_cb.selection_range(0,"end")
+        self.item_cb.bind("<<ComboboxSelected>>", _on_item_select)
         self.item_cb.bind("<Return>", lambda e: (self.kisan_cb.focus(), self.kisan_cb.selection_range(0,"end")) or "break")
         self.item_cb.bind("<KeyPress>", lambda e: None if e.keysym in ("Down","Up","Return","Tab","Escape") else "break")
         # Row 1: Kisan
@@ -3075,9 +3099,9 @@ class KisanBill(Child):
         def _fmt_init(v):
             v=float(v)
             return str(int(v)) if v==int(v) else f"{v:.3f}".rstrip("0").rstrip(".")
-        self.v["net_fact"].set(_fmt_init(self.net_fact))
-        # Change 11: preserve cc_pct and cl_rate until user changes
-        self.v["cc_pct"].set(_fmt_init(self.cc_pct)); self.v["cl_rate"].set(_fmt_init(self.cl_rate))
+        _dot_rates = self.item_rates.get(".", (5.0, 20.0, 105.0))
+        self.v["net_fact"].set(_fmt_init(_dot_rates[2]))
+        self.v["cc_pct"].set(_fmt_init(_dot_rates[0])); self.v["cl_rate"].set(_fmt_init(_dot_rates[1]))
         self.v["total_wg"].set("0.000"); self.v["kiraya_rate"].set("0")
         self.cl_by_net.set(0); self.bags_lbl.config(text="-"); self.weight_lbl.config(text="-")
         self.sr_lbl.config(text="01")
