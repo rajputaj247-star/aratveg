@@ -2762,6 +2762,7 @@ class KisanBill(Child):
         self.bag_tbl._ODD_BG = BG
         self.bag_tbl._cv.config(bg=BG)
         self.bag_tbl.pack(fill="both",expand=True)
+        self.bag_tbl._cv.bind("<Double-Button-1>", lambda e: self._remove_bag())
 
         # Bottom stats
         bot=tk.Frame(left,bg=KL); bot.pack(fill="x",pady=3)
