@@ -3227,16 +3227,27 @@ class KisanBill(Child):
         trn_date=fmt_date(b["trn_date"]); trn_no=b["trn_no"]
         kname=(b["kname"] or "").replace(", .","").strip()
         item=b["iname"] or ""
-        lines=[SEP,f"Date    : {trn_date}  |  {_now}",f"Bill No.: {trn_no}",
-               f"Kisan   : {kname}",f"Item    : {item}",SEP,
-               drow("Bags Qty",total_bags),drow("NET WG.",f"{net_wg:.3f}"),
-               drow("Rate",rate),drow("Amount",amount)]
-        if cc_cl: lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
-        if freight or advance or old_bal or kiraya_rate: lines.append("")
-        if freight: lines.append(drow("BHADA",freight,"-"))
-        if advance: lines.append(drow("ADVANCE",advance,"-"))
-        if old_bal: lines.append(drow("OLD BAL",old_bal,"-"))
-        if kiraya_rate: lines.append(drow("KIRAYA",kiraya,"-"))
+        lines=[SEP,
+               f"Date    : {trn_date}  |  {_now}","",
+               f"Bill No.: {trn_no}","",
+               f"Kisan   : {kname}","",
+               f"Item    : {item}","",
+               SEP,
+               drow("Bags Qty",total_bags),"",
+               drow("NET WG.",f"{net_wg:.3f}"),"",
+               drow("Rate",rate),"",
+               drow("Amount",amount),""]
+        if cc_cl:
+            lines.append(f"{'-'+fmt_n(cc_cl):>{W}}")
+            lines.append("")
+        if freight:
+            lines.append(drow("BHADA",freight,"-")); lines.append("")
+        if advance:
+            lines.append(drow("ADVANCE",advance,"-")); lines.append("")
+        if old_bal:
+            lines.append(drow("OLD BAL",old_bal,"-")); lines.append("")
+        if kiraya_rate:
+            lines.append(drow("KIRAYA",kiraya,"-")); lines.append("")
         lines+=[SEP,drow("Net Amount",f"{int(net_amt)}.00"),SEP2]
         return "\n".join(INDENT+l for l in lines)
 
